@@ -1,5 +1,7 @@
 # Gulp Zone
 
+![Tests](https://img.shields.io/badge/tests-run%20locally-lightgrey) ![PHP](https://img.shields.io/badge/php-%5E8.5-777bb4) ![game3d](https://img.shields.io/badge/game3d-%5E2.2-informational) ![Platforms](https://img.shields.io/badge/platforms-Android-informational) ![License](https://img.shields.io/badge/license-MIT-green)
+
 A 3D hole game for Android, built in PHP with Laravel, NativePHP Mobile and the
 game3d plugin. You are a hole in the streets of Sunset Square: swallow cones and
 people first, then lamps, trees and cars, and finally the shops and the clock
