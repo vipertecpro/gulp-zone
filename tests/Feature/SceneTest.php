@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 use App\Game\Level;
+use App\Game\PropKind;
 use App\Scenes\HoleRig;
 use App\Scenes\Layers;
+use App\Scenes\Shape;
+use App\Scenes\StandIns;
 use App\Scenes\SunsetSquareScene;
 use Vipertecpro\Game3d\Facades\Game3d;
 
@@ -53,4 +56,17 @@ it('makes the shaft deep enough for the tallest thing that fits at each tier', f
 
     expect($rig->shaftDepth($level->ladder->last()))->toBeGreaterThan(18.0)
         ->and($rig->shaftDepth($level->ladder->first()))->toBeGreaterThan(4.0);
+});
+
+it('makes every stand-in narrow enough to drop through the hole of the tier that fits it', function (): void {
+    $level = resolve(Level::class);
+
+    foreach (PropKind::cases() as $kind) {
+        $look = StandIns::look($kind);
+        $shapes = $look->body ?? [$look->main];
+        $reach = max([0.0, ...array_map(fn (Shape $shape): float => $shape->footprint(), $shapes)]);
+        $tier = $level->ladder->tiers[$level->type($kind)->tier - 1];
+
+        expect($reach)->toBeLessThanOrEqual($level->ladder->fitRatio * $tier->radius, $kind->value);
+    }
 });

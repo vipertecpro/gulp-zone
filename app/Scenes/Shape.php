@@ -50,6 +50,14 @@ final readonly class Shape
         return new self('sphere', $color, radius: $radius, offset: $offset);
     }
 
+    /** How far it reaches from its own middle across the ground, offset included, metres: its footprint radius. */
+    public function footprint(): float
+    {
+        $reach = $this->kind === 'box' ? hypot(($this->size[0] ?? 1.0) / 2, ($this->size[2] ?? 1.0) / 2) : ($this->radius ?? 0.5);
+
+        return $reach + hypot($this->offset[0] ?? 0.0, $this->offset[2] ?? 0.0);
+    }
+
     /** How tall it stands, metres. */
     public function height(): float
     {

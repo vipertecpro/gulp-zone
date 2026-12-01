@@ -37,7 +37,7 @@ final readonly class HoleRig
     public const string Bottom = 'hole-bottom';
 
     /**
-     * @param  array{mouth_margin: float, apron_share: float, apron_extra: float, shaft_share: float, shaft_extra: float, wall: float}  $tuning
+     * @param  array{mouth_margin: float, lip_share: float, lip_extra: float, lip_slope: float, rim_friction: float, apron_share: float, apron_extra: float, shaft_share: float, shaft_extra: float, wall: float}  $tuning
      */
     public function __construct(private TierLadder $ladder, private array $tuning) {}
 
@@ -50,7 +50,7 @@ final readonly class HoleRig
             ->entity(self::Hole, model: 'hole-opening', position: [$x, 0.0, $z], scale: [$tier->radius, 1.0, $tier->radius])
             ->entity(self::Rim, model: 'hole-glow', position: [$x, 0.0, $z])
             ->attach(self::Rim, self::Hole, offset: [0.0, -0.002, 0.0])
-            ->body(self::Hole, 'compound', 'kinematic', ['follow' => true, 'layer' => Layers::Hole, 'friction' => 0.8, 'parts' => $this->holeParts($tier)])
+            ->body(self::Hole, 'compound', 'kinematic', ['follow' => true, 'layer' => Layers::Hole, 'friction' => $this->tuning['rim_friction'], 'parts' => $this->holeParts($tier)])
             ->entity(self::Mouth, model: 'hole-sensor', position: [$x, 0.0, $z])
             ->attach(self::Mouth, self::Hole)
             ->body(self::Mouth, 'cylinder', 'kinematic', ['follow' => true, 'sensor' => true, 'layer' => Layers::Mouth] + $this->mouth($tier))
@@ -84,10 +84,13 @@ final readonly class HoleRig
     public function holeParts(Tier $tier): array
     {
         $outer = $tier->radius * (1.0 + $this->tuning['apron_share']) + $this->tuning['apron_extra'];
+        $lip = $tier->radius + $tier->radius * $this->tuning['lip_share'] + $this->tuning['lip_extra'];
+        $drop = ($lip - $tier->radius) * $this->tuning['lip_slope'];
         $depth = $this->shaftDepth($tier);
 
         return [
-            ['shape' => 'ring', 'radius' => round($outer, 3), 'inner' => $tier->radius, 'height' => 2.0, 'segments' => 32, 'offset' => [0.0, -1.0, 0.0]],
+            ['shape' => 'ring', 'radius' => round($lip, 3), 'inner' => $tier->radius, 'height' => 2.0, 'segments' => 32, 'drop' => round($drop, 3), 'offset' => [0.0, -1.0, 0.0]],
+            ['shape' => 'ring', 'radius' => round(max($outer, $lip + 0.5), 3), 'inner' => round($lip, 3), 'height' => 2.0, 'segments' => 32, 'offset' => [0.0, -1.0, 0.0]],
             ['shape' => 'ring', 'radius' => round($tier->radius + $this->tuning['wall'], 3), 'inner' => $tier->radius, 'height' => $depth, 'segments' => 32, 'offset' => [0.0, round(-$depth / 2, 3), 0.0]],
         ];
     }

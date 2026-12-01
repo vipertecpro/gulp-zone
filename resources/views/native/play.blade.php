@@ -1,5 +1,5 @@
 {{-- A round: see App\NativeComponents\Play. --}}
-<native:game3d name="gulp" :scene="$this->world()" touch="drag:stick" @collision="onCollision" @timer="onTimer" class="w-full h-full">
+<native:game3d name="gulp" :scene="$this->world()" touch="drag:stick" @ready="onReady" @collision="onCollision" @timer="onTimer" class="w-full h-full">
     <column native:key="play-hud" class="w-full pt-4 px-4 gap-2">
         <row native:key="play-top" class="w-full items-center justify-between">
             <text native:key="play-score" class="text-2xl font-bold text-white">{{ number_format($score) }}</text>

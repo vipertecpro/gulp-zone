@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Game\Autopilot;
 use App\Game\Level;
 use App\Game\LevelLoader;
 use App\Scenes\HoleRig;
@@ -25,6 +26,10 @@ final class GameServiceProvider extends ServiceProvider
             $app->make(Level::class)->ladder,
             [
                 'mouth_margin' => config()->float('gulpzone.hole.mouth_margin'),
+                'lip_share' => config()->float('gulpzone.hole.lip_share'),
+                'lip_extra' => config()->float('gulpzone.hole.lip_extra'),
+                'lip_slope' => config()->float('gulpzone.hole.lip_slope'),
+                'rim_friction' => config()->float('gulpzone.hole.rim_friction'),
                 'apron_share' => config()->float('gulpzone.hole.apron_share'),
                 'apron_extra' => config()->float('gulpzone.hole.apron_extra'),
                 'shaft_share' => config()->float('gulpzone.hole.shaft_share'),
@@ -32,6 +37,7 @@ final class GameServiceProvider extends ServiceProvider
                 'wall' => config()->float('gulpzone.hole.wall'),
             ],
         ));
+        $this->app->singleton(Autopilot::class, fn (Application $app): Autopilot => new Autopilot($app->make(Level::class)));
         $this->app->singleton(SunsetSquareScene::class, fn (Application $app): SunsetSquareScene => new SunsetSquareScene(
             $app->make(Level::class),
             $app->make(HoleRig::class),

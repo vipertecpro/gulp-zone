@@ -41,14 +41,14 @@ final class StandIns
             ),
             PropKind::Bin => new Look(Shape::cylinder(0.17, 0.9, self::Teal)),
             PropKind::Mailbox => new Look(Shape::box([0.45, 1.1, 0.4], '#d9734e')),
-            PropKind::Planter => new Look(Shape::box([0.7, 0.45, 0.7], '#a5673f'), ['bush' => Shape::sphere(0.33, self::Foliage, [0.0, 0.38, 0.0])]),
+            PropKind::Planter => new Look(Shape::box([0.48, 0.42, 0.48], '#a5673f'), ['bush' => Shape::sphere(0.24, self::Foliage, [0.0, 0.33, 0.0])]),
             PropKind::Lamp => new Look(
                 Shape::cylinder(0.07, 4.2, '#3d3550'),
                 ['head' => Shape::sphere(0.22, self::Glass, [0.0, 2.15, 0.0])],
                 body: [Shape::cylinder(0.12, 4.2, '#3d3550'), Shape::sphere(0.22, self::Glass, [0.0, 2.15, 0.0])],
             ),
-            PropKind::Scooter => new Look(Shape::box([0.35, 0.9, 1.2], self::Teal)),
-            PropKind::Bench => new Look(Shape::box([1.6, 0.45, 0.5], '#9a6a4a'), ['back' => Shape::box([1.6, 0.5, 0.08], '#9a6a4a', [0.0, 0.45, -0.21])]),
+            PropKind::Scooter => new Look(Shape::box([0.3, 0.9, 1.1], self::Teal)),
+            PropKind::Bench => new Look(Shape::box([1.4, 0.45, 0.45], '#9a6a4a'), ['back' => Shape::box([1.4, 0.5, 0.08], '#9a6a4a', [0.0, 0.45, -0.19])]),
             PropKind::Tree => new Look(
                 Shape::cylinder(0.18, 2.2, '#7a5235'),
                 ['canopy' => Shape::sphere(1.25, self::Foliage, [0.0, 2.1, 0.0])],
@@ -56,15 +56,14 @@ final class StandIns
             ),
             PropKind::FoodCart => new Look(Shape::box([2.0, 1.1, 1.2], '#ffb347'), ['parasol' => Shape::cylinder(0.95, 0.08, '#f26a3d', [0.0, 1.05, 0.0])]),
             PropKind::BusShelter => new Look(
-                Shape::box([3.0, 2.2, 0.12], self::Teal),
-                ['roof' => Shape::box([3.2, 0.15, 1.5], self::Cream, [0.0, 1.15, 0.6])],
-                body: [Shape::box([3.0, 2.2, 0.12], self::Teal), Shape::box([3.2, 0.15, 1.5], self::Cream, [0.0, 1.15, 0.6])],
+                Shape::box([2.2, 2.2, 1.0], self::Teal),
+                ['roof' => Shape::box([2.3, 0.15, 1.1], self::Cream, [0.0, 1.17, 0.0])],
             ),
             PropKind::Car => new Look(
-                Shape::box([1.9, 1.0, 4.2], '#d9734e'),
-                ['cabin' => Shape::box([1.7, 0.75, 2.2], self::Shade, [0.0, 0.85, -0.2])],
+                Shape::box([1.8, 1.0, 3.8], '#d9734e'),
+                ['cabin' => Shape::box([1.6, 0.75, 2.0], self::Shade, [0.0, 0.85, -0.2])],
                 ['#d9734e', self::Teal, self::Cream, '#6a5cff', '#ffb347', '#c0392b'],
-                [Shape::box([1.9, 1.0, 4.2], '#d9734e'), Shape::box([1.7, 0.75, 2.2], self::Shade, [0.0, 0.85, -0.2])],
+                [Shape::box([1.8, 1.0, 3.8], '#d9734e'), Shape::box([1.6, 0.75, 2.0], self::Shade, [0.0, 0.85, -0.2])],
             ),
             PropKind::Fountain => new Look(
                 Shape::cylinder(2.5, 0.6, '#e8e4dc'),
@@ -74,17 +73,17 @@ final class StandIns
                 ],
                 body: [Shape::cylinder(2.5, 0.6, '#e8e4dc'), Shape::cylinder(0.35, 1.8, '#e8e4dc', [0.0, 0.9, 0.0])],
             ),
-            PropKind::Van => new Look(Shape::box([2.1, 2.2, 5.2], self::Cream), ['windows' => Shape::box([2.12, 0.5, 3.0], self::Shade, [0.0, 0.45, 0.8])]),
+            PropKind::Van => new Look(Shape::box([2.0, 2.2, 4.8], self::Cream), ['windows' => Shape::box([2.02, 0.5, 2.8], self::Shade, [0.0, 0.45, 0.7])]),
             PropKind::Shop => new Look(
-                Shape::box([9.0, 7.5, 9.0], '#d9734e'),
+                Shape::box([6.2, 7.5, 6.2], '#d9734e'),
                 [
-                    'roof' => Shape::box([9.4, 0.6, 9.4], self::Roof, [0.0, 4.05, 0.0]),
-                    'awning' => Shape::box([7.0, 0.2, 1.6], self::Teal, [0.0, -1.0, 4.8]),
-                    'windows' => Shape::box([6.0, 1.6, 0.1], self::Glass, [0.0, -1.9, 4.52]),
+                    'roof' => Shape::box([6.4, 0.6, 6.4], self::Roof, [0.0, 4.05, 0.0]),
+                    'awning' => Shape::box([5.0, 0.2, 0.6], self::Teal, [0.0, -1.0, 3.3]),
+                    'windows' => Shape::box([4.4, 1.6, 0.1], self::Glass, [0.0, -1.9, 3.12]),
                 ],
                 ['#d9734e', '#e8cfa4', '#9db58a', '#efc4ad'],
             ),
-            PropKind::Bus => new Look(Shape::box([2.6, 3.0, 11.0], self::Teal), ['windows' => Shape::box([2.62, 0.8, 9.0], self::Shade, [0.0, 0.5, 0.0])]),
+            PropKind::Bus => new Look(Shape::box([2.5, 3.0, 10.4], self::Teal), ['windows' => Shape::box([2.52, 0.8, 8.6], self::Shade, [0.0, 0.5, 0.0])]),
             PropKind::ClockTower => new Look(
                 Shape::box([6.0, 18.0, 6.0], '#e8cfa4'),
                 [

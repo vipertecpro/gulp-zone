@@ -13,6 +13,9 @@ return [
 
     'levels_path' => resource_path('levels'),
 
+    // The hole plays itself: the demo round (later the home screen's attract mode).
+    'autoplay' => (bool) env('GULPZONE_AUTOPLAY', false),
+
     // A thing fits when its footprint is at most this share of the hole's radius.
     'fit_ratio' => 0.9,
 
@@ -25,6 +28,13 @@ return [
     'hole' => [
         // How far past the rim the mouth reaches, metres.
         'mouth_margin' => 0.15,
+        // The lip round the opening slopes down into it (a funnel), so what tips
+        // toward the hole slides in: its width (share of the radius plus
+        // metres) and its fall per metre across. Low friction lets things slide.
+        'lip_share' => 0.5,
+        'lip_extra' => 0.3,
+        'lip_slope' => 0.45,
+        'rim_friction' => 0.15,
         // The apron's width past the opening, as a share of the radius, plus metres.
         'apron_share' => 1.3,
         'apron_extra' => 1.5,
