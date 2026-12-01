@@ -25,7 +25,8 @@ in [PLUGIN_ROADMAP.md](../PLUGIN_ROADMAP.md).
 ## Milestones
 
 1. **Hole, fall, growth, one block** (now):
-   - plugin 2.2.0 (physics) and 2.3.0 (see-through openings);
+   - plugin 2.2.0 (physics), 2.3.0 (see-through openings) and 2.4.0 (the
+     pull that tips long things in end first, labels that turn);
    - the hole steered with one finger;
    - props that tip over the rim, teeter, slide in and sink, the tall ones
      slowly;
@@ -38,7 +39,9 @@ in [PLUGIN_ROADMAP.md](../PLUGIN_ROADMAP.md).
 2. **The city looks finished:**
    - CC0 kits recoloured to the palette, with bevels, baked AO and LODs;
    - our own hero models: the clock tower and the shop fronts;
-   - the camera rules (blocker fade, tip-up, map-edge stop);
+   - the camera rules (a blocker cut away over the hole with a mask, the
+     camera's tip-up, the ring and the heading arrow: done in phase P;
+     the map-edge stop);
    - the sunset-to-night light and the lit windows.
 3. **Screens:** splash, home with the mode switch, the in-round HUD, pause,
    results, settings, credits and "Get the plugin", plus saved coins, stars

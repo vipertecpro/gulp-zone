@@ -37,14 +37,26 @@ final class GameServiceProvider extends ServiceProvider
             [
                 'mouth_margin' => config()->float('gulp.hole.mouth_margin'),
                 'lip_share' => config()->float('gulp.hole.lip_share'),
-                'lip_extra' => config()->float('gulp.hole.lip_extra'),
                 'lip_slope' => config()->float('gulp.hole.lip_slope'),
                 'rim_friction' => config()->float('gulp.hole.rim_friction'),
+                'fall_friction' => config()->float('gulp.hole.fall_friction'),
+                'pull_share' => config()->float('gulp.hole.pull_share'),
+                'pull_extra' => config()->float('gulp.hole.pull_extra'),
+                'pull_strength' => config()->float('gulp.hole.pull_strength'),
+                'pull_down' => config()->float('gulp.hole.pull_down'),
                 'apron_share' => config()->float('gulp.hole.apron_share'),
                 'apron_extra' => config()->float('gulp.hole.apron_extra'),
                 'shaft_share' => config()->float('gulp.hole.shaft_share'),
                 'shaft_extra' => config()->float('gulp.hole.shaft_extra'),
                 'wall' => config()->float('gulp.hole.wall'),
+            ],
+            [
+                'window' => config()->float('gulp.marks.window'),
+                'sight' => config()->float('gulp.marks.sight'),
+                'ring_glyph' => config()->float('gulp.marks.ring_glyph'),
+                'ring_out' => config()->float('gulp.marks.ring_out'),
+                'arrow_gap' => config()->float('gulp.marks.arrow_gap'),
+                'arrow_size' => config()->float('gulp.marks.arrow_size'),
             ],
         ));
         // The menus' city, which Timed and Solo play: Worlds' world for config `level`.

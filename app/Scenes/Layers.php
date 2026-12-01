@@ -27,6 +27,9 @@ final class Layers
 
     public const string Bottom = 'bottom';
 
+    /** The sensor along the camera's line to the hole (HoleMarks). */
+    public const string Sight = 'sight';
+
     public const string Sunk = 'sunk';
 
     public static function fits(int $tier): string
@@ -53,6 +56,11 @@ final class Layers
             [self::Mouth, self::Sink],
             [self::Mouth, self::Bottom],
             [self::Sink, self::Bottom],
+            [self::Sight, self::Ground],
+            [self::Sight, self::Hole],
+            [self::Sight, self::Mouth],
+            [self::Sight, self::Sink],
+            [self::Sight, self::Bottom],
         ];
         for ($tier = 1; $tier <= $tiers; $tier++) {
             $pairs[] = [self::falling($tier), self::Ground];

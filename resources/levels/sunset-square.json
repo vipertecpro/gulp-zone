@@ -53,7 +53,7 @@
         "two": 0.6,
         "three": "eat the clock tower"
     },
-    "goal": {"type": "size", "size": 5, "seconds": 250, "two": 20, "three": 90},
+    "goal": {"type": "size", "size": 5, "seconds": 280, "two": 45, "three": 100},
     "light": {
         "sunset_sun": "#ffb27a",
         "night_from": 0.8,

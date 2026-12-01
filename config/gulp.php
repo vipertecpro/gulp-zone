@@ -97,15 +97,28 @@ return [
     ],
 
     'hole' => [
-        // How far past the rim the mouth reaches, metres.
+        // How far past the lip's outer edge the mouth reaches, metres.
         'mouth_margin' => 0.15,
         // The lip round the opening slopes down into it (a funnel), so what tips
-        // toward the hole slides in: its width (share of the radius plus
-        // metres) and its fall per metre across. Low friction lets things slide.
+        // toward the hole slides in: its width past the opening (a share of the
+        // radius, so the funnel keeps its shape at every size) and its fall per
+        // metre across. Low friction lets things slide. The funnel model
+        // (resources/game3d/hole/funnel.glb) is made for this share: a test checks.
         'lip_share' => 0.5,
-        'lip_extra' => 0.3,
         'lip_slope' => 0.45,
         'rim_friction' => 0.15,
+        // A thing on its way in (over the hole's apron and lip) grips this much, little,
+        // so the moving hole slides under it rather than carrying it along.
+        'fall_friction' => 0.2,
+        // The hole's pull (game3d 2.4) on what the mouth has taken: its reach (a share of
+        // the radius plus metres; a lamp's middle while one end is in the mouth), and how
+        // hard it draws across to the middle and down, m/s². Across just beats the grip
+        // above (0.2 × 9.81): enough to draw a lamp in by one end, too little to carry one
+        // lying across the opening along with the hole, so the hole moving along it tips it in.
+        'pull_share' => 2.0,
+        'pull_extra' => 1.5,
+        'pull_strength' => 3.5,
+        'pull_down' => 3.0,
         // The apron's width past the opening, as a share of the radius, plus metres.
         'apron_share' => 1.3,
         'apron_extra' => 1.5,
@@ -116,9 +129,31 @@ return [
         'wall' => 0.6,
         // How long a growth eases, seconds (the camera's pitch is the level's).
         'grow_seconds' => 0.6,
-        // The stick: view widths of drag for full speed.
+        // The stick: view widths of drag for full speed, how fast the hole gets up to
+        // speed (m/s²), and how fast it turns to face where it goes (degrees a second).
         'stick_radius' => 0.08,
         'stick_accel' => 40.0,
+        'stick_turn' => 540.0,
+    ],
+
+    // The hole kept in sight under or behind something too big for it (App\Scenes\HoleMarks).
+    'marks' => [
+        // The window cut over the hole through the biggest things: radii past the lip.
+        'window' => 0.9,
+        // How fast the camera's sight line keeps up with the hole, m/s.
+        'sight' => 80.0,
+        // The rim's outline: the ring glyph's width as a share of its label's size (Inter's
+        // ○), and how far past the lip its outer edge reaches, in radii (over the rim glow).
+        'ring_glyph' => 0.66,
+        'ring_out' => 0.12,
+        // The heading arrow: how far past the lip and how big, in radii.
+        'arrow_gap' => 0.4,
+        'arrow_size' => 1.1,
+        // While covered, the camera tips up this many degrees and comes in to this share
+        // of its distance, over these seconds.
+        'tip' => 20.0,
+        'closer' => 0.85,
+        'tip_seconds' => 0.5,
     ],
 
     /*

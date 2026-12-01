@@ -3,9 +3,12 @@
 declare(strict_types=1);
 
 use App\Game\Campaign;
+use App\Game\Level;
 use App\Game\Mode;
 use App\Models\LevelResult;
 use App\NativeComponents\Play;
+use App\Scenes\CityScene;
+use App\Scenes\HoleMarks;
 use App\Scenes\HoleRig;
 use App\Scenes\HomeScene;
 use App\Scenes\RoundStage;
@@ -43,6 +46,57 @@ it('flies the camera down from Home\'s orbit to the hole, then wakes the hole an
                 && sent($landing, ['cmd' => 'timer', 'id' => RoundStage::Clock, 'repeat' => 90])
                 && ! array_key_exists('clock', $timer);
         });
+});
+
+it('turns the hole\'s stick on whole as it lands, and opens the window over the hole', function (): void {
+    $stick = resolve(CityScene::class)->stick(resolve(Level::class)->ladder->first());
+
+    Native::test(Play::class)
+        ->call('onReady', '{}')
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'entity', 'id' => HoleMarks::Window])
+            && sent($params, ['cmd' => 'attach', 'entity' => HoleMarks::Window, 'to' => HoleRig::Hole]))
+        ->assertNativeCalled('Game3d.Commands', function (array $params) use ($stick): bool {
+            $sequence = commands($params)->firstWhere('cmd', 'sequence') ?? [];
+            $steps = is_array($sequence['steps'] ?? null) ? $sequence['steps'] : [];
+            $landing = is_array($steps[0] ?? null) ? $steps[0] : [];
+            $turn = commands($landing)->firstWhere('cmd', 'control')['turn'] ?? null;
+
+            return sent($landing, ['cmd' => 'control', 'entity' => HoleRig::Hole, 'radius' => $stick['radius'], 'bounds' => $stick['bounds'], 'camera' => true, 'enabled' => true])
+                && is_numeric($turn) && abs($turn - $stick['turn']) < 0.001;
+        });
+});
+
+it('shows the marks and tips the camera up while anything too big covers the hole, and only then', function (): void {
+    $cover = fn (string $by, string $entity, bool $on): string => (string) json_encode(['name' => HoleMarks::Cover, 'data' => ['entity' => $entity, 'by' => $by, 'on' => $on]]);
+    $tipped = resolve(CityScene::class)->framing(resolve(Level::class)->ladder->first(), true);
+
+    Native::test(Play::class)
+        ->call('onCustom', $cover('sight', 'shop-0', true))
+        ->assertSet('covers', ['sight:shop-0'])
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'label', 'id' => HoleMarks::Arrow, 'text' => '▲', 'turn' => 'yaw'])
+            && sent($params, ['cmd' => 'label', 'id' => HoleMarks::Outline, 'text' => '○'])
+            && sent($params, ['cmd' => 'tween', 'id' => 'camera-cover', 'to' => $tipped]))
+        ->call('onCustom', $cover('mouth', 'shop-0', true))
+        ->call('onCustom', $cover('sight', 'shop-0', false))
+        ->assertSet('covers', ['mouth:shop-0'])
+        ->assertNativeCalledTimes('Game3d.Commands', 1)
+        ->call('onCustom', $cover('mouth', 'shop-0', false))
+        ->assertSet('covers', [])
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'label', 'id' => HoleMarks::Arrow, 'text' => '']))
+        ->call('onCustom', (string) json_encode(['name' => 'other', 'data' => []]))
+        ->assertNativeCalledTimes('Game3d.Commands', 2);
+});
+
+it('forgets what covered the hole once the hole grows big enough to swallow it', function (): void {
+    $screen = Native::test(Play::class)
+        ->call('onCustom', (string) json_encode(['name' => HoleMarks::Cover, 'data' => ['entity' => 'bench-0', 'by' => 'sight', 'on' => true]]));
+    foreach (range(1, 9) as $index) {
+        $screen->call('onCollision', fell('bench-'.$index));
+    }
+    $screen->assertSet('tier', 2)
+        ->assertSet('covers', [])
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'label', 'id' => HoleMarks::Outline, 'text' => ''])
+            && sent($params, ['cmd' => 'body.set', 'entity' => HoleMarks::Sight]));
 });
 
 it('shows the same world as Home, so the city never reloads', function (): void {

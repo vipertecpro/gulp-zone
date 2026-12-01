@@ -8,7 +8,7 @@
 --}}
 @use('App\Ui\Motion')
 @use('App\Ui\Theme')
-<native:game3d name="gulp" :scene="$this->world()" :live="$live" touch="drag:stick" @ready="onReady" @collision="onCollision" @timer="onTimer" @fade="onFade" @lifecycle="onLifecycle" class="w-full h-full bg-theme-night">
+<native:game3d name="gulp" :scene="$this->world()" :live="$live" touch="drag:stick" @ready="onReady" @collision="onCollision" @timer="onTimer" @custom="onCustom" @fade="onFade" @lifecycle="onLifecycle" class="w-full h-full bg-theme-night">
     <column native:key="hud" class="w-full px-[{{ Theme::Gutter }}] pt-[{{ Theme::SpaceSmall }}] gap-[{{ Theme::SpaceMedium }}]">
         <row native:key="hud-top" class="w-full items-start justify-between">
             @include('native.partials.hud-score')

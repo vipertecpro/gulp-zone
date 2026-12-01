@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Game;
 
-/** The ways to play, as the Home picker offers them. */
+/** The ways to play. Home's picker offers the playable ones; Battle waits for version 2. */
 enum Mode: string
 {
     case Levels = 'levels';
@@ -33,10 +33,20 @@ enum Mode: string
         };
     }
 
-    /** Whether it can be played yet: Battle arrives in a later build. */
+    /** Whether it can be played yet: Battle arrives in version 2. */
     public function playable(): bool
     {
         return $this !== self::Battle;
+    }
+
+    /**
+     * The modes Home's picker shows, in order: Levels, Timed and Solo.
+     *
+     * @return list<self>
+     */
+    public static function picker(): array
+    {
+        return array_values(array_filter(self::cases(), static fn (self $mode): bool => $mode->playable()));
     }
 
     /** Whether Play starts a round of it straight from Home; Levels opens its path first. */

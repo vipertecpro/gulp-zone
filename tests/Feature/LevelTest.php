@@ -79,7 +79,7 @@ it('gives Sunset Square its own goal for the end of the Levels path, apart from 
 
     expect($level->seconds)->toBe(90)
         ->and($level->goal?->sentence())->toBe('Grow to size 5')
-        ->and($level->goal?->seconds)->toBe(250)
+        ->and($level->goal?->seconds)->toBe(280)
         ->and($level->ground->roads)->toBe([[0.0, 0.0, 10.0, 56.0], [0.0, 0.0, 56.0, 10.0]])
         ->and($level->ground->lines)->toHaveCount(12);
 });

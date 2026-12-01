@@ -107,8 +107,36 @@ follow [Semantic Versioning](https://semver.org).
   - two cones and one person in Sunset Square moved 15 to 36 cm so the
     models keep a hand's breadth between them.
 
+- Milestone 2, phase P (falls that look real, and the hidden hole), on
+  game3d 2.4.0:
+  - the hole's mask now covers its whole sloping lip, and our own funnel
+    model (made in Blender: an inside-out cone, violet at the rim to
+    violet-black in the throat, in vertex colours) shows the slope, so
+    nothing on the lip looks sunk in the pavement; it grows with every size
+    and with the growth tween, and the lip is now a share of the radius;
+  - the mouth takes in the whole lip, and what it takes lets go of its grip
+    and is drawn in by the hole's `pull`, so a lamp knocked flat tips in end
+    first; one lying centred across the opening rests on the rim until the
+    hole moves along it;
+  - the hole under or behind a shop, the bus or the clock tower: a second
+    mask cuts them where they would hide it, and while one covers it a ring
+    and a heading arrow (labels turning with the hole) show and the camera
+    tips up;
+  - the hole turns to face where it goes, and a round now turns the stick on
+    with all its settings (speed, grip, reach, turn and the map's bounds);
+  - a fall lab (`GULP_LEVEL=lab-falls`): lamps lying flat, trees and a shop,
+    for seeing falls on a phone; level files can tip a thing over (`at`
+    [x, z, yaw, tilt]).
+
 ### Changed
 
+- Home's mode picker offers Levels, Timed and Solo; Battle waits for
+  version 2.
+- The shops' striped awnings are solid, one palette colour a shop (teal,
+  violet, amber).
+- Sunset Square, the last level: size 5 within 4:40 (was 4:10), two stars
+  with 0:45 to spare and three with 1:40. Autoplay cleared it with 0:22 to
+  spare on the old clock (228 seconds).
 - Progression retuned (values in `config/gulp.php`): a round's XP is
   200 + 10 per percent of the block eaten + 100 per star, its coins
   50 + 2 per percent + 25 per star, and level n to n + 1 takes

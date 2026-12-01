@@ -1,0 +1,29 @@
+{
+    "id": "lab-falls",
+    "name": "Fall Lab",
+    "about": "A test block for how long things fall, not a level of the game: run it with GULP_LEVEL=lab-falls and Timed. Lamps lie knocked flat, one across the hole's start and one beside it, so the funnel and the moving apron can be seen tipping them in end first; trees stand to the north for a size-2 hole to tip into the funnel, and a shop stands east of the start for the hole to hide under and behind.",
+    "base": "sunset-square",
+    "seconds": 120,
+    "map": [36, 36],
+    "hole": {
+        "start": [0, 8],
+        "tiers": [
+            {"tier": 1, "radius": 1.1, "grows_at": 0, "camera": 14, "speed": 5.0},
+            {"tier": 2, "radius": 1.8, "grows_at": 1200, "camera": 20, "speed": 6.0},
+            {"tier": 3, "radius": 3.2, "grows_at": 99000, "camera": 30, "speed": 7.5}
+        ]
+    },
+    "ground": {
+        "lawns": [[-12, -9, 10, 14], [12, -9, 10, 14]],
+        "roads": [[0, 8, 36, 7]],
+        "paths": [[0, -4, 4, 17]],
+        "plazas": [[0, -9, 5]],
+        "lines": {"line": [{"from": [-15, 8], "to": [15, 8], "count": 7, "yaw": 90}]}
+    },
+    "props": {
+        "lamp": {"at": [[-2.1, 8, 90, 90], [-2.1, 5.2, 90, 90], [-6, 12], [-9, 4.5]]},
+        "tree": {"at": [[-4, -9], [4, -9], [0, -13]]},
+        "shop": {"at": [[10, 4, 180]]},
+        "cone": {"line": [{"from": [-14, 1], "to": [-14, 11], "count": 5}]}
+    }
+}

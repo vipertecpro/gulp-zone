@@ -50,21 +50,21 @@ final readonly class RoundStage
 
     public const string Grow = 'hud-grow';
 
-    public function __construct(private CityScene $city) {}
+    public function __construct(private CityScene $city, private HoleMarks $marks) {}
 
-    /** The round starts: the camera flies down to the hole, and as it lands the hole wakes, the clock runs and GO! pops. */
+    /** The round starts: the window opens over the hole, the camera flies down to it, and as it lands the hole wakes, the clock runs and GO! pops. */
     public function begin(Scene $batch, Tier $tier, ModeRules $rules): Scene
     {
         $fly = config()->float('gulp.round.fly');
         $banner = config()->float('gulp.round.banner');
         $landing = Game3d::scene(CityScene::Engine)
-            ->control(HoleRig::Hole, CityScene::Stick, options: ['enabled' => true])
+            ->control(HoleRig::Hole, CityScene::Stick, $tier->speed, options: $this->city->stick($tier) + ['enabled' => true])
             ->timer(self::Clock, 1.0, repeat: $rules->limit, clock: 'world')
             ->push(Motion::bar(self::Go, $banner, ease: 'outBack'))
             ->push(Motion::bar(self::GoOut, $banner, delay: $banner * 2))
             ->toArray();
 
-        return $batch
+        return $this->marks->open($batch, $tier)
             ->orbitCamera(HoleRig::Hole, $this->city->roundCamera($tier) + ['transition' => $fly])
             ->easeLook(over: $fly, vignette: false)
             ->fade(0.0, Theme::Night, over: config()->float('gulp.home.reveal'))

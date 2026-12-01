@@ -98,19 +98,32 @@ it('runs the whole loop: Home, a round, Results, Play again, Results, then Home 
         ->assertSet('level', 2);
 });
 
-it('opens the coming-next sheet for modes and skins not built yet, and closes it', function (string $mode): void {
+it('offers Levels, Timed and Solo, and keeps Battle for version 2', function (): void {
+    $repository = resolve(ProfileRepository::class);
+    $profile = $repository->load();
+    $profile->mode = Mode::Battle;
+    $repository->save($profile);
+
     Native::test(Home::class)
-        ->call('pickMode', $mode)
-        ->call('play')
-        ->assertSet('leaving', false)
-        ->assertSet('soon', $mode)
-        ->assertSee('Coming next')
-        ->call('closeSoon')
-        ->assertSet('soon', null)
+        ->assertSet('mode', Mode::Timed->value)
+        ->assertSee('Levels')
+        ->assertSee('Solo')
+        ->assertDontSee('Battle')
+        ->call('pickMode', 'battle')
+        ->assertSet('mode', Mode::Timed->value);
+
+    expect(Mode::picker())->toBe([Mode::Levels, Mode::Timed, Mode::Solo]);
+});
+
+it('opens the coming-next sheet for skins, and closes it', function (): void {
+    Native::test(Home::class)
         ->call('openSkins')
         ->assertSet('soon', 'skins')
-        ->assertSee('Monster Mouth');
-})->with(['battle']);
+        ->assertSee('Coming next')
+        ->assertSee('Monster Mouth')
+        ->call('closeSoon')
+        ->assertSet('soon', null);
+});
 
 it('opens Levels mode\'s path over the same running world', function (): void {
     Native::test(Home::class)

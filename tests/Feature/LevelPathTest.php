@@ -37,7 +37,7 @@ function design(): array
             'contents' => ['bollard' => 16, 'hydrant' => 6, 'cone' => 12, 'person' => 20, 'lamp' => 10, 'scooter' => 6, 'tree' => 10, 'car' => 4]],
         'old-town-square' => ['number' => 4, 'name' => 'Old Town Square', 'map' => [48, 48], 'seconds' => 270, 'size' => 4, 'two' => 30, 'three' => 90,
             'contents' => ['clock_tower' => 1, 'shop' => 5, 'fountain' => 1, 'car' => 12, 'tree' => 12, 'bench' => 10, 'lamp' => 12, 'planter' => 8, 'person' => 30, 'mailbox' => 4, 'food_cart' => 3]],
-        'sunset-square' => ['number' => 5, 'name' => 'Sunset Square', 'map' => [56, 56], 'seconds' => 250, 'size' => 5, 'two' => 20, 'three' => 90,
+        'sunset-square' => ['number' => 5, 'name' => 'Sunset Square', 'map' => [56, 56], 'seconds' => 280, 'size' => 5, 'two' => 45, 'three' => 100,
             'contents' => ['cone' => 12, 'bollard' => 16, 'hydrant' => 6, 'person' => 30, 'bin' => 8, 'mailbox' => 4, 'planter' => 8, 'lamp' => 15, 'scooter' => 6, 'bench' => 10,
                 'tree' => 16, 'food_cart' => 3, 'bus_shelter' => 1, 'car' => 12, 'fountain' => 1, 'van' => 3, 'shop' => 7, 'bus' => 1, 'clock_tower' => 1]],
     ];

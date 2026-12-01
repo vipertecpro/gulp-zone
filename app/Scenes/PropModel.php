@@ -90,6 +90,12 @@ final readonly class PropModel
         return round(-$this->facts($variant)->min[1] * $this->scale($variant), 3);
     }
 
+    /** How high to place the origin so the scaled model lies on its back on the ground (tipped 90° toward its front), metres. */
+    public function back(int $variant): float
+    {
+        return round($this->facts($variant)->max[2] * $this->scale($variant), 3);
+    }
+
     /** How tall a variant stands once scaled, metres. */
     public function height(int $variant): float
     {

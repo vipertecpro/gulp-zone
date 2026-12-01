@@ -22,7 +22,7 @@ use Vipertecpro\Game3d\Scene;
 
 /**
  * The menu over the orbiting city: coins and level, the wordmark, the
- * mode picker, Play (a round, or in Levels the level select), Skins and
+ * mode picker (Levels, Timed, Solo), Play (a round, or in Levels the level select), Skins and
  * Settings. It shows Splash's running world
  * (the same scene) and lifts the night off it as it opens. Play hands the
  * very same world to the round with a fade of the menu: the city never
@@ -47,7 +47,7 @@ final class Home extends NativeComponent
 
     public string $quality = 'auto';
 
-    /** What the "coming next" sheet is about: a mode's value or `skins`; null when it is closed. */
+    /** What the "coming next" sheet is about (`skins`); null when it is closed. */
     public ?string $soon = null;
 
     /** Play was pressed and the round is opening: a second tap does nothing. */
@@ -56,7 +56,7 @@ final class Home extends NativeComponent
     public function mount(): void
     {
         $profile = resolve(ProfileRepository::class)->load();
-        $this->mode = $profile->mode->value;
+        $this->mode = ($profile->mode->playable() ? $profile->mode : Mode::Timed)->value;
         $this->sound = $profile->sound;
         $this->music = $profile->music;
         $this->haptics = $profile->haptics;
@@ -89,26 +89,20 @@ final class Home extends NativeComponent
     public function pickMode(string $mode): void
     {
         $chosen = Mode::tryFrom($mode);
-        if (! $chosen instanceof Mode) {
+        if (! $chosen instanceof Mode || ! $chosen->playable()) {
             return;
         }
         resolve(Feedback::class)->tap();
         $this->mode = resolve(ProfileRepository::class)->chooseMode($chosen)->mode->value;
     }
 
-    /** Play: a round of Timed or Solo, Levels mode's path, or the "coming next" sheet for Battle. All keep this running world. */
+    /** Play: a round of Timed or Solo, or Levels mode's path. Both keep this running world. */
     public function play(): void
     {
         if ($this->leaving) {
             return;
         }
         $mode = Mode::tryFrom($this->mode) ?? Mode::Timed;
-        if (! $mode->playable()) {
-            resolve(Feedback::class)->tap();
-            $this->soon = $mode->value;
-
-            return;
-        }
         resolve(Feedback::class)->confirm();
         $this->leaving = true;
         $this->navigate($mode->quickPlay() ? '/play' : '/levels', transition: Transition::Fade);
@@ -166,17 +160,13 @@ final class Home extends NativeComponent
     /** The line on the "coming next" sheet. */
     public function soonText(): string
     {
-        $mode = $this->soon === null ? null : Mode::tryFrom($this->soon);
-
-        return $mode instanceof Mode
-            ? $mode->label().' is coming next. Levels, Timed and Solo are ready to play now.'
-            : 'Hole skins are coming next: Violet Rim, Monster Mouth, Alien Maw and Star Vortex.';
+        return 'Hole skins are coming next: Violet Rim, Monster Mouth, Alien Maw and Star Vortex.';
     }
 
     public function render(): View
     {
         return view('native.home', [
-            'modes' => Mode::cases(),
+            'modes' => Mode::picker(),
             'chosen' => Mode::tryFrom($this->mode) ?? Mode::Timed,
             'qualities' => Quality::cases(),
         ]);

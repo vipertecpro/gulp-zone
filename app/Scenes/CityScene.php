@@ -41,7 +41,7 @@ final readonly class CityScene
 
     private const float LineHeight = 0.02;
 
-    public function __construct(private Level $level, private HoleRig $rig) {}
+    public function __construct(private Level $level, private HoleRig $rig, private HoleMarks $marks) {}
 
     /**
      * The city, its light and look, every thing to eat and the hole, with no
@@ -70,7 +70,7 @@ final readonly class CityScene
             ->passThrough(Layers::passThrough(count($this->level->ladder->tiers)));
 
         $this->ground($scene, $halfWidth, $halfDepth);
-        PropModels::models($scene, $this->level);
+        PropModels::models($scene, $this->level, HoleMarks::WindowGroup);
         $counts = [];
         foreach ($this->level->placements as $placement) {
             $type = $this->level->type($placement->kind);
@@ -80,16 +80,26 @@ final readonly class CityScene
         }
 
         $this->rig->build($scene, $tier, $x, $z);
+        $this->marks->build($scene, $tier, $x, $z);
 
-        return $scene
-            ->control(HoleRig::Hole, self::Stick, $tier->speed, options: [
-                'accel' => config()->float('gulp.hole.stick_accel'),
-                'radius' => config()->float('gulp.hole.stick_radius'),
-                'turn' => 0,
-                'camera' => true,
-                'bounds' => $this->bounds($tier),
-                'enabled' => false,
-            ]);
+        return $scene->control(HoleRig::Hole, self::Stick, $tier->speed, options: $this->stick($tier) + ['enabled' => false]);
+    }
+
+    /**
+     * The hole's stick at a tier, whole: the engine forgets a control that is
+     * turned off (PLUGIN_ROADMAP D-06), so a round turns it on with all of it.
+     *
+     * @return array{accel: float, radius: float, turn: float, camera: bool, bounds: array{0: array{0: float, 1: float}, 1: array{0: float, 1: float}}}
+     */
+    public function stick(Tier $tier): array
+    {
+        return [
+            'accel' => config()->float('gulp.hole.stick_accel'),
+            'radius' => config()->float('gulp.hole.stick_radius'),
+            'turn' => config()->float('gulp.hole.stick_turn'),
+            'camera' => true,
+            'bounds' => $this->bounds($tier),
+        ];
     }
 
     /**
@@ -104,17 +114,20 @@ final readonly class CityScene
     }
 
     /**
-     * The camera at a tier: back and up at the level's pitch, `cameraDistance` from the hole.
+     * The camera at a tier: back and up at the level's pitch, `cameraDistance`
+     * from the hole. While something covers the hole it tips up and comes in
+     * (`gulp.marks.tip`, `closer`), to look down past it.
      *
      * @return array{distance: float, height: float}
      */
-    public function framing(Tier $tier): array
+    public function framing(Tier $tier, bool $covered = false): array
     {
-        $pitch = deg2rad($this->level->cameraAngle);
+        $pitch = deg2rad($this->level->cameraAngle + ($covered ? config()->float('gulp.marks.tip') : 0.0));
+        $distance = $tier->cameraDistance * ($covered ? config()->float('gulp.marks.closer') : 1.0);
 
         return [
-            'distance' => round($tier->cameraDistance * cos($pitch), 2),
-            'height' => round($tier->cameraDistance * sin($pitch), 2),
+            'distance' => round($distance * cos($pitch), 2),
+            'height' => round($distance * sin($pitch), 2),
         ];
     }
 

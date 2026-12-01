@@ -1696,7 +1696,7 @@
             ]
         },
         "city/shop-a.glb": {
-            "sha1": "d8983c3fb91f76a977c46e1518a8831d998203dd",
+            "sha1": "8e62c3e2ac7cd529ec4b6e21d6c035e4d9d00c33",
             "min": [
                 -3.0923,
                 0.0,
@@ -1707,7 +1707,7 @@
                 9.051,
                 3.7405
             ],
-            "triangles": 1468,
+            "triangles": 1276,
             "nodes": {
                 "shop": {
                     "position": [
@@ -1734,7 +1734,7 @@
             ]
         },
         "city/shop-c.glb": {
-            "sha1": "62ae007d7b290f2e6a25df7a94e9aa9ce5f5b84f",
+            "sha1": "c4c38745b80b3cb0afc93444644db5a6f106686d",
             "min": [
                 -3.0926,
                 0.0001,
@@ -1745,7 +1745,7 @@
                 6.2509,
                 4.2653
             ],
-            "triangles": 1411,
+            "triangles": 1219,
             "nodes": {
                 "shop": {
                     "position": [
@@ -1772,7 +1772,7 @@
             ]
         },
         "city/shop-e.glb": {
-            "sha1": "c899505936e34d90b7b0436945b41ce60f6b0e8e",
+            "sha1": "84cb48bc8d7151eb266dc7ce8465a5c5f16e4408",
             "min": [
                 -5.74,
                 0.0,
@@ -1783,7 +1783,7 @@
                 6.251,
                 3.9783
             ],
-            "triangles": 1773,
+            "triangles": 1533,
             "nodes": {
                 "shop": {
                     "position": [
@@ -2161,6 +2161,43 @@
             "materials": [
                 "city",
                 "body"
+            ]
+        },
+        "hole/funnel.glb": {
+            "sha1": "3b418dea809b17f071e15689bdc2acfe1c6c155b",
+            "min": [
+                -1.5,
+                -2.5001,
+                -1.5
+            ],
+            "max": [
+                1.5,
+                0.0001,
+                1.5
+            ],
+            "triangles": 512,
+            "nodes": {
+                "funnel": {
+                    "position": [
+                        0.0,
+                        -1.25,
+                        0.0
+                    ],
+                    "min": [
+                        -1.5,
+                        -2.5001,
+                        -1.5
+                    ],
+                    "max": [
+                        1.5,
+                        0.0001,
+                        1.5
+                    ]
+                }
+            },
+            "animations": [],
+            "materials": [
+                "funnel"
             ]
         }
     }

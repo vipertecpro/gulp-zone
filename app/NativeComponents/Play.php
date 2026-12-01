@@ -16,7 +16,9 @@ use App\Game\Progression;
 use App\Game\Round;
 use App\Game\RoundSummary;
 use App\Game\Stars;
+use App\Game\Tier;
 use App\Scenes\CityScene;
+use App\Scenes\HoleMarks;
 use App\Scenes\HoleRig;
 use App\Scenes\RoundStage;
 use App\Scenes\Worlds;
@@ -119,6 +121,9 @@ final class Play extends NativeComponent
     /** @var array<string, bool> ids the autopilot gave up on */
     public array $skipped = [];
 
+    /** @var list<string> what covers the hole now, as `<sensor>:<entity>` (HoleMarks): the marks show and the camera tips up while any does */
+    public array $covers = [];
+
     /** A level handed over by the level select plays in Levels mode, if it is open; anything else is a quick round on the menus' city. */
     public function mount(): void
     {
@@ -197,9 +202,14 @@ final class Play extends NativeComponent
             $this->tier = $reached->number;
             $scene = $this->worlds()->city($this->level);
             $seconds = config()->float('gulp.hole.grow_seconds');
+            // What fits now no longer covers the hole: its contact ends under the new rules, which say nothing.
+            $this->covers = array_values(array_filter($this->covers, fn (string $key): bool => ! $this->fitsNow(substr($key, (int) strpos($key, ':') + 1))));
             $this->worlds()->rig($this->level)->grow($batch, $reached, $seconds)
-                ->tween('camera-grow', $scene->framing($reached), duration: $seconds, ease: 'out', report: false)
+                ->tween('camera-grow', $scene->framing($reached, $this->covers !== []), duration: $seconds, ease: 'out', report: false)
                 ->control(HoleRig::Hole, CityScene::Stick, $reached->speed, options: ['bounds' => $scene->bounds($reached)]);
+            $marks = $this->worlds()->marks($this->level);
+            $marks->grow($batch, $reached);
+            $this->covers === [] ? $marks->hide($batch) : $marks->show($batch, $reached);
             $stage->grew($batch);
         }
         $batch->send();
@@ -209,6 +219,35 @@ final class Play extends NativeComponent
         } elseif ($this->autoplay) {
             $this->steer();
         }
+    }
+
+    /**
+     * Something too big started or stopped covering the hole (the mouth's or
+     * the sight's `emit`, HoleMarks::Cover). The first to cover it shows the
+     * marks and tips the camera up; the last to leave takes them away.
+     */
+    public function onCustom(string $payload): void
+    {
+        $event = json_decode($payload, true);
+        $data = is_array($event) && ($event['name'] ?? null) === HoleMarks::Cover && is_array($event['data'] ?? null) ? $event['data'] : null;
+        if ($data === null || ! is_string($data['entity'] ?? null) || ! is_string($data['by'] ?? null) || $this->over) {
+            return;
+        }
+        $key = $data['by'].':'.$data['entity'];
+        $was = $this->covers !== [];
+        $this->covers = ($data['on'] ?? false) === true
+            ? array_values(array_unique([...$this->covers, $key]))
+            : array_values(array_diff($this->covers, [$key]));
+        $now = $this->covers !== [];
+        if ($was === $now) {
+            return;
+        }
+        $tier = $this->level()->ladder->at($this->basePoints);
+        $marks = $this->worlds()->marks($this->level);
+        $batch = Game3d::scene(CityScene::Engine);
+        $now ? $marks->show($batch, $tier) : $marks->hide($batch);
+        $batch->tween('camera-cover', $this->worlds()->city($this->level)->framing($tier, $now), duration: config()->float('gulp.marks.tip_seconds'), ease: 'inOut', report: false)
+            ->send();
     }
 
     /** The round's clock (a tick a second, held by pause), the autopilot's check, and the moment Results is due. */
@@ -485,6 +524,18 @@ final class Play extends NativeComponent
                 ->control(HoleRig::Hole, CityScene::Stick, $tier->speed, options: ['follow' => $next->id, 'near' => 0.0])
                 ->send();
         }
+    }
+
+    /** Whether the hole, at its size now, swallows the thing with this id. */
+    private function fitsNow(string $id): bool
+    {
+        $placement = $this->level()->placement($id);
+        if (! $placement instanceof Placement) {
+            return true;
+        }
+        $fitting = $this->level()->ladder->smallestFitting($this->level()->type($placement->kind)->size);
+
+        return $fitting instanceof Tier && $fitting->number <= $this->tier;
     }
 
     private function round(): Round

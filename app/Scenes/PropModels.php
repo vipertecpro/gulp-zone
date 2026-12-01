@@ -24,6 +24,9 @@ final class PropModels
 
     private const array Walls = ['#d9734e', '#e8cfa4', '#9db58a', '#efc4ad'];
 
+    /** How much a thing standing in the city grips what it stands on (the hole's sensor gives it its own grip while it falls). */
+    public const float Friction = 0.6;
+
     /** Things standing taller than this, metres, sink slowly rather than drop: more drag once they move. */
     private const float Tall = 3.0;
 
@@ -55,15 +58,19 @@ final class PropModels
     /**
      * Declare every model the level's things need: each variant with as
      * many instances as things show it, drawn as one when unpainted, with
-     * its lighter version from `gulp.models.lod_distance`.
+     * its lighter version from `gulp.models.lod_distance`. The kinds only
+     * the last size swallows (a shop, the bus, the clock tower) are masked
+     * by `$window`, the hole's window, so they never hide it.
      */
-    public static function models(Scene $scene, Level $level): Scene
+    public static function models(Scene $scene, Level $level, int $window): Scene
     {
+        $last = $level->ladder->last()->number;
         foreach (PropKind::cases() as $kind) {
             $count = count($level->placementsOf($kind));
             if ($count === 0) {
                 continue;
             }
+            $biggest = ($level->ladder->smallestFitting($level->type($kind)->size)->number ?? $last) >= $last;
             $model = self::of($kind);
             $shown = [];
             for ($index = 0; $index < $count; $index++) {
@@ -78,6 +85,7 @@ final class PropModels
                     instances: $instances,
                     shared: $model->paints === [],
                     lods: $lighter === null ? null : [['file' => $lighter, 'distance' => config()->float('gulp.models.lod_distance')]],
+                    maskedBy: $biggest ? $window : null,
                 );
             }
         }
@@ -85,21 +93,28 @@ final class PropModels
         return $scene;
     }
 
-    /** Stand the `$index`th thing of its kind in the city: its variant, scaled and painted, on the ground with its body on `$layer`. */
+    /**
+     * Stand the `$index`th thing of its kind in the city: its variant, scaled
+     * and painted, on the ground with its body on `$layer`. One tipped over
+     * (a lamp knocked flat) lies on its side from its foot, resting on its
+     * back rather than its base.
+     */
     public static function place(Scene $scene, Placement $placement, int $index, string $layer): Scene
     {
         $model = self::of($placement->kind);
         $variant = $model->variant($index);
         $scale = $model->scale($variant);
+        $yaw = $placement->yaw + $model->yaw;
         $scene->entity(
             $placement->id,
             model: $model->id($variant),
-            position: [$placement->x, $model->lift($variant), $placement->z],
-            yaw: $placement->yaw + $model->yaw,
+            position: [$placement->x, $placement->tilt === 0.0 ? $model->lift($variant) : $model->back($variant), $placement->z],
+            yaw: $placement->tilt === 0.0 ? $yaw : null,
             paint: $model->paint($index),
             scale: $scale === 1.0 ? null : $scale,
+            rotation: $placement->tilt === 0.0 ? null : [$placement->tilt, $yaw, 0.0],
         );
-        $body = ['layer' => $layer, 'friction' => 0.6, 'bounce' => 0.05];
+        $body = ['layer' => $layer, 'friction' => self::Friction, 'bounce' => 0.05];
         if ($model->height($variant) > self::Tall) {
             $body['damping'] = [0.6, 0.9];
         }

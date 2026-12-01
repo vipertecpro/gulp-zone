@@ -29,7 +29,7 @@ it('gives Levels each level\'s own time limit (Sunset Square\'s 250 seconds, not
         ->and($rules->countsUp)->toBeFalse()
         ->and($rules->endsWhenCleared)->toBeTrue()
         ->and($rules->clearBonus)->toBe(0)
-        ->and(resolve(Modes::class)->rules(Mode::Levels, resolve(Level::class))->limit)->toBe(250)
+        ->and(resolve(Modes::class)->rules(Mode::Levels, resolve(Level::class))->limit)->toBe(280)
         ->and(Mode::Levels->playable())->toBeTrue()
         ->and(Mode::Levels->quickPlay())->toBeFalse();
 });

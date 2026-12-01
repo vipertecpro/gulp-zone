@@ -40,8 +40,8 @@ district with its own time limit and a size to reach before it runs out, one to
 three stars for the time to spare, and each level opening once the one before
 is cleared.
 
-Still to come: the Battle mode, the Skins screen and the skins
-themselves, music, the finished city models and lighting, and a release.
+Still to come: the Skins screen and the skins themselves (Battle waits for
+version 2), music, the finished city models and lighting, and a release.
 [docs/build-plan.md](docs/build-plan.md) has the order.
 
 ## Requirements
@@ -107,11 +107,21 @@ tests/                 Pest: the rules, the screens, the scene, the profile, the
   halfway in loses its support.
 - **Steering** is `control` on a drag channel. Following kinematic bodies
   keep the colliders and sensors on the hole with no lag.
-- **The opening is a cut-out** (`mask`). The ground's pieces are masked by
-  it (`maskedBy`), so they are not drawn over the mouth, and a cylinder drawn
-  inside out (`insideOut`) hangs under it as the shaft. What sinks is seen
-  going down. The shaft and the rim's glow are held by the hole, so one scale
-  tween grows all three.
+- **The opening is a cut-out** (`mask`) as wide as its sloping lip. The
+  ground's pieces are masked by it (`maskedBy`), so they are not drawn over
+  the lip, and our own funnel model shows the slope down to a cylinder drawn
+  inside out (`insideOut`) as the shaft. What slides in is seen going down.
+  The funnel, the shaft and the rim's glow are held by the hole, so one scale
+  tween grows them all.
+- **Long things go in end first.** The hole's body carries a `pull` (game3d
+  2.4) that draws what the mouth has taken toward the middle and down, so a
+  lamp knocked flat with one end over the lip slides in and tips. One lying
+  centred across the opening stays on the rim until the hole moves along it.
+- **The hole stays in sight under a building.** A second mask held by the
+  hole cuts the shops, the bus and the clock tower where they would hide it,
+  a sensor along the camera's line tells PHP (`emit`) what covers it, and
+  then a ring and a heading arrow (labels that turn with the hole, game3d
+  2.4) show and the camera tips up.
 - **The camera** is an orbit camera on the hole, eased back and up at each
   size. Home's orbit and the round's are the same world: Play stops the spin
   and flies the camera down (`transition`), so the city never reloads.
@@ -119,7 +129,7 @@ tests/                 Pest: the rules, the screens, the scene, the profile, the
   and Results' count-ups and XP fill are bound to the engine's live values
   (`Live`, tween progress), and `pause` holds the world and the clock.
 
-These need game3d 2.3 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md) lists
+These need game3d 2.4 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md) lists
 every plugin change this game has needed so far and the release that brought
 it.
 
@@ -155,21 +165,22 @@ code.
 | lamp.glb (Fantasy Town Kit: lantern) | Kenney | [kenney.nl](https://kenney.nl/assets/fantasy-town-kit) | [CC0 1.0](docs/licences/kenney-fantasy-town-kit.txt) | recoloured to the game's palette, glowing glass |
 | tree-oak.glb (Nature Kit: tree_oak) | Kenney | [kenney.nl](https://kenney.nl/assets/nature-kit) | [CC0 1.0](docs/licences/kenney-nature-kit.txt) | recoloured to the game's palette |
 | tree-round.glb (Nature Kit: tree_default) | Kenney | [kenney.nl](https://kenney.nl/assets/nature-kit) | [CC0 1.0](docs/licences/kenney-nature-kit.txt) | recoloured to the game's palette |
-| shop-a.glb (City Kit Commercial: building-a) | Kenney | [kenney.nl](https://kenney.nl/assets/city-kit-commercial) | [CC0 1.0](docs/licences/kenney-city-kit-commercial.txt) | recoloured to the game's palette, paintable walls, our own awning |
-| shop-c.glb (City Kit Commercial: building-c) | Kenney | [kenney.nl](https://kenney.nl/assets/city-kit-commercial) | [CC0 1.0](docs/licences/kenney-city-kit-commercial.txt) | recoloured to the game's palette, paintable walls, our own awning |
-| shop-e.glb (City Kit Commercial: building-e) | Kenney | [kenney.nl](https://kenney.nl/assets/city-kit-commercial) | [CC0 1.0](docs/licences/kenney-city-kit-commercial.txt) | recoloured to the game's palette, paintable walls, our own awning |
+| shop-a.glb (City Kit Commercial: building-a) | Kenney | [kenney.nl](https://kenney.nl/assets/city-kit-commercial) | [CC0 1.0](docs/licences/kenney-city-kit-commercial.txt) | recoloured to the game's palette, paintable walls, our own solid awning |
+| shop-c.glb (City Kit Commercial: building-c) | Kenney | [kenney.nl](https://kenney.nl/assets/city-kit-commercial) | [CC0 1.0](docs/licences/kenney-city-kit-commercial.txt) | recoloured to the game's palette, paintable walls, our own solid awning |
+| shop-e.glb (City Kit Commercial: building-e) | Kenney | [kenney.nl](https://kenney.nl/assets/city-kit-commercial) | [CC0 1.0](docs/licences/kenney-city-kit-commercial.txt) | recoloured to the game's palette, paintable walls, our own solid awning |
 | hydrant.glb (City Builder Bits: firehydrant) | Kay Lousberg (KayKit) | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | [CC0 1.0](docs/licences/kaykit-city-builder-bits.txt) | recoloured to the game's palette |
 | fountain.glb (Fantasy Town Kit: fountain-round-detail, with our own centre) | Kenney; Gulp Zone | [kenney.nl](https://kenney.nl/assets/fantasy-town-kit) | [CC0 1.0](docs/licences/kenney-fantasy-town-kit.txt); our part MIT | basin recoloured; column, bowl and water our own |
 | bus.glb (our own, with Car Kit wheels) | Gulp Zone; Kenney | this repository; [kenney.nl](https://kenney.nl/assets/car-kit) | MIT; [CC0 1.0](docs/licences/kenney-car-kit.txt) | our own model, recoloured Kenney wheels as wheel nodes |
 | bollard.glb, bin.glb, mailbox.glb, scooter.glb | Gulp Zone | this repository | MIT | our own, made in Blender |
 | food-cart.glb, bus-shelter.glb, clock-tower.glb | Gulp Zone | this repository | MIT | our own, made in Blender |
+| hole/funnel.glb (the hole's funnel) | Gulp Zone | this repository | MIT | our own, made in Blender: an inside-out cone with violet-to-black vertex colours |
 
 The fonts and sounds:
 
 | Asset | Author | Source | Licence | Changes |
 |---|---|---|---|---|
 | Baloo 2 (titles and numbers) | The Baloo 2 Project Authors (Ek Type) | [Google Fonts](https://fonts.google.com/specimen/Baloo+2) | [SIL OFL 1.1](resources/fonts/Baloo2-OFL.txt) | none |
-| Inter (text) | The Inter Project Authors | [Google Fonts](https://fonts.google.com/specimen/Inter) | [SIL OFL 1.1](resources/fonts/Inter-OFL.txt) | none |
+| Inter (text, and the hole's ring and arrow labels) | The Inter Project Authors | [Google Fonts](https://fonts.google.com/specimen/Inter) | [SIL OFL 1.1](resources/fonts/Inter-OFL.txt) | none |
 | Interface Sounds (tap, confirm, unlock, star) | Kenney | [kenney.nl](https://kenney.nl/assets/interface-sounds) | [CC0 1.0](docs/licences/kenney-interface-sounds.txt) | none |
 
 Building your own game? Free sources to start from:

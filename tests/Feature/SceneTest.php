@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Game\Level;
 use App\Game\PropKind;
 use App\Scenes\CityScene;
+use App\Scenes\HoleMarks;
 use App\Scenes\HoleRig;
 use App\Scenes\HomeScene;
 use App\Scenes\Layers;
@@ -133,38 +134,112 @@ it('stands each thing on the ground with a body of its model\'s measured shape, 
         ->and(data_get($commands->where('cmd', 'model')->firstWhere('id', 'car-sedan'), 'lods.0.file'))->toBe('city/car-sedan-lod.glb');
 });
 
-it('cuts the mouth out of every piece of ground, and nothing else', function (): void {
+it('cuts the whole lip out of every piece of ground, and nothing else', function (): void {
     $primitives = collect(resolve(HomeScene::class)->build()->toArray())->where('cmd', 'primitive')->keyBy('id');
     $masked = $primitives->filter(fn (array $primitive): bool => ($primitive['maskedBy'] ?? null) !== null)->keys()->sort()->values()->all();
+    $rig = resolve(HoleRig::class);
+    $tier = resolve(Level::class)->ladder->first();
 
-    expect($primitives['hole-opening'] ?? null)->toMatchArray(['shape' => 'cylinder', 'mask' => HoleRig::Cut, 'height' => 0.01])
+    expect($primitives['hole-opening'] ?? null)->toMatchArray(['shape' => 'cylinder', 'mask' => HoleRig::Cut, 'height' => 0.01, 'radius' => $rig->lip()])
+        ->and(round($rig->lip() * $tier->radius, 3))->toBe(data_get($rig->holeParts($tier), '0.radius'))
         ->and($masked)->toBe(['ground', 'hole-glow', 'lawn', 'line', 'plaza', 'road'])
-        ->and($primitives->filter(fn (array $primitive): bool => isset($primitive['mask']))->keys()->all())->toBe(['hole-opening']);
+        ->and($primitives->filter(fn (array $primitive): bool => isset($primitive['mask']))->keys()->all())->toBe(['hole-opening', HoleMarks::Window])
+        ->and($primitives[HoleMarks::Window]['mask'] ?? null)->toBe(HoleMarks::WindowGroup);
 });
 
-it('hangs an inside-out shaft under the mouth, deep enough for the largest size, and a rim ring above it', function (): void {
+it('lets only the window cut the kinds only the last size swallows, so they never hide the hole', function (): void {
+    $models = collect(resolve(HomeScene::class)->build()->toArray())->where('cmd', 'model')->keyBy('id');
+    $cut = $models->filter(fn (array $model): bool => ($model['maskedBy'] ?? null) === HoleMarks::WindowGroup)->keys()->sort()->values()->all();
+
+    expect($cut)->toBe(['bus', 'clock-tower', 'shop-a', 'shop-c', 'shop-e']);
+});
+
+it('shows the lip as our funnel model, made for the lip the config asks for and as deep as the lip drops', function (): void {
+    $commands = collect(resolve(HomeScene::class)->build()->toArray());
+    $rig = resolve(HoleRig::class);
+    $tier = resolve(Level::class)->ladder->first();
+    $facts = Game3d::facts(HoleRig::FunnelFile);
+
+    expect($commands->where('cmd', 'model')->firstWhere('id', HoleRig::Funnel))->toMatchArray(['file' => HoleRig::FunnelFile, 'shadows' => false])
+        ->and($commands->where('cmd', 'entity')->firstWhere('id', HoleRig::Funnel))->toMatchArray(['scale' => [1.0, $rig->drop($tier), 1.0]])
+        ->and($commands->where('cmd', 'attach')->firstWhere('entity', HoleRig::Funnel))->toMatchArray(['to' => HoleRig::Hole])
+        ->and(round($facts->size()[0] / 2, 2))->toBe(round($rig->lip(), 2))
+        ->and($facts->max[1])->toEqualWithDelta(0.0, 0.001)
+        ->and($facts->min[1])->toBeLessThan(-1.0)
+        ->and($rig->drop($tier))->toBe(data_get($rig->holeParts($tier), '0.drop'));
+});
+
+it('hangs an inside-out shaft under the funnel\'s throat, deep enough for the largest size, and a rim ring above the lip', function (): void {
     $commands = collect(resolve(HomeScene::class)->build()->toArray());
     $shaft = $commands->where('cmd', 'primitive')->firstWhere('id', 'hole-shaft');
     $held = $commands->where('cmd', 'attach')->keyBy('entity');
-    $deepest = resolve(HoleRig::class)->shaftDepth(resolve(Level::class)->ladder->last());
+    $rig = resolve(HoleRig::class);
+    $ladder = resolve(Level::class)->ladder;
+    $deepest = $rig->shaftDepth($ladder->last());
 
     expect($shaft)->toMatchArray(['insideOut' => true, 'lit' => false, 'radius' => 1.05, 'color' => HoleRig::ShaftColor])
         ->and($shaft['height'] ?? 0)->toBeGreaterThan($deepest)
         ->and($held[HoleRig::Shaft] ?? null)->toMatchArray(['to' => HoleRig::Hole])
-        ->and(data_get($held[HoleRig::Shaft] ?? null, 'offset.1'))->toBe(round(-($deepest + 1.0) / 2 - 0.01, 3))
+        ->and(data_get($held[HoleRig::Shaft] ?? null, 'offset.1'))->toBe(round(-($deepest + 1.0) / 2 - $rig->drop($ladder->first()) - 0.01, 3))
+        ->and(data_get($commands->where('cmd', 'primitive')->firstWhere('id', 'hole-glow'), 'radius'))->toBeGreaterThan($rig->lip())
         ->and($held[HoleRig::Rim] ?? null)->toMatchArray(['to' => HoleRig::Hole, 'offset' => [0.0, 0.035, 0.0]]);
 });
 
-it('grows the mouth with one scale tween, which the shaft and the rim it holds take on', function (): void {
+it('grows the hole with one scale tween the shaft and the rim take on, and the funnel deeper with it', function (): void {
     $level = resolve(Level::class);
-    $batch = resolve(HoleRig::class)->grow(Game3d::scene('gulp'), $level->ladder->tiers[2], 0.6)->toArray();
+    $rig = resolve(HoleRig::class);
+    $tier = $level->ladder->tiers[2];
+    $batch = collect($rig->grow(Game3d::scene('gulp'), $tier, 0.6)->toArray());
+    $tweens = $batch->where('cmd', 'tween')->keyBy('entity');
 
-    expect(collect($batch)->where('cmd', 'tween')->all())->toHaveCount(1)
-        ->and(collect($batch)->firstWhere('cmd', 'tween'))->toMatchArray(['entity' => HoleRig::Hole, 'to' => ['scale' => [1.8, 1.0, 1.8]]]);
+    expect($tweens)->toHaveCount(2)
+        ->and($tweens[HoleRig::Hole] ?? null)->toMatchArray(['to' => ['scale' => [1.8, 1.0, 1.8]], 'duration' => 0.6, 'ease' => 'outBack'])
+        ->and($tweens[HoleRig::Funnel] ?? null)->toMatchArray(['to' => ['scale' => [1.0, $rig->drop($tier), 1.0]], 'duration' => 0.6, 'ease' => 'outBack'])
+        ->and(data_get($batch->where('cmd', 'attach')->firstWhere('entity', HoleRig::Shaft), 'offset.1'))->toBeLessThan(-$rig->drop($tier));
+});
+
+it('takes in the whole lip with the mouth, so what lies on the funnel is on its way down', function (): void {
+    $commands = resolve(HomeScene::class)->build()->toArray();
+    $mouth = collect($commands)->where('cmd', 'body')->firstWhere('entity', HoleRig::Mouth);
+    $rig = resolve(HoleRig::class);
+    $tier = resolve(Level::class)->ladder->first();
+
+    expect($mouth['radius'] ?? 0.0)->toBeGreaterThan($rig->lip() * $tier->radius);
 });
 
 it('keeps the hole still in the menu: its control is set up but off', function (): void {
-    $control = collect(resolve(HomeScene::class)->build()->toArray())->firstWhere('cmd', 'control');
+    $controls = collect(resolve(HomeScene::class)->build()->toArray())->where('cmd', 'control')->keyBy('entity');
 
-    expect($control)->toMatchArray(['entity' => HoleRig::Hole, 'input' => CityScene::Stick, 'enabled' => false]);
+    expect($controls[HoleRig::Hole] ?? null)->toMatchArray(['input' => CityScene::Stick, 'enabled' => false])
+        ->and($controls[HoleMarks::Sight] ?? null)->toMatchArray(['follow' => HoleRig::Hole, 'turn' => 0.0]);
+});
+
+it('pulls what the mouth has taken toward the middle and down, and reaches further as the hole grows', function (): void {
+    $commands = resolve(HomeScene::class)->build()->toArray();
+    $hole = collect($commands)->where('cmd', 'body')->firstWhere('entity', HoleRig::Hole);
+    $rig = resolve(HoleRig::class);
+    $ladder = resolve(Level::class)->ladder;
+    $grown = collect($rig->grow(Game3d::scene('gulp'), $ladder->tiers[2], 0.6)->toArray())->where('cmd', 'body.set')->firstWhere('entity', HoleRig::Hole);
+
+    $first = $rig->pull($ladder->first());
+    $third = $rig->pull($ladder->tiers[2]);
+
+    expect(data_get($hole, 'pull'))->toBe($first)
+        ->and($first['layers'])->toBe([Layers::falling(1)])
+        ->and($first['strength'])->toBeGreaterThan(9.81 * config()->float('gulp.hole.fall_friction'))
+        ->and($first['radius'])->toBeGreaterThan($rig->lip() * $ladder->first()->radius)
+        ->and(data_get($grown, 'pull'))->toBe($third)
+        ->and($third['layers'])->toBe([Layers::falling(1), Layers::falling(2), Layers::falling(3)])
+        ->and($third['radius'])->toBeGreaterThan($first['radius']);
+});
+
+it('tells the round what too big covers the hole: over it, or between it and the camera', function (): void {
+    $bodies = collect(resolve(HomeScene::class)->build()->toArray())->where('cmd', 'body')->keyBy('entity');
+    $cover = fn (string $by, bool $on): array => ['cmd' => 'emit', 'name' => HoleMarks::Cover, 'data' => ['entity' => '@other', 'by' => $by, 'on' => $on]];
+
+    expect(data_get($bodies[HoleMarks::Sight] ?? null, 'onContact.'.Layers::fits(2).'.0'))->toBe($cover('sight', true))
+        ->and(data_get($bodies[HoleMarks::Sight] ?? null, 'onContactEnd.'.Layers::fits(5).'.0'))->toBe($cover('sight', false))
+        ->and(data_get($bodies[HoleMarks::Sight] ?? null, 'onContact.'.Layers::fits(1)))->toBeNull()
+        ->and(data_get($bodies[HoleMarks::Sight] ?? null, 'parts.0.rotation'))->toBe([45.0, 0.0, 0.0])
+        ->and(data_get($bodies[HoleMarks::Sight] ?? null, 'sensor'))->toBeTrue();
 });

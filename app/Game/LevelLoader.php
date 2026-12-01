@@ -16,7 +16,8 @@ use JsonException;
  *   own, so every district shares Sunset Square's kinds and ladder.
  * - `props.<kind>`: where things stand, in any of four shapes, laid out
  *   in this order (ids run on across them: `cone-0`, `cone-1`, …):
- *   `at` [[x, z, yaw?], …], `line` [{from, to, count, yaw?}],
+ *   `at` [[x, z, yaw?, tilt?], …] (tilt 90: lying on its side, as a lamp
+ *   knocked flat), `line` [{from, to, count, yaw?}],
  *   `ring` [{center, radius, count, start?, face?}] and
  *   `grid` [{center, columns, rows, gap, yaw?}] (see Layout).
  * - `ground`: `roads`, `paths` and `lawns` as [x, z, width, depth],
@@ -125,8 +126,9 @@ final readonly class LevelLoader
             $kind = PropKind::tryFrom((string) $key) ?? throw new InvalidArgumentException("Unknown prop kind '{$key}'.");
             $prop = $this->asArray($prop, "props.{$key}");
             $types[$kind->value] = new PropType($kind, $this->float($prop, 'size'), $this->int($prop, 'points'), $this->int($prop, 'tier'));
+            $tilts = $this->tilts($prop, "props.{$key}");
             foreach ($this->points($prop, "props.{$key}") as $index => [$x, $z, $yaw]) {
-                $placements[] = new Placement($kind->value.'-'.$index, $kind, $x, $z, $yaw);
+                $placements[] = new Placement($kind->value.'-'.$index, $kind, $x, $z, $yaw, $tilts[$index] ?? 0.0);
             }
         }
 
@@ -201,6 +203,26 @@ final readonly class LevelLoader
         }
 
         return $points;
+    }
+
+    /**
+     * How far each of a kind's `at` points is tipped over, by its index (they
+     * come first among its points): an `at` point's fourth number, if any.
+     *
+     * @param  array<mixed>  $spec
+     * @return array<int, float>
+     */
+    private function tilts(array $spec, string $where): array
+    {
+        $tilts = [];
+        foreach ($this->listOf($spec, 'at') as $index => $at) {
+            $at = $this->asArray($at, "{$where}.at[]");
+            if (isset($at[3])) {
+                $tilts[$index] = is_numeric($at[3]) ? (float) $at[3] : throw new InvalidArgumentException("{$where}.at[{$index}]: its tilt must be a number.");
+            }
+        }
+
+        return $tilts;
     }
 
     /** @param  array<mixed>  $data */
