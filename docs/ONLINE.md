@@ -66,7 +66,7 @@ with the merged copy in the same shape under `profile`:
         "quality": "auto"
     },
     "levels": [
-        { "level_id": "sunset-square", "best_stars": 2, "best_score": 48200 }
+        { "mode": "timed", "level_id": "sunset-square", "best_stars": 2, "best_score": 48200 }
     ],
     "skins": [
         { "skin_id": "violet-rim", "unlocked_at": "2026-11-30T09:00:00+00:00" },
@@ -82,7 +82,7 @@ with the merged copy in the same shape under `profile`:
 | `coins`, `xp` | integer, ≥ 0 | Last write wins. |
 | `equipped_skin`, `mode` | string | Last write wins. `mode` is `levels`, `timed`, `battle` or `solo`. |
 | `settings` | object | `sound`, `music`, `haptics` (booleans) and `quality` (`auto`, `low`, `medium`, `high`). Last write wins. |
-| `levels` | list | One entry per level played: the best of every phone is kept. |
+| `levels` | list | One entry per mode and level played (`mode` is `levels`, `timed` or `solo`): the best of every phone is kept. |
 | `skins` | list | One entry per skin owned: the union of every phone, earliest unlock kept. |
 
 Nothing else is sent: no name, email, device id or location.
@@ -211,6 +211,7 @@ final class ProfileController
             'settings.haptics' => ['required', 'boolean'],
             'settings.quality' => ['required', 'in:auto,low,medium,high'],
             'levels' => ['present', 'array', 'max:500'],
+            'levels.*.mode' => ['required', 'in:levels,timed,battle,solo'],
             'levels.*.level_id' => ['required', 'string', 'max:60'],
             'levels.*.best_stars' => ['required', 'integer', 'between:0,3'],
             'levels.*.best_score' => ['required', 'integer', 'min:0'],
@@ -261,8 +262,9 @@ final class ProfileMerger
 
     private function bestLevels(array $levels): array
     {
-        return collect($levels)->groupBy('level_id')->map(fn ($runs, string $id): array => [
-            'level_id' => $id,
+        return collect($levels)->groupBy(fn (array $run): string => $run['mode'].'|'.$run['level_id'])->map(fn ($runs): array => [
+            'mode' => $runs->first()['mode'],
+            'level_id' => $runs->first()['level_id'],
             'best_stars' => $runs->max('best_stars'),
             'best_score' => $runs->max('best_score'),
         ])->values()->all();

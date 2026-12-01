@@ -6,6 +6,7 @@ namespace App\Scenes;
 
 use App\Game\Tier;
 use App\Game\TierLadder;
+use App\Ui\Theme;
 use Vipertecpro\Game3d\Scene;
 
 /**
@@ -16,7 +17,14 @@ use Vipertecpro\Game3d\Scene;
  *   `hole`. One part is the apron, a ring flush with the ground whose
  *   inner edge is the opening and which reaches past the largest thing
  *   that fits. The other is the shaft, a ring below it that tall things
- *   scrape down. It also draws the black opening.
+ *   scrape down. It draws the opening as a mask (group `Cut`): the ground's
+ *   pieces are masked by it, so they are not drawn over the mouth and what
+ *   sinks is seen going down.
+ * - `hole-shaft`: a cylinder drawn inside out under the mouth, deep enough
+ *   for the largest tier, and `hole-rim`: a violet disc just above the
+ *   ground, masked too, so only a glowing ring of it shows round the mouth.
+ *   Both are held by the hole and take its scale, so a growth tween widens
+ *   the mouth, the shaft and the ring together.
  * - `hole-mouth`: a sensor over the opening. What fits goes to
  *   `falling-N`; what is too big gets a wobble.
  * - `hole-sink`: a sensor just below ground level. What reaches it is
@@ -29,6 +37,22 @@ final readonly class HoleRig
     public const string Hole = 'hole';
 
     public const string Rim = 'hole-rim';
+
+    public const string Shaft = 'hole-shaft';
+
+    /** The mask group the mouth cuts; every piece of ground is masked by it. */
+    public const int Cut = 1;
+
+    /** The shaft's wall and floor: a deep violet-black, drawn flat (no light reaches down a hole). */
+    public const string ShaftColor = '#140c34';
+
+    /** How much wider than the mouth the shaft is, and how far the rim glow reaches past it. */
+    private const float ShaftWidth = 1.05;
+
+    private const float GlowWidth = 1.12;
+
+    /** The rim glow's height over the ground: just above the plaza, the highest flat piece. */
+    private const float GlowLift = 0.035;
 
     public const string Mouth = 'hole-mouth';
 
@@ -44,12 +68,17 @@ final readonly class HoleRig
     /** The hole's models, entities and bodies at its first tier, standing at x, z. */
     public function build(Scene $scene, Tier $tier, float $x, float $z): Scene
     {
-        $scene->primitive('hole-opening', 'cylinder', radius: 1.0, height: 0.08, color: '#05060f', lit: false, shadows: false, segments: 48)
-            ->primitive('hole-glow', 'cylinder', radius: 1.12, height: 0.07, color: '#8f7bff', lit: false, shadows: false, segments: 48)
+        $depth = $this->shaftDepth($this->ladder->last()) + 1.0;
+        $shaftAt = round(-$depth / 2 - 0.01, 3);
+        $scene->primitive('hole-opening', 'cylinder', radius: 1.0, height: 0.01, lit: false, shadows: false, segments: 64, mask: self::Cut)
+            ->primitive('hole-shaft', 'cylinder', radius: self::ShaftWidth, height: $depth, color: self::ShaftColor, lit: false, shadows: false, segments: 48, insideOut: true)
+            ->primitive('hole-glow', 'cylinder', radius: self::GlowWidth, height: 0.01, color: Theme::Rim, lit: false, shadows: false, segments: 64, maskedBy: self::Cut)
             ->primitive('hole-sensor', 'sphere', radius: 0.01, lit: false, instances: 3, shadows: false)
             ->entity(self::Hole, model: 'hole-opening', position: [$x, 0.0, $z], scale: [$tier->radius, 1.0, $tier->radius])
-            ->entity(self::Rim, model: 'hole-glow', position: [$x, 0.0, $z])
-            ->attach(self::Rim, self::Hole, offset: [0.0, -0.002, 0.0])
+            ->entity(self::Shaft, model: 'hole-shaft', position: [$x, $shaftAt, $z])
+            ->attach(self::Shaft, self::Hole, offset: [0.0, $shaftAt, 0.0])
+            ->entity(self::Rim, model: 'hole-glow', position: [$x, self::GlowLift, $z])
+            ->attach(self::Rim, self::Hole, offset: [0.0, self::GlowLift, 0.0])
             ->body(self::Hole, 'compound', 'kinematic', ['follow' => true, 'layer' => Layers::Hole, 'friction' => $this->tuning['rim_friction'], 'parts' => $this->holeParts($tier)])
             ->entity(self::Mouth, model: 'hole-sensor', position: [$x, 0.0, $z])
             ->attach(self::Mouth, self::Hole)
@@ -64,7 +93,7 @@ final readonly class HoleRig
         return $scene;
     }
 
-    /** Grow to `$tier` in place: the bodies re-shaped, the sensors' rules widened. */
+    /** Grow to `$tier` in place: the mouth (with the shaft and rim it holds) eased wider, the bodies re-shaped, the sensors' rules widened. */
     public function grow(Scene $scene, Tier $tier, float $seconds): Scene
     {
         return $scene->tween('hole-grow', ['scale' => [$tier->radius, 1.0, $tier->radius]], self::Hole, $seconds, ease: 'outBack', report: false)

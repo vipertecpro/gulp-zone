@@ -33,9 +33,9 @@ enum Mode: string
         };
     }
 
-    /** Whether a round of it can be played yet; the rest arrive in later builds. */
+    /** Whether a round of it can be played yet: Levels and Battle arrive in later builds. */
     public function playable(): bool
     {
-        return $this === self::Timed;
+        return $this === self::Timed || $this === self::Solo;
     }
 }

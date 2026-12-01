@@ -1,6 +1,6 @@
 # Gulp Zone
 
-![Tests](https://img.shields.io/badge/tests-run%20locally-lightgrey) ![PHP](https://img.shields.io/badge/php-%5E8.5-777bb4) ![game3d](https://img.shields.io/badge/game3d-%5E2.2-informational) ![Platforms](https://img.shields.io/badge/platforms-Android-informational) ![License](https://img.shields.io/badge/license-MIT-green)
+![Tests](https://img.shields.io/badge/tests-run%20locally-lightgrey) ![PHP](https://img.shields.io/badge/php-%5E8.5-777bb4) ![game3d](https://img.shields.io/badge/game3d-%5E2.3-informational) ![Platforms](https://img.shields.io/badge/platforms-Android-informational) ![License](https://img.shields.io/badge/license-MIT-green)
 
 A 3D hole game for Android, built in PHP with Laravel, NativePHP Mobile and the
 game3d plugin. You are a hole in the streets of Sunset Square: swallow cones and
@@ -29,10 +29,16 @@ Gulp Zone is being built in the open. Milestone 1 is done:
 Milestone 2 is under way. In so far: a splash screen, a home screen over the
 circling city with a mode picker, settings for sound, music, haptics and
 quality, a sound and a buzz on every tap, and a saved profile (coins, XP,
-stars, skins and settings in SQLite on the phone).
+stars, skins and settings in SQLite on the phone). Play turns the menu's city
+into the round with no reload: the camera flies down to the hole, which is
+now a see-through opening (game3d 2.3.0), so you watch things drop down its
+shaft. Two modes play: Timed (90 seconds) and Solo (clear the block, the clock
+counting up to 3:00). The round has a HUD (clock, score with combo pops, size
+bar), Pause, and Results with stars, count-ups, an XP bar, level-ups, new
+skins revealed and best scores.
 
-Still to come: the round's HUD and results, the Levels, Solo and Battle modes,
-hole skins, music, the finished city models and lighting, and a release.
+Still to come: the Levels and Battle modes, the Skins screen and the skins
+themselves, music, the finished city models and lighting, and a release.
 [docs/build-plan.md](docs/build-plan.md) has the order.
 
 ## Requirements
@@ -75,7 +81,7 @@ for game3d.
 ```text
 app/Game/              the rules in plain PHP: tiers, fit, combo, score, stars, progression
 app/Scenes/            the game3d scenes: the city, stand-in shapes, the hole's physics rig
-app/NativeComponents/  the screens: Splash, Home (with Settings) and Play
+app/NativeComponents/  the screens: Splash, Home (with Settings), Play (with Pause) and Results
 app/Services/          the profile (ProfileRepository), feedback, settings
 app/Sync/              optional online sync, off by default (docs/ONLINE.md)
 config/gulp.php        tuning and switches (env prefix GULP_)
@@ -97,10 +103,19 @@ tests/                 Pest: the rules, the screens, the scene, the profile, the
   halfway in loses its support.
 - **Steering** is `control` on a drag channel. Following kinematic bodies
   keep the colliders and sensors on the hole with no lag.
+- **The opening is a cut-out** (`mask`). The ground's pieces are masked by
+  it (`maskedBy`), so they are not drawn over the mouth, and a cylinder drawn
+  inside out (`insideOut`) hangs under it as the shaft. What sinks is seen
+  going down. The shaft and the rim's glow are held by the hole, so one scale
+  tween grows all three.
 - **The camera** is an orbit camera on the hole, eased back and up at each
-  size.
+  size. Home's orbit and the round's are the same world: Play stops the spin
+  and flies the camera down (`transition`), so the city never reloads.
+- **The HUD moves without PHP.** Pops, the combo's fade, the clock's pulse
+  and Results' count-ups and XP fill are bound to the engine's live values
+  (`Live`, tween progress), and `pause` holds the world and the clock.
 
-These need game3d 2.2 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md) lists
+These need game3d 2.3 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md) lists
 every plugin change this game has needed so far and the release that brought
 it.
 
@@ -117,7 +132,7 @@ The fonts and sounds the game ships so far:
 |---|---|---|---|
 | Baloo 2 (titles and numbers) | The Baloo 2 Project Authors (Ek Type) | [Google Fonts](https://fonts.google.com/specimen/Baloo+2) | [SIL OFL 1.1](resources/fonts/Baloo2-OFL.txt) |
 | Inter (text) | The Inter Project Authors | [Google Fonts](https://fonts.google.com/specimen/Inter) | [SIL OFL 1.1](resources/fonts/Inter-OFL.txt) |
-| Interface Sounds (tap, confirm, unlock) | Kenney | [kenney.nl](https://kenney.nl/assets/interface-sounds) | [CC0 1.0](docs/licences/kenney-interface-sounds.txt) |
+| Interface Sounds (tap, confirm, unlock, star) | Kenney | [kenney.nl](https://kenney.nl/assets/interface-sounds) | [CC0 1.0](docs/licences/kenney-interface-sounds.txt) |
 
 Building your own game? Free sources to start from:
 

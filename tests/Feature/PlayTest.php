@@ -2,8 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Game\Mode;
+use App\Models\LevelResult;
 use App\NativeComponents\Play;
 use App\Scenes\HoleRig;
+use App\Scenes\HomeScene;
+use App\Scenes\RoundStage;
+use App\Services\ProfileRepository;
+use Native\Mobile\Edge\Transition;
 use Native\Mobile\Testing\Native;
 
 function fell(string $id): string
@@ -11,13 +17,61 @@ function fell(string $id): string
     return (string) json_encode(['a' => HoleRig::Bottom, 'b' => $id, 'speed' => 3.0, 'at' => [0, -5, 20]]);
 }
 
-it('scores a thing that reached the bottom of the shaft, once', function (): void {
+function tick(int $count): string
+{
+    return (string) json_encode(['id' => RoundStage::Clock, 'count' => $count]);
+}
+
+it('flies the camera down from Home\'s orbit to the hole, then wakes the hole and starts the clock as it lands', function (): void {
+    Native::test(Play::class)
+        ->call('onReady', '{}')
+        ->call('onReady', '{}')
+        ->assertNativeCalledTimes('Game3d.Commands', 1)
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'camera.orbit', 'target' => HoleRig::Hole, 'spin' => 0, 'transition' => 1.2])
+            && sent($params, ['cmd' => 'look', 'vignette' => false])
+            && sent($params, ['cmd' => 'sequence', 'id' => RoundStage::Start]))
+        ->assertNativeCalled('Game3d.Commands', function (array $params): bool {
+            $sequence = commands($params)->firstWhere('cmd', 'sequence') ?? [];
+            $steps = is_array($sequence['steps'] ?? null) ? $sequence['steps'] : [];
+            $landing = is_array($steps[0] ?? null) ? $steps[0] : [];
+            $timer = commands($landing)->firstWhere('cmd', 'timer') ?? [];
+
+            return ($landing['at'] ?? null) === 1.2
+                && sent($landing, ['cmd' => 'control', 'enabled' => true])
+                && sent($landing, ['cmd' => 'timer', 'id' => RoundStage::Clock, 'repeat' => 90])
+                && ! array_key_exists('clock', $timer);
+        });
+});
+
+it('shows the same world as Home, so the city never reloads', function (): void {
+    $screen = Native::test(Play::class)->instance();
+    assert($screen instanceof Play);
+
+    expect($screen->world()->toArray())->toBe(resolve(HomeScene::class)->build()->toArray());
+});
+
+it('scores a thing that reached the bottom of the shaft, once, and pops the score', function (): void {
     Native::test(Play::class)
         ->call('onCollision', fell('cone-0'))
         ->assertSet('basePoints', 200)
         ->assertSet('score', 200)
+        ->assertSet('gained', 200)
+        ->assertSet('left', 159)
+        ->assertSee('+200')
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'tween', 'id' => RoundStage::Swallow]))
         ->call('onCollision', fell('cone-0'))
         ->assertSet('basePoints', 200);
+});
+
+it('shows the combo, and pops it as its multiplier steps up', function (): void {
+    Native::test(Play::class)
+        ->call('onCollision', fell('cone-0'))
+        ->assertDontSee('COMBO')
+        ->call('onCollision', fell('cone-1'))
+        ->assertSet('multiplier', 2)
+        ->assertSee('×2')
+        ->assertSee('COMBO')
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'tween', 'id' => RoundStage::Combo, 'ease' => 'outBack']));
 });
 
 it('ignores collisions that are not with the bottom sensor, and ids it does not know', function (): void {
@@ -28,23 +82,132 @@ it('ignores collisions that are not with the bottom sensor, and ids it does not 
         ->assertSet('basePoints', 0);
 });
 
-it('grows a tier once the base points reach it', function (): void {
+it('grows a size once the base points reach it, and pops the size badge', function (): void {
     $screen = Native::test(Play::class);
     foreach (range(0, 9) as $index) {
         $screen->call('onCollision', fell('bench-'.$index));
     }
-    $screen->assertSet('basePoints', 7500)->assertSet('tier', 2);
+    $screen->assertSet('basePoints', 7500)
+        ->assertSet('tier', 2)
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'tween', 'id' => RoundStage::Grow]));
 });
 
-it('counts the round down and stops the hole at nightfall', function (): void {
+it('counts a Timed round down, hurries its last seconds, and ends it at zero', function (): void {
     Native::test(Play::class)
-        ->assertSet('secondsLeft', 90)
-        ->call('onTimer', (string) json_encode(['id' => Play::Clock, 'count' => 30]))
-        ->assertSet('secondsLeft', 60)
-        ->call('onTimer', (string) json_encode(['id' => Play::Clock, 'count' => 90, 'last' => true]))
-        ->assertSet('secondsLeft', 0)
+        ->assertSet('mode', 'timed')
+        ->assertSee('1:30')
+        ->call('onTimer', tick(30))
+        ->assertSet('elapsed', 30)
+        ->assertSee('1:00')
+        ->call('onTimer', tick(85))
+        ->assertSee('0:05')
+        ->call('onTimer', tick(90))
         ->assertSet('over', true)
-        ->assertSee('Nightfall');
+        ->assertSee("TIME'S UP!")
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'control', 'enabled' => false])
+            && sent($params, ['cmd' => 'timer', 'id' => RoundStage::Results, 'clock' => 'seen']));
+});
+
+it('banks the round once it ends, then opens Results with it, rising from the bottom', function (): void {
+    $screen = Native::test(Play::class)
+        ->call('onCollision', fell('cone-0'))
+        ->call('onTimer', tick(90))
+        ->call('onTimer', tick(91));
+
+    $profile = resolve(ProfileRepository::class)->load()->fresh();
+    $result = LevelResult::query()->sole();
+
+    expect($profile?->coins)->toBe(20)
+        ->and($profile?->xp)->toBe(200)
+        ->and($result->mode)->toBe(Mode::Timed)
+        ->and($result->best_score)->toBe(200)
+        ->and($screen->get('summary'))->toMatchArray(['mode' => 'timed', 'score' => 200, 'coins' => 20, 'xpBefore' => 0, 'xp' => 200, 'levelBefore' => 1, 'levelAfter' => 2, 'best' => 0]);
+
+    $screen->call('onTimer', (string) json_encode(['id' => RoundStage::Results, 'count' => 1, 'last' => true]))
+        ->assertReplacedWith('/results')
+        ->assertTransition(Transition::FadeFromBottom);
+});
+
+it('counts a Solo round up, with what is left, and ends it as soon as the city is clear', function (): void {
+    resolve(ProfileRepository::class)->chooseMode(Mode::Solo);
+
+    Native::test(Play::class)
+        ->assertSet('mode', 'solo')
+        ->assertSee('0:00')
+        ->assertSee('160 LEFT')
+        ->call('onTimer', tick(64))
+        ->assertSee('1:04')
+        ->set('left', 1)
+        ->call('onCollision', fell('cone-0'))
+        ->assertSet('over', true)
+        ->assertSet('cleared', true)
+        ->assertSet('bonus', 11_600)
+        ->assertSee('CLEARED!');
+
+    expect(LevelResult::query()->sole()->best_score)->toBe(11_800);
+});
+
+it('ends a Solo round that never cleared at its limit', function (): void {
+    resolve(ProfileRepository::class)->chooseMode(Mode::Solo);
+
+    Native::test(Play::class)
+        ->call('onTimer', tick(179))
+        ->assertSet('over', false)
+        ->call('onTimer', tick(180))
+        ->assertSet('over', true)
+        ->assertSet('cleared', false)
+        ->assertSet('bonus', 0);
+});
+
+it('freezes the world under Pause, and lets it run again on Resume', function (): void {
+    Native::test(Play::class)
+        ->call('onReady', '{}')
+        ->call('pause')
+        ->assertSet('paused', true)
+        ->assertSee('RESUME')
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'pause', 'paused' => true]))
+        ->assertNativeCalled('Game3d.Sound', fn (array $params): bool => $params['file'] === 'sfx/select_001.ogg')
+        ->call('resume')
+        ->assertSet('paused', false)
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'pause', 'paused' => false]));
+});
+
+it('pauses on the phone\'s back and when the app goes to the background', function (): void {
+    Native::test(Play::class)
+        ->call('onReady', '{}')
+        ->call('onBackPressed')
+        ->assertSet('paused', true)
+        ->call('onBackPressed')
+        ->assertSet('paused', false)
+        ->call('onLifecycle', (string) json_encode(['phase' => 'background']))
+        ->assertSet('paused', true)
+        ->assertNoNavigation();
+});
+
+it('restarts under night: the world put back, then a new round in place', function (): void {
+    Native::test(Play::class)
+        ->call('onReady', '{}')
+        ->call('pause')
+        ->call('restart')
+        ->assertSet('leaving', 'again')
+        ->assertSet('paused', false)
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'fade', 'color' => '#0b0e26', 'over' => 0.35]))
+        ->call('onFade', (string) json_encode(['to' => 0]))
+        ->assertNoNavigation()
+        ->call('onFade', (string) json_encode(['to' => 1]))
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'pause', 'paused' => false]) && sent($params, ['cmd' => 'scene.reset']))
+        ->assertReplacedWith('/play')
+        ->assertTransition(Transition::Fade);
+});
+
+it('goes Home under night, with the world put back for the menu', function (): void {
+    Native::test(Play::class)
+        ->call('onReady', '{}')
+        ->call('pause')
+        ->call('home')
+        ->call('onFade', (string) json_encode(['to' => 1]))
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'scene.reset']))
+        ->assertWentBack();
 });
 
 it('plays itself when autoplay is on: off to the nearest cone, then the next after each swallow', function (): void {
@@ -52,6 +215,7 @@ it('plays itself when autoplay is on: off to the nearest cone, then the next aft
 
     Native::test(Play::class)
         ->call('onReady', '{}')
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'timer', 'id' => Play::Pilot, 'repeat' => 0]))
         ->assertSet('target', 'cone-0')
         ->call('onCollision', fell('cone-0'))
         ->assertSet('target', 'cone-1');

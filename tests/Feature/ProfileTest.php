@@ -116,3 +116,31 @@ it('takes the profile\'s rows with it when it is deleted', function (): void {
     assertDatabaseEmpty('skin_unlocks');
     assertDatabaseEmpty('level_results');
 });
+
+it('banks a round in one save: the award, and the mode\'s best on the level where it beats it', function (): void {
+    $repository = resolve(ProfileRepository::class);
+    $start = $repository->load()->version;
+    $repository->bankRound(new Award(50, 500, 1, 3, ['monster-mouth']), Mode::Timed, 'sunset-square', 2, 500);
+    $profile = $repository->bankRound(new Award(10, 100, 3, 3, []), Mode::Timed, 'sunset-square', 1, 100);
+
+    expect($profile->coins)->toBe(60)
+        ->and($profile->xp)->toBe(600)
+        ->and($profile->owned_skins)->toBe(['violet-rim', 'monster-mouth'])
+        ->and($profile->version)->toBe($start + 2)
+        ->and($repository->best(Mode::Timed, 'sunset-square'))->toBe(500)
+        ->and(LevelResult::query()->sole()->best_stars)->toBe(2);
+});
+
+it('keeps each mode\'s best apart, and only Levels results as level stars', function (): void {
+    $repository = resolve(ProfileRepository::class);
+    $repository->bankRound(new Award(0, 0, 1, 1, []), Mode::Timed, 'sunset-square', 3, 9000);
+    $repository->bankRound(new Award(0, 0, 1, 1, []), Mode::Solo, 'sunset-square', 1, 4000);
+    $profile = $repository->recordStars('sunset-square', 2, 1200);
+
+    expect($repository->best(Mode::Timed, 'sunset-square'))->toBe(9000)
+        ->and($repository->best(Mode::Solo, 'sunset-square'))->toBe(4000)
+        ->and($repository->best(Mode::Levels, 'sunset-square'))->toBe(1200)
+        ->and($repository->best(Mode::Timed, 'old-town'))->toBe(0)
+        ->and($profile->level_stars)->toBe(['sunset-square' => 2]);
+    assertDatabaseCount('level_results', 3);
+});

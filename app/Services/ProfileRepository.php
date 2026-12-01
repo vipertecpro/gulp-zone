@@ -8,6 +8,7 @@ use App\Game\Award;
 use App\Game\Mode;
 use App\Game\Quality;
 use App\Game\Settings;
+use App\Models\LevelResult;
 use App\Models\Profile;
 use App\Sync\LocalSyncDriver;
 use App\Sync\SyncDriver;
@@ -175,11 +176,11 @@ final class ProfileRepository
         });
     }
 
-    /** Keep a level's best stars and, separately, its best score. */
-    public function recordStars(string $level, int $stars, int $score = 0): Profile
+    /** Keep a level's best stars and, separately, its best score, in a mode (Levels unless said). */
+    public function recordStars(string $level, int $stars, int $score = 0, Mode $mode = Mode::Levels): Profile
     {
         $profile = $this->load();
-        $best = $profile->levelResults()->firstOrNew(['level_id' => $level], ['best_stars' => 0, 'best_score' => 0]);
+        $best = $this->bestRow($profile, $mode, $level);
         $best->best_stars = max($stars, $best->best_stars);
         $best->best_score = max($score, $best->best_score);
 
@@ -189,8 +190,8 @@ final class ProfileRepository
         //     Http::withToken((string) SecureStorage::get(config()->string('gulp.sync.token_key')))
         //         ->put(config()->string('gulp.sync.api_url').'/api/profile', [
         //             'version' => $profile->version,
-        //             'levels' => [['level_id' => $level, 'best_stars' => $best->best_stars,
-        //                 'best_score' => $best->best_score]],
+        //             'levels' => [['mode' => $mode->value, 'level_id' => $level,
+        //                 'best_stars' => $best->best_stars, 'best_score' => $best->best_score]],
         //         ]);
         //
         // The server keeps the best of each level from every phone, so an older copy never
@@ -202,6 +203,56 @@ final class ProfileRepository
 
             return $this->save($profile);
         });
+    }
+
+    /**
+     * Bank a finished round in one save: its award (coins, XP and the skins a
+     * level-up unlocked) and its result, kept as the mode's best on the level
+     * where it beats it.
+     */
+    public function bankRound(Award $award, Mode $mode, string $level, int $stars, int $score): Profile
+    {
+        $profile = $this->load();
+        $profile->coins += $award->coins;
+        $profile->xp += $award->xp;
+        $best = $this->bestRow($profile, $mode, $level);
+        $best->best_stars = max($stars, $best->best_stars);
+        $best->best_score = max($score, $best->best_score);
+
+        // Production (GULP_SYNC_DRIVER=http, docs/ONLINE.md): a round's whole result goes up in
+        // one versioned PUT from the queued job, so a server never sees the coins without the
+        // record that earned them:
+        //
+        //     Http::withToken((string) SecureStorage::get(config()->string('gulp.sync.token_key')))
+        //         ->put(config()->string('gulp.sync.api_url').'/api/profile', [
+        //             'version' => $profile->version, 'coins' => $profile->coins, 'xp' => $profile->xp,
+        //             'skins' => [['skin_id' => 'monster-mouth', 'unlocked_at' => '…'], ...],
+        //             'levels' => [['mode' => $mode->value, 'level_id' => $level,
+        //                 'best_stars' => $best->best_stars, 'best_score' => $best->best_score]],
+        //         ]);
+        //
+        // The server keeps the later coins and XP (last write wins), joins the skins, and keeps
+        // the best of each mode and level from every phone. A server that keeps a leaderboard
+        // checks the claim with App\Game\Progression::award() first (see there). Offline, the
+        // job waits in the queue and retries with backoff.
+
+        return DB::transaction(function () use ($profile, $award, $best): Profile {
+            foreach ($award->unlocks as $skin) {
+                $this->own($profile, $skin);
+            }
+            $best->save();
+            $profile->unsetRelation('levelResults');
+
+            return $this->save($profile);
+        });
+    }
+
+    /** The best score banked in a mode on a level: 0 before its first round. */
+    public function best(Mode $mode, string $level): int
+    {
+        $result = $this->load()->levelResults->first(fn (LevelResult $result): bool => $result->mode === $mode && $result->level_id === $level);
+
+        return $result instanceof LevelResult ? $result->best_score : 0;
     }
 
     /** The first launch: a new player from config/gulp.php `profile`, owning and wearing the starting skin. */
@@ -225,6 +276,12 @@ final class ProfileRepository
 
             return $profile;
         });
+    }
+
+    /** The row that holds a mode's best on a level, new (and unsaved) before its first result. */
+    private function bestRow(Profile $profile, Mode $mode, string $level): LevelResult
+    {
+        return $profile->levelResults()->firstOrNew(['mode' => $mode, 'level_id' => $level], ['best_stars' => 0, 'best_score' => 0]);
     }
 
     private function own(Profile $profile, string $skin): void

@@ -23,8 +23,10 @@ use Vipertecpro\Game3d\Scene;
 /**
  * The menu over the orbiting city: coins and level, the wordmark, the
  * mode picker, Play, Skins and Settings. It shows Splash's running world
- * (the same scene), lifts the night off it as it opens, and lays the
- * night back down before handing over to Play.
+ * (the same scene) and lifts the night off it as it opens. Play hands the
+ * very same world to the round with a fade of the menu: the city never
+ * reloads, and Play flies the camera down to the hole. A round comes back
+ * here with the city put back under night, which this screen lifts again.
  */
 final class Home extends NativeComponent
 {
@@ -47,19 +49,25 @@ final class Home extends NativeComponent
     /** What the "coming next" sheet is about: a mode's value or `skins`; null when it is closed. */
     public ?string $soon = null;
 
-    /** Play was pressed: the night is falling, and Play opens when it is down. */
+    /** Play was pressed and the round is opening: a second tap does nothing. */
     public bool $leaving = false;
 
     public function mount(): void
     {
         $profile = resolve(ProfileRepository::class)->load();
         $this->mode = $profile->mode->value;
-        $this->coins = $profile->coins;
-        $this->level = resolve(Progression::class)->level($profile->xp);
         $this->sound = $profile->sound;
         $this->music = $profile->music;
         $this->haptics = $profile->haptics;
         $this->quality = $profile->quality->value;
+        $this->refresh();
+    }
+
+    /** Back from a round: the coins and level it banked. */
+    public function onResume(): void
+    {
+        $this->leaving = false;
+        $this->refresh();
     }
 
     public function world(): Scene
@@ -102,19 +110,6 @@ final class Home extends NativeComponent
         }
         resolve(Feedback::class)->confirm();
         $this->leaving = true;
-        Game3d::scene(SunsetSquareScene::Engine)
-            ->fade(1.0, Theme::Night, over: config()->float('gulp.home.leave'))
-            ->send();
-    }
-
-    /** The night is down after Play: open the round. */
-    public function onFade(string $payload): void
-    {
-        $data = json_decode($payload, true);
-        $to = is_array($data) ? ($data['to'] ?? null) : null;
-        if (! $this->leaving || ! is_numeric($to) || (float) $to < 1.0) {
-            return;
-        }
         $this->navigate('/play', transition: Transition::Fade);
     }
 
@@ -173,7 +168,7 @@ final class Home extends NativeComponent
         $mode = $this->soon === null ? null : Mode::tryFrom($this->soon);
 
         return $mode instanceof Mode
-            ? $mode->label().' is coming next. Timed is ready to play now.'
+            ? $mode->label().' is coming next. Timed and Solo are ready to play now.'
             : 'Hole skins are coming next: Violet Rim, Monster Mouth, Alien Maw and Star Vortex.';
     }
 
@@ -184,6 +179,13 @@ final class Home extends NativeComponent
             'chosen' => Mode::tryFrom($this->mode) ?? Mode::Timed,
             'qualities' => Quality::cases(),
         ]);
+    }
+
+    private function refresh(): void
+    {
+        $profile = resolve(ProfileRepository::class)->load();
+        $this->coins = $profile->coins;
+        $this->level = resolve(Progression::class)->level($profile->xp);
     }
 
     private function settings(): Settings

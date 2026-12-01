@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Quality $quality
  * @property int $version goes up with every save; online sync compares it (docs/ONLINE.md)
  * @property-read list<string> $owned_skins skin ids, in the order they were unlocked
- * @property-read array<string, int> $level_stars level id => best stars, by level id
+ * @property-read array<string, int> $level_stars level id => best stars in Levels, by level id
  */
 #[Fillable(['coins', 'xp', 'equipped_skin', 'mode', 'sound', 'music', 'haptics', 'quality', 'version'])]
 #[UseFactory(ProfileFactory::class)]
@@ -71,7 +71,11 @@ final class Profile extends Model
     /** @return Attribute<array<string, int>, never> */
     protected function levelStars(): Attribute
     {
-        return Attribute::get(fn (): array => $this->levelResults->sortBy('level_id')->mapWithKeys(fn (LevelResult $result): array => [$result->level_id => $result->best_stars])->all());
+        return Attribute::get(fn (): array => $this->levelResults
+            ->where('mode', Mode::Levels)
+            ->sortBy('level_id')
+            ->mapWithKeys(fn (LevelResult $result): array => [$result->level_id => $result->best_stars])
+            ->all());
     }
 
     /** @return array<string, string> */

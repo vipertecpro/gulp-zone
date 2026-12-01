@@ -48,6 +48,20 @@ final class Theme
     /** The height of the bar across the top of Home (coins, level). */
     public const int BarHeight = 44;
 
+    /** The width (dp) of the score's corner of the HUD, so the clock stays in the middle; the points won float up beside the score at `HudGainLeft`. */
+    public const int HudSide = 120;
+
+    public const int HudGainLeft = 72;
+
+    /** How far (dp) below the top of the HUD the combo sits: just under the size bar, on the left. */
+    public const int HudComboTop = 108;
+
+    /** The width (dp) of each side of the XP card's top row (the level, the XP won), so LEVEL UP! sits in the middle. */
+    public const int XpSide = 110;
+
+    /** How far (dp) a round's banners (GO!, TIME'S UP!) sit above the middle, clear of the hole. */
+    public const int BannerLift = 180;
+
     /** Corner radii, dp. */
     public const int RadiusButton = 22;
 

@@ -7,30 +7,50 @@ namespace App\NativeComponents;
 use App\Game\Autopilot;
 use App\Game\Combo;
 use App\Game\Level;
+use App\Game\Mode;
+use App\Game\ModeRules;
+use App\Game\Modes;
 use App\Game\Placement;
+use App\Game\Progression;
 use App\Game\Round;
+use App\Game\RoundSummary;
+use App\Game\Stars;
 use App\Scenes\HoleRig;
+use App\Scenes\HomeScene;
+use App\Scenes\RoundStage;
 use App\Scenes\StandIns;
 use App\Scenes\SunsetSquareScene;
+use App\Services\Feedback;
 use App\Services\ProfileRepository;
 use App\Services\SettingsApplier;
-use App\Ui\Theme;
+use App\Ui\Motion;
 use Illuminate\View\View;
 use Native\Mobile\Edge\NativeComponent;
+use Native\Mobile\Edge\SharedValue;
+use Native\Mobile\Edge\Transition;
 use Vipertecpro\Game3d\Facades\Game3d;
+use Vipertecpro\Game3d\Live;
 use Vipertecpro\Game3d\Scene;
 
 /**
- * A round of Gulp Zone: the city, the hole under the player's finger, and
- * the score. The engine does the falling; this screen hears each thing
- * that reaches the bottom of the shaft (a `collision` with the bottom
- * sensor), scores it, and grows the hole when its points say so.
+ * A round of Gulp Zone, in the mode picked on Home (Timed or Solo).
+ *
+ * It shows the very world Home was showing (HomeScene), so nothing reloads:
+ * as it opens, RoundStage flies the camera down to the hole, and on landing
+ * the hole wakes and the clock starts. The engine does the falling; this
+ * screen hears each thing that reaches the bottom of the shaft (a
+ * `collision` with the bottom sensor), scores it, grows the hole when its
+ * points say so, and judges the round over by its mode's rules. Then it
+ * banks the result (ProfileRepository::bankRound) and hands it to Results.
+ *
+ * Pause freezes the world (`pause`) under a modal: resume, restart (a new
+ * round on the city put back under night) or Home (the same, then back).
  */
 final class Play extends NativeComponent
 {
-    public const string Clock = 'round-clock';
-
     public const string Pilot = 'autopilot';
+
+    public string $mode = 'timed';
 
     public int $basePoints = 0;
 
@@ -40,16 +60,39 @@ final class Play extends NativeComponent
 
     public ?float $lastSwallowAt = null;
 
-    /** @var array<string, int> by kind value */
+    /** @var array<string, int> by kind value, and `@<id>` for each thing eaten */
     public array $eaten = [];
 
     public int $tier = 1;
 
-    public int $secondsLeft = 0;
+    /** Seconds of the round gone: the clock's ticks. */
+    public int $elapsed = 0;
+
+    /** Things still standing in the city. */
+    public int $left = 0;
+
+    /** The last swallow's points, shown as it pops off the score. */
+    public int $gained = 0;
 
     public float $startedAt = 0.0;
 
+    /** The camera has been sent down to the hole (once a visit). */
+    public bool $begun = false;
+
     public bool $over = false;
+
+    /** Points a clear earned (Solo), added to the score at the end. */
+    public int $bonus = 0;
+
+    public bool $cleared = false;
+
+    public bool $paused = false;
+
+    /** Where the screen goes once night is down: `again` (a new round) or `home`; null while it stays. */
+    public ?string $leaving = null;
+
+    /** @var array<string, mixed> the finished round, for Results (RoundSummary::toArray()) */
+    public array $summary = [];
 
     /** Whether the hole plays itself (config gulp.autoplay): the demo round. */
     public bool $autoplay = false;
@@ -68,27 +111,36 @@ final class Play extends NativeComponent
 
     public function mount(): void
     {
-        $this->secondsLeft = $this->level()->seconds;
+        $mode = resolve(ProfileRepository::class)->load()->mode;
+        $this->mode = ($mode->playable() ? $mode : Mode::Timed)->value;
+        $this->left = count($this->level()->placements);
         $this->startedAt = microtime(true);
         $this->autoplay = config()->boolean('gulp.autoplay');
         [$this->atX, $this->atZ] = $this->level()->holeStart;
     }
 
+    /** The one world every screen shows, so Home's city becomes the round with no reload. */
     public function world(): Scene
     {
-        $scene = resolve(SunsetSquareScene::class)->build()
-            ->timer(self::Clock, 1.0, repeat: $this->level()->seconds, clock: 'seen');
-
-        return $this->autoplay ? $scene->timer(self::Pilot, 2.0, repeat: 0, clock: 'seen') : $scene;
+        return resolve(HomeScene::class)->build();
     }
 
-    /** The world is on screen: the night Home laid down lifts, the player's settings apply, and a hole that plays itself sets off. */
+    /** The world is on screen: the player's settings apply, the camera flies down to the hole, and a hole that plays itself sets off. */
     public function onReady(string $payload = ''): void
     {
+        if ($this->begun) {
+            return;
+        }
+        $this->begun = true;
+        $this->startedAt = microtime(true);
         $batch = Game3d::scene(SunsetSquareScene::Engine);
-        resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch)
-            ->fade(0.0, Theme::Night, over: config()->float('gulp.home.reveal'))
-            ->send();
+        resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch);
+        resolve(RoundStage::class)->begin($batch, $this->level()->ladder->first(), $this->modeRules());
+        if ($this->autoplay) {
+            // Every two seconds of world time (held by pause), the autopilot checks it is getting somewhere.
+            $batch->timer(self::Pilot, config()->float('gulp.autopilot_check'), repeat: 0, clock: 'world');
+        }
+        $batch->send();
         if ($this->autoplay && $this->target === null) {
             $this->steer();
         }
@@ -99,7 +151,7 @@ final class Play extends NativeComponent
     {
         $data = json_decode($payload, true);
         $pair = is_array($data) ? [$data['a'] ?? null, $data['b'] ?? null] : [];
-        if (! in_array(HoleRig::Bottom, $pair, true)) {
+        if ($this->over || ! in_array(HoleRig::Bottom, $pair, true)) {
             return;
         }
         $id = $pair[0] === HoleRig::Bottom ? $pair[1] : $pair[0];
@@ -108,18 +160,23 @@ final class Play extends NativeComponent
             return;
         }
 
+        $before = $this->multiplier;
         $swallowed = $this->round()->swallow($this->level()->type($placement->kind), microtime(true) - $this->startedAt);
         $this->basePoints = $swallowed->round->basePoints;
         $this->score = $swallowed->round->score;
+        $this->gained = $swallowed->gained;
         $this->multiplier = $swallowed->multiplier;
         $this->lastSwallowAt = $swallowed->round->combo->lastAt;
         $this->eaten = $swallowed->round->eaten + ['@'.$placement->id => 1];
+        $this->left = max(0, $this->left - 1);
         [$this->atX, $this->atZ] = [$placement->x, $placement->z];
 
         $batch = Game3d::scene(SunsetSquareScene::Engine);
         foreach (StandIns::partIds($placement) as $part) {
             $batch->removeEntity($part);
         }
+        $stage = resolve(RoundStage::class);
+        $stage->swallowed($batch, $this->multiplier > 1 && $this->multiplier !== $before);
         $reached = $this->level()->ladder->at($this->basePoints);
         if ($reached->number > $this->tier) {
             $this->tier = $reached->number;
@@ -128,30 +185,106 @@ final class Play extends NativeComponent
             resolve(HoleRig::class)->grow($batch, $reached, $seconds)
                 ->tween('camera-grow', $scene->framing($reached), duration: $seconds, ease: 'out', report: false)
                 ->control(HoleRig::Hole, SunsetSquareScene::Stick, $reached->speed, options: ['bounds' => $scene->bounds($reached)]);
+            $stage->grew($batch);
         }
         $batch->send();
-        if ($this->autoplay && ! $this->over) {
+
+        if ($this->modeRules()->over($this->elapsed, $this->left)) {
+            $this->finish();
+        } elseif ($this->autoplay) {
             $this->steer();
         }
     }
 
-    /** The round's clock: one tick a second of real time; at zero the hole stops. */
+    /** The round's clock (a tick a second, held by pause), the autopilot's check, and the moment Results is due. */
     public function onTimer(string $payload): void
     {
         $data = json_decode($payload, true);
-        if (is_array($data) && ($data['id'] ?? null) === self::Pilot) {
+        $id = is_array($data) ? ($data['id'] ?? null) : null;
+        if ($id === self::Pilot) {
             $this->checkPilot();
 
             return;
         }
-        if (! is_array($data) || ($data['id'] ?? null) !== self::Clock) {
+        if ($id === RoundStage::Results) {
+            $this->replace('/results', ['summary' => $this->summary], Transition::FadeFromBottom);
+
             return;
         }
-        $count = is_int($data['count'] ?? null) ? $data['count'] : 0;
-        $this->secondsLeft = max(0, $this->level()->seconds - $count);
-        if ($this->secondsLeft === 0 && ! $this->over) {
-            $this->over = true;
-            Game3d::scene(SunsetSquareScene::Engine)->control(HoleRig::Hole, SunsetSquareScene::Stick, options: ['enabled' => false])->send();
+        if ($id !== RoundStage::Clock || $this->over) {
+            return;
+        }
+        $this->elapsed = is_int($data['count'] ?? null) ? min($data['count'], $this->modeRules()->limit) : $this->elapsed;
+        if ($this->modeRules()->over($this->elapsed, $this->left)) {
+            $this->finish();
+        }
+    }
+
+    public function pause(): void
+    {
+        if (! $this->begun || $this->over || $this->paused || $this->leaving !== null) {
+            return;
+        }
+        resolve(Feedback::class)->tap();
+        $this->freeze();
+    }
+
+    public function resume(): void
+    {
+        if (! $this->paused || $this->leaving !== null) {
+            return;
+        }
+        resolve(Feedback::class)->tap();
+        $this->paused = false;
+        Game3d::scene(SunsetSquareScene::Engine)->pause(false)->send();
+    }
+
+    /** Pause's Restart: a new round on the city put back, under night. */
+    public function restart(): void
+    {
+        $this->leave('again');
+    }
+
+    /** Pause's Home: the city put back under night, then Home. */
+    public function home(): void
+    {
+        $this->leave('home');
+    }
+
+    /** The night is down after Restart or Home: put the world back and go. */
+    public function onFade(string $payload): void
+    {
+        $data = json_decode($payload, true);
+        $to = is_array($data) ? ($data['to'] ?? null) : null;
+        if ($this->leaving === null || ! is_numeric($to) || (float) $to < 1.0) {
+            return;
+        }
+        resolve(RoundStage::class)->again(Game3d::scene(SunsetSquareScene::Engine))->send();
+        if ($this->leaving === 'again') {
+            $this->replace('/play', transition: Transition::Fade);
+
+            return;
+        }
+        $this->back(Transition::Fade);
+    }
+
+    /** The phone's back: pause a running round, resume a paused one. */
+    public function onBackPressed(): void
+    {
+        if ($this->paused) {
+            $this->resume();
+
+            return;
+        }
+        $this->pause();
+    }
+
+    /** The app went to the background mid-round: it comes back paused. */
+    public function onLifecycle(string $payload): void
+    {
+        $data = json_decode($payload, true);
+        if (is_array($data) && ($data['phase'] ?? null) === 'background' && $this->begun && ! $this->over && ! $this->paused && $this->leaving === null) {
+            $this->freeze();
         }
     }
 
@@ -160,12 +293,87 @@ final class Play extends NativeComponent
         return $this->level()->ladder->progress($this->basePoints);
     }
 
-    public function render(): View
+    public function modeRules(): ModeRules
     {
-        return view('native.play');
+        return resolve(Modes::class)->rules(Mode::tryFrom($this->mode) ?? Mode::Timed, $this->level());
     }
 
-    /** Every two seconds: a target not swallowed since the last check is given up on (stuck on the rim, knocked away). */
+    /** The clock as the HUD shows it: what is left (Timed) or what has gone (Solo). */
+    public function clock(): string
+    {
+        return ModeRules::clock($this->modeRules()->shown($this->elapsed));
+    }
+
+    public function hurrying(): bool
+    {
+        return ! $this->over && $this->modeRules()->hurrying($this->elapsed, config()->integer('gulp.round.hurry'));
+    }
+
+    public function render(): View
+    {
+        // Every binding is made here, before the element opens (PLUGIN_ROADMAP G-12).
+        $live = Live::make();
+        $bar = static fn (string $id): SharedValue => $live->value(Motion::progress($id));
+
+        return view('native.play', [
+            'live' => $live,
+            'rules' => $this->modeRules(),
+            'clock' => $this->clock(),
+            'hurry' => $this->hurrying(),
+            'progress' => $this->progress(),
+            'pop' => [
+                'swallow' => $bar(RoundStage::Swallow),
+                'combo' => $bar(RoundStage::Combo),
+                'window' => $bar(RoundStage::ComboWindow),
+                'grow' => $bar(RoundStage::Grow),
+                'go' => $bar(RoundStage::Go),
+                'goOut' => $bar(RoundStage::GoOut),
+                'end' => $bar(RoundStage::End),
+                'tick' => $live->value('timer.'.RoundStage::Clock.'.left'),
+            ],
+        ]);
+    }
+
+    /** The clock ran out or the city is clear: stop the hole, bank the result, and set Results going. */
+    private function finish(): void
+    {
+        $this->over = true;
+        $rules = $this->modeRules();
+        $level = $this->level();
+        $this->cleared = $rules->cleared($this->left);
+        $this->bonus = $rules->bonus($this->elapsed, $this->left);
+        $score = $this->score + $this->bonus;
+        $stars = Stars::earned($level, $this->round());
+
+        $repository = resolve(ProfileRepository::class);
+        $xpBefore = $repository->load()->xp;
+        $best = $repository->best($rules->mode, $level->id);
+        $award = resolve(Progression::class)->award($xpBefore, $score, $stars);
+        $repository->bankRound($award, $rules->mode, $level->id, $stars, $score);
+        $this->summary = RoundSummary::of($rules, $award, $score, $this->bonus, $stars, $this->elapsed, $this->cleared, $best, $xpBefore)->toArray();
+
+        resolve(Feedback::class)->confirm();
+        resolve(RoundStage::class)->end(Game3d::scene(SunsetSquareScene::Engine))->send();
+    }
+
+    private function freeze(): void
+    {
+        $this->paused = true;
+        Game3d::scene(SunsetSquareScene::Engine)->pause()->send();
+    }
+
+    private function leave(string $to): void
+    {
+        if ($this->leaving !== null) {
+            return;
+        }
+        resolve(Feedback::class)->confirm();
+        $this->leaving = $to;
+        $this->paused = false;
+        resolve(RoundStage::class)->nightfall(Game3d::scene(SunsetSquareScene::Engine))->send();
+    }
+
+    /** At each check: a target not swallowed since the last one is given up on (stuck on the rim, knocked away). */
     private function checkPilot(): void
     {
         if (! $this->autoplay || $this->over) {

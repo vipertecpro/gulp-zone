@@ -22,7 +22,7 @@ namespace App\Sync;
 |   its own copy and answers with the result, which replaces the phone's.
 | - Conflicts are settled on the server: the later write wins field by field
 |   (updated_at, then version), skins are joined (one owned is never lost)
-|   and each level keeps its best stars and score.
+|   and each mode and level keeps its best stars and score.
 | - Auth is a Sanctum bearer token kept in the phone's keystore through
 |   NativePHP SecureStorage, never in .env, config or the app bundle.
 */
@@ -96,6 +96,7 @@ namespace App\Sync;
 //                 'quality' => $profile->quality->value,
 //             ],
 //             'levels' => $profile->levelResults->map(fn (LevelResult $result): array => [
+//                 'mode' => $result->mode->value,
 //                 'level_id' => $result->level_id,
 //                 'best_stars' => $result->best_stars,
 //                 'best_score' => $result->best_score,
@@ -130,7 +131,7 @@ namespace App\Sync;
 //             ])->save();
 //             foreach ((array) ($server['levels'] ?? []) as $level) {
 //                 $profile->levelResults()->updateOrCreate(
-//                     ['level_id' => (string) $level['level_id']],
+//                     ['mode' => (string) $level['mode'], 'level_id' => (string) $level['level_id']],
 //                     ['best_stars' => (int) $level['best_stars'], 'best_score' => (int) $level['best_score']],
 //                 );
 //             }

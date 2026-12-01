@@ -12,9 +12,8 @@ use App\Scenes\StandIns;
 use App\Scenes\SunsetSquareScene;
 use Vipertecpro\Game3d\Facades\Game3d;
 
-it('builds scenes the engine takes whole: no command set aside', function (): void {
-    expect(resolve(SunsetSquareScene::class)->build()->validate())->toBe([])
-        ->and(resolve(HomeScene::class)->build()->validate())->toBe([]);
+it('builds the one world the engine takes whole: no command set aside', function (): void {
+    expect(resolve(HomeScene::class)->build()->validate())->toBe([]);
 });
 
 it('circles the plaza behind the menu, edges dimmed, and starts at the automatic quality', function (): void {
@@ -27,7 +26,7 @@ it('circles the plaza behind the menu, edges dimmed, and starts at the automatic
 });
 
 it('stands every thing in the city with a body on the layer of the tier that fits it', function (): void {
-    $commands = resolve(SunsetSquareScene::class)->build()->toArray();
+    $commands = resolve(HomeScene::class)->build()->toArray();
     $bodies = collect($commands)->where('cmd', 'body')->keyBy('entity');
     $level = resolve(Level::class);
 
@@ -40,7 +39,7 @@ it('stands every thing in the city with a body on the layer of the tier that fit
 });
 
 it('lets only what fits fall, and wobbles what does not', function (): void {
-    $commands = resolve(SunsetSquareScene::class)->build()->toArray();
+    $commands = resolve(HomeScene::class)->build()->toArray();
     $mouth = collect($commands)->where('cmd', 'body')->firstWhere('entity', HoleRig::Mouth);
 
     expect(data_get($mouth, 'onContact.'.Layers::fits(1).'.0'))->toMatchArray(['cmd' => 'body.set', 'layer' => Layers::falling(1)])
@@ -80,8 +79,38 @@ it('makes every stand-in narrow enough to drop through the hole of the tier that
     }
 });
 
-it('turns the menu vignette off for the round, as the look outlasts a scene', function (): void {
-    $look = collect(resolve(SunsetSquareScene::class)->build()->toArray())->firstWhere('cmd', 'look');
+it('cuts the mouth out of every piece of ground, and nothing else', function (): void {
+    $primitives = collect(resolve(HomeScene::class)->build()->toArray())->where('cmd', 'primitive')->keyBy('id');
+    $masked = $primitives->filter(fn (array $primitive): bool => ($primitive['maskedBy'] ?? null) !== null)->keys()->sort()->values()->all();
 
-    expect(data_get($look, 'vignette'))->toBeFalse();
+    expect($primitives['hole-opening'] ?? null)->toMatchArray(['shape' => 'cylinder', 'mask' => HoleRig::Cut, 'height' => 0.01])
+        ->and($masked)->toBe(['ground', 'hole-glow', 'lawn', 'line', 'plaza', 'road-ew', 'road-ns'])
+        ->and($primitives->filter(fn (array $primitive): bool => isset($primitive['mask']))->keys()->all())->toBe(['hole-opening']);
+});
+
+it('hangs an inside-out shaft under the mouth, deep enough for the largest size, and a rim ring above it', function (): void {
+    $commands = collect(resolve(HomeScene::class)->build()->toArray());
+    $shaft = $commands->where('cmd', 'primitive')->firstWhere('id', 'hole-shaft');
+    $held = $commands->where('cmd', 'attach')->keyBy('entity');
+    $deepest = resolve(HoleRig::class)->shaftDepth(resolve(Level::class)->ladder->last());
+
+    expect($shaft)->toMatchArray(['insideOut' => true, 'lit' => false, 'radius' => 1.05, 'color' => HoleRig::ShaftColor])
+        ->and($shaft['height'] ?? 0)->toBeGreaterThan($deepest)
+        ->and($held[HoleRig::Shaft] ?? null)->toMatchArray(['to' => HoleRig::Hole])
+        ->and(data_get($held[HoleRig::Shaft] ?? null, 'offset.1'))->toBe(round(-($deepest + 1.0) / 2 - 0.01, 3))
+        ->and($held[HoleRig::Rim] ?? null)->toMatchArray(['to' => HoleRig::Hole, 'offset' => [0.0, 0.035, 0.0]]);
+});
+
+it('grows the mouth with one scale tween, which the shaft and the rim it holds take on', function (): void {
+    $level = resolve(Level::class);
+    $batch = resolve(HoleRig::class)->grow(Game3d::scene('gulp'), $level->ladder->tiers[2], 0.6)->toArray();
+
+    expect(collect($batch)->where('cmd', 'tween')->all())->toHaveCount(1)
+        ->and(collect($batch)->firstWhere('cmd', 'tween'))->toMatchArray(['entity' => HoleRig::Hole, 'to' => ['scale' => [1.8, 1.0, 1.8]]]);
+});
+
+it('keeps the hole still in the menu: its control is set up but off', function (): void {
+    $control = collect(resolve(HomeScene::class)->build()->toArray())->firstWhere('cmd', 'control');
+
+    expect($control)->toMatchArray(['entity' => HoleRig::Hole, 'input' => SunsetSquareScene::Stick, 'enabled' => false]);
 });

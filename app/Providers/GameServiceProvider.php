@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Game\Autopilot;
 use App\Game\Level;
 use App\Game\LevelLoader;
+use App\Game\Modes;
 use App\Game\Progression;
 use App\Game\Settings;
 use App\Scenes\HoleRig;
@@ -19,7 +20,7 @@ use App\Services\ProfileRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
-/** Binds the level being played, the classes that build its scenes, the profile, progression and feedback, from config/gulp.php. */
+/** Binds the level being played, the modes' rules, the classes that build its scenes, the profile, progression and feedback, from config/gulp.php. */
 final class GameServiceProvider extends ServiceProvider
 {
     public function register(): void
@@ -43,6 +44,10 @@ final class GameServiceProvider extends ServiceProvider
                 'shaft_extra' => config()->float('gulp.hole.shaft_extra'),
                 'wall' => config()->float('gulp.hole.wall'),
             ],
+        ));
+        $this->app->singleton(Modes::class, fn (): Modes => new Modes(
+            config()->integer('gulp.modes.solo.limit'),
+            config()->integer('gulp.modes.solo.clear_bonus'),
         ));
         $this->app->singleton(Autopilot::class, fn (Application $app): Autopilot => new Autopilot($app->make(Level::class)));
         $this->app->singleton(SunsetSquareScene::class, fn (Application $app): SunsetSquareScene => new SunsetSquareScene(

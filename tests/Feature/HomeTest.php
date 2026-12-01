@@ -5,6 +5,10 @@ declare(strict_types=1);
 use App\Game\Mode;
 use App\Game\Quality;
 use App\NativeComponents\Home;
+use App\NativeComponents\Play;
+use App\NativeComponents\Results;
+use App\Scenes\HoleRig;
+use App\Scenes\RoundStage;
 use App\Services\ProfileRepository;
 use Native\Mobile\Edge\Transition;
 use Native\Mobile\Testing\Native;
@@ -46,16 +50,52 @@ it('saves the mode picked, with a tap sound', function (): void {
     expect(resolve(ProfileRepository::class)->load()->fresh()?->mode)->toBe(Mode::Solo);
 });
 
-it('starts a Timed round: the night falls, then Play opens with a fade', function (): void {
+it('hands the running world to a round at once: the menu fades, the city stays', function (string $mode): void {
     Native::test(Home::class)
+        ->call('pickMode', $mode)
         ->call('play')
         ->assertSet('leaving', true)
-        ->assertNoNavigation()
-        ->call('onFade', (string) json_encode(['to' => 0]))
-        ->assertNoNavigation()
-        ->call('onFade', (string) json_encode(['to' => 1]))
+        ->assertSet('soon', null)
         ->assertNavigatedTo('/play')
-        ->assertTransition(Transition::Fade);
+        ->assertTransition(Transition::Fade)
+        ->assertNativeNotCalled('Game3d.Commands')
+        ->assertNativeCalled('Game3d.Sound', fn (array $params): bool => $params['file'] === 'sfx/confirmation_001.ogg');
+})->with(['timed', 'solo']);
+
+it('runs the whole loop: Home, a round, Results, Play again, Results, then Home with what was banked', function (): void {
+    $over = (string) json_encode(['id' => RoundStage::Clock, 'count' => 90]);
+    $results = (string) json_encode(['id' => RoundStage::Results, 'count' => 1, 'last' => true]);
+    $cone = (string) json_encode(['a' => HoleRig::Bottom, 'b' => 'cone-0']);
+    $night = (string) json_encode(['to' => 1]);
+
+    $home = Native::test(Home::class);
+    $round = $home->call('play')->followNavigation()
+        ->assertScreen(Play::class)
+        ->call('onReady', '{}')
+        ->call('onCollision', $cone)
+        ->call('onTimer', $over)
+        ->call('onTimer', $results);
+    $again = $round->followNavigation()
+        ->assertScreen(Results::class)
+        ->assertSee('+200 XP')
+        ->call('playAgain')
+        ->call('onFade', $night)
+        ->followNavigation()
+        ->assertScreen(Play::class)
+        ->assertSet('score', 0)
+        ->call('onTimer', $over)
+        ->call('onTimer', $results)
+        ->followNavigation()
+        ->assertScreen(Results::class)
+        ->assertSee('BEST 200')
+        ->call('home')
+        ->call('onFade', $night);
+
+    $again->goBack()
+        ->assertScreen(Home::class)
+        ->assertSet('leaving', false)
+        ->assertSet('coins', 20)
+        ->assertSet('level', 2);
 });
 
 it('opens the coming-next sheet for modes and skins not built yet, and closes it', function (string $mode): void {
@@ -70,7 +110,7 @@ it('opens the coming-next sheet for modes and skins not built yet, and closes it
         ->call('openSkins')
         ->assertSet('soon', 'skins')
         ->assertSee('Monster Mouth');
-})->with(['levels', 'battle', 'solo']);
+})->with(['levels', 'battle']);
 
 it('saves each setting as it changes, and applies sound, music and quality', function (): void {
     Native::test(Home::class)

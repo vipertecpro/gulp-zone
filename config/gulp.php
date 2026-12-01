@@ -15,6 +15,8 @@ return [
 
     // The hole plays itself: the demo round (later the home screen's attract mode).
     'autoplay' => (bool) env('GULP_AUTOPLAY', false),
+    // Seconds between the autopilot's checks that it is still getting somewhere.
+    'autopilot_check' => 2.0,
 
     // A thing fits when its footprint is at most this share of the hole's radius.
     'fit_ratio' => 0.9,
@@ -23,6 +25,47 @@ return [
         // Seconds within which a second swallow raises the multiplier.
         'window' => 1.2,
         'cap' => 5,
+    ],
+
+    'modes' => [
+        // Solo (Clear): the clock counts up to `limit` seconds; a clear before then is
+        // worth `clear_bonus` points for every second left. Timed takes the level's seconds.
+        'solo' => ['limit' => 180, 'clear_bonus' => 100],
+    ],
+
+    'round' => [
+        // Seconds the camera flies from Home's orbit down to the hole; the clock starts as it lands.
+        'fly' => 1.2,
+        // How long the GO! banner and the end banner pop for, seconds.
+        'banner' => 0.5,
+        // A score pop as a thing goes down, a combo pop as the multiplier steps up, seconds.
+        'pop' => 0.35,
+        // A countdown turns amber and pulses for its last seconds.
+        'hurry' => 10,
+        // From the end of a round (the clock out, or the city cleared) to Results, seconds.
+        'results_after' => 1.6,
+    ],
+
+    'results' => [
+        // How dark the world goes behind Results (0 to 1, the element's `dim`).
+        'dim' => 0.55,
+        // When each part of the tally plays, seconds after Results shows, and for how long.
+        'stars_at' => 0.35,
+        'star_gap' => 0.3,
+        'star_seconds' => 0.45,
+        'score_at' => 0.2,
+        'score_seconds' => 1.2,
+        'coins_at' => 1.4,
+        'coins_seconds' => 0.9,
+        'xp_at' => 2.1,
+        'xp_seconds' => 0.9,
+        // A level-up: the badge pops, then the bar fills again from the new level's start.
+        'level_up_seconds' => 0.5,
+        'refill_seconds' => 0.8,
+        // How many segments the XP bar is drawn in.
+        'xp_pips' => 20,
+        // Each star lands with this sound (Kenney Interface Sounds, CC0).
+        'star_sound' => ['file' => 'sfx/pluck_001.ogg', 'volume' => 0.8],
     ],
 
     'hole' => [
@@ -130,7 +173,8 @@ return [
         ],
         // The edges dimmed for the menu's legibility.
         'vignette' => ['midPoint' => 0.42, 'roundness' => 0.6, 'feather' => 0.55],
-        // Seconds the night lifts over as Home shows, and falls over as Play starts.
+        // Seconds the night lifts over as a screen shows the world, and falls over
+        // before the world is reset (Play again, Restart, Home from a round).
         'reveal' => 0.9,
         'leave' => 0.35,
     ],

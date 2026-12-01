@@ -12,9 +12,10 @@ use Vipertecpro\Game3d\Scene;
 /**
  * Sunset Square as a game3d scene: the low warm light, the block's ground,
  * roads and plaza, every thing to eat (as stand-ins until the real models
- * land), the hole and its camera. Built once per round; everything that
- * changes during the round goes as batches (HoleRig::grow). `city()` is the
- * same world with no camera, for the menu screens (HomeScene).
+ * land) and the hole, with no camera. HomeScene adds the menus' orbit and
+ * is the one world every screen shows; a round turns it into play with
+ * batches (RoundStage, HoleRig::grow), and `roundCamera()` is the camera a
+ * round flies down to.
  */
 final readonly class SunsetSquareScene
 {
@@ -24,19 +25,11 @@ final readonly class SunsetSquareScene
 
     public function __construct(private Level $level, private HoleRig $rig) {}
 
-    /** The round: the city, with the camera following the hole. */
-    public function build(): Scene
-    {
-        $tier = $this->level->ladder->first();
-
-        return $this->city()
-            ->orbitCamera(HoleRig::Hole, $this->framing($tier) + ['fov' => $this->level->cameraFov, 'angle' => 0]);
-    }
-
     /**
      * The city, its light and look, every thing to eat and the hole, with no
-     * camera. The quality starts at `auto`; a player's own choice goes as a
-     * batch once the world is up, so the scene never depends on it.
+     * camera. The hole's control is set up but off until a round turns it on.
+     * The quality starts at `auto`; a player's own choice goes as a batch
+     * once the world is up, so the scene never depends on it.
      *
      * @param  array{midPoint?: float, roundness?: float, feather?: float, color?: string}|false  $vignette  edges dimmed (the menu); false turns off one a menu's scene left, as the look outlasts a scene
      */
@@ -77,7 +70,19 @@ final readonly class SunsetSquareScene
                 'turn' => 0,
                 'camera' => true,
                 'bounds' => $this->bounds($tier),
+                'enabled' => false,
             ]);
+    }
+
+    /**
+     * The round's camera at a tier: circling nothing, behind the hole at the
+     * level's pitch and field of view, aimed straight at it.
+     *
+     * @return array{distance: float, height: float, fov: float, angle: int, spin: int, look: int}
+     */
+    public function roundCamera(Tier $tier): array
+    {
+        return $this->framing($tier) + ['fov' => $this->level->cameraFov, 'angle' => 0, 'spin' => 0, 'look' => 0];
     }
 
     /**
@@ -108,16 +113,17 @@ final readonly class SunsetSquareScene
         return [[-$x, -$z], [$x, $z]];
     }
 
-    /** The block: sand ground with a body, two crossing roads, the round plaza and its paving ring. */
+    /** The block: sand ground with a body, two crossing roads, the round plaza and its paving ring, all cut where the hole's mouth is. */
     private function ground(Scene $scene, float $halfWidth, float $halfDepth): void
     {
         $roadWidth = 10.0;
-        $scene->primitive('ground', 'box', size: [$halfWidth * 2 + 20, 1.0, $halfDepth * 2 + 20], color: '#e8cfa4', roughness: 0.95)
-            ->primitive('road-ns', 'box', size: [$roadWidth, 0.02, $halfDepth * 2], color: '#5b5266', roughness: 0.9)
-            ->primitive('road-ew', 'box', size: [$halfWidth * 2, 0.02, $roadWidth], color: '#5b5266', roughness: 0.9)
-            ->primitive('line', 'box', size: [0.18, 0.025, 2.4], color: '#f3ecdf', lit: true, instances: 20)
-            ->primitive('plaza', 'cylinder', radius: 9.0, height: 0.03, color: '#efc4ad', roughness: 0.9, segments: 64)
-            ->primitive('lawn', 'box', size: [9.0, 0.03, 9.0], color: '#9db58a', instances: 4, roughness: 1.0)
+        $cut = HoleRig::Cut;
+        $scene->primitive('ground', 'box', size: [$halfWidth * 2 + 20, 1.0, $halfDepth * 2 + 20], color: '#e8cfa4', roughness: 0.95, maskedBy: $cut)
+            ->primitive('road-ns', 'box', size: [$roadWidth, 0.02, $halfDepth * 2], color: '#5b5266', roughness: 0.9, maskedBy: $cut)
+            ->primitive('road-ew', 'box', size: [$halfWidth * 2, 0.02, $roadWidth], color: '#5b5266', roughness: 0.9, maskedBy: $cut)
+            ->primitive('line', 'box', size: [0.18, 0.025, 2.4], color: '#f3ecdf', lit: true, instances: 20, maskedBy: $cut)
+            ->primitive('plaza', 'cylinder', radius: 9.0, height: 0.03, color: '#efc4ad', roughness: 0.9, segments: 64, maskedBy: $cut)
+            ->primitive('lawn', 'box', size: [9.0, 0.03, 9.0], color: '#9db58a', instances: 4, roughness: 1.0, maskedBy: $cut)
             ->entity('ground', model: 'ground', position: [0, -0.5, 0])
             ->body('ground', motion: 'static', options: ['layer' => Layers::Ground, 'friction' => 0.8])
             ->entity('road-ns', model: 'road-ns', position: [0, 0.005, 0])

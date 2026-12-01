@@ -1,6 +1,6 @@
 {{-- The menu over the orbiting city: see App\NativeComponents\Home. --}}
 @use('App\Ui\Theme')
-<native:game3d name="gulp" :scene="$this->world()" @ready="onReady" @fade="onFade" class="w-full h-full bg-theme-night">
+<native:game3d name="gulp" :scene="$this->world()" @ready="onReady" class="w-full h-full bg-theme-night">
     <column native:key="home" class="w-full h-full">
         <row native:key="home-bar" class="absolute top-[{{ Theme::SpaceSmall }}] left-[{{ Theme::Gutter }}] right-[{{ Theme::Gutter }}] h-[{{ Theme::BarHeight }}] items-center justify-between">
             <row native:key="home-level" a11y-label="Level {{ $level }}" class="h-[40] px-[{{ Theme::SpaceMedium }}] gap-[6] items-center rounded-full bg-theme-night/80 border border-theme-rim/40">

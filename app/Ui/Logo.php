@@ -9,9 +9,8 @@ use Vipertecpro\Game3d\Live;
 use Vipertecpro\Game3d\Scene;
 
 /**
- * The GULP ZONE wordmark's reveal, run by the engine: three tweens with
- * nothing to move (bars from 0 to 1, eased), one per word and one for the
- * glow, staggered. The wordmark's scale, opacity and drop are bound to
+ * The GULP ZONE wordmark's reveal, run by the engine: three Motion bars,
+ * one per word and one for the glow, staggered. The wordmark's scale, opacity and drop are bound to
  * their live progress, so the animation never waits on PHP.
  */
 final class Logo
@@ -31,9 +30,9 @@ final class Logo
         $word = config()->float('gulp.splash.word_seconds');
 
         return $batch
-            ->push(self::bar(self::Gulp, $word, config()->float('gulp.splash.gulp_delay'), 'outBack'))
-            ->push(self::bar(self::Zone, $word, config()->float('gulp.splash.zone_delay'), 'outBack'))
-            ->push(self::bar(self::Glow, config()->float('gulp.splash.glow_seconds'), config()->float('gulp.splash.glow_delay'), 'inOut'));
+            ->push(Motion::bar(self::Gulp, $word, config()->float('gulp.splash.gulp_delay'), 'outBack'))
+            ->push(Motion::bar(self::Zone, $word, config()->float('gulp.splash.zone_delay'), 'outBack'))
+            ->push(Motion::bar(self::Glow, config()->float('gulp.splash.glow_seconds'), config()->float('gulp.splash.glow_delay')));
     }
 
     /**
@@ -53,7 +52,7 @@ final class Logo
         return [
             'gulp' => self::word($live, self::Gulp, -1.0),
             'zone' => self::word($live, self::Zone, 1.0),
-            'glow' => $live->value('tween.'.self::Glow.'.progress'),
+            'glow' => $live->value(Motion::progress(self::Glow)),
         ];
     }
 
@@ -64,22 +63,12 @@ final class Logo
      */
     private static function word(Live $live, string $tween, float $from): array
     {
-        $progress = 'tween.'.$tween.'.progress';
+        $progress = Motion::progress($tween);
 
         return [
             'scale' => $live->value($progress, 0.45, 0.55),
             'opacity' => $live->value($progress)->interpolate([0.0, 0.3], [0.0, 1.0]),
             'y' => $live->value($progress, -$from * self::Drop, $from * self::Drop),
         ];
-    }
-
-    /**
-     * A tween with no entity and nothing to move: a bar from 0 to 1, eased, with no event at its end.
-     *
-     * @return array<string, mixed>
-     */
-    private static function bar(string $id, float $seconds, float $delay, string $ease): array
-    {
-        return ['cmd' => 'tween', 'id' => $id, 'duration' => $seconds, 'delay' => $delay, 'ease' => $ease, 'report' => false];
     }
 }
