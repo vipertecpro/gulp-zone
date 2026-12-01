@@ -144,9 +144,50 @@ follow [Semantic Versioning](https://semver.org).
     12 walking;
   - a life lab (`GULP_LEVEL=lab-life`) for seeing a walker and a car
     swallowed mid-move on a phone.
+- Milestone 2, phase E (the restyle and Skins), on game3d 2.5.0:
+  - every screen in one chunky style: Lilita One for buttons, ribbons and
+    banners, Baloo 2 for numbers, Inter for labels; buttons with a lip, a
+    face lit from the top and a gloss band, squashing as they are pressed;
+    framed popups with a ribbon and a close button; capsules for coins and
+    the player's level; badges; a night gradient with our own faint
+    pattern behind the menus, and our own sunburst behind Results' stars;
+  - Home: the player's level with the way to the next, coins and Settings
+    across the top; Levels and Skins down the side (Skins badged when the
+    coins buy a skin); the mode picker and a pulsing PLAY that says what it
+    starts;
+  - Level select: cleared levels in violet with their stars, the next one
+    amber in a breathing ring with the player's skin over it, locked ones
+    dark with a padlock, a dashed track ahead, and PLAY LEVEL N;
+  - the HUD: Pause top left, the clock in the middle (alert red in the last
+    seconds), the score top right with the points won floating up, a
+    violet size bar with its size cap, the combo, and banners on a strip;
+  - Pause: quick switches for sound, music and haptics, then Resume,
+    Restart and Home (or Levels);
+  - Results in reward order: the title on a ribbon (amber for a win), the
+    stars, the goal, the score, the coins, the XP card, then the buttons;
+  - Settings: a row a switch, each with its state, the quality, and the
+    version;
+  - Skins: the four skins as pictures (our own art), each tile tinted by
+    rarity (common, rare, legendary) and showing whether it is worn, owned,
+    its price in coins or the level that unlocks it; one button that wears
+    it, buys it (`ProfileRepository::buySkin()`, then worn at once, NEW
+    SKIN!) or says what it still needs. Coins only: nothing is sold;
+  - the hole wears the skin in the world: the rim ring's colour and glow
+    (pulsing at the skin's own pace), the funnel's tint and the shaft's
+    colour (`HoleRig::wear()`), on Home, the level select, Skins and in
+    every round;
+  - a tap sound and a haptic on every button, in the safe area on every
+    screen.
 
 ### Changed
 
+- game3d `^2.5`: the hole's arrow and rim outline are drawn over every
+  model (`onTop`), so a shop in front of the hole no longer hides them
+  (PLUGIN_ROADMAP G-21). The window that cuts big things away over the hole
+  stays: it shows the hole itself and what is falling in.
+- The hole's funnel model is a grey gradient, tinted by the skin worn.
+- Results' XP bar fills in violet; amber is kept for coins, stars and the
+  one button to press.
 - The people's model files carry real zeros where glTF Transform had left
   an accessor with no data behind it: the engine dropped every animation
   in a file with one (PLUGIN_ROADMAP G-25).

@@ -15,6 +15,7 @@ use App\Game\Placement;
 use App\Game\Progression;
 use App\Game\Round;
 use App\Game\RoundSummary;
+use App\Game\Skin;
 use App\Game\Stars;
 use App\Game\Tier;
 use App\Scenes\CityScene;
@@ -53,7 +54,9 @@ use Vipertecpro\Game3d\Scene;
  *
  * Pause freezes the world (`pause`) under a modal: resume, restart (a new
  * round on the city put back under night) or leave (Home, or the level
- * select in Levels).
+ * select in Levels), with quick switches for sound, music and haptics.
+ *
+ * The hole wears the player's skin from the moment the world shows.
  */
 final class Play extends NativeComponent
 {
@@ -157,7 +160,9 @@ final class Play extends NativeComponent
         $this->begun = true;
         $this->startedAt = microtime(true);
         $batch = Game3d::scene(CityScene::Engine);
-        resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch, $this->worlds()->life($this->level));
+        $profile = resolve(ProfileRepository::class)->load();
+        $this->worlds()->rig($this->level)->wear($batch, Skin::tryFrom($profile->equipped_skin) ?? Skin::VioletRim);
+        resolve(SettingsApplier::class)->onWorld($profile->settings(), $batch, $this->worlds()->life($this->level));
         $this->stage()->begin($batch, $this->level()->ladder->first(), $this->modeRules());
         if ($this->autoplay) {
             // Every two seconds of world time (held by pause), the autopilot checks it is getting somewhere.
@@ -293,6 +298,16 @@ final class Play extends NativeComponent
         Game3d::scene(CityScene::Engine)->pause(false)->send();
     }
 
+    /** One of Pause's quick switches (`sound`, `music` or `haptics`): turned over, saved and applied. */
+    public function toggleSetting(string $switch): void
+    {
+        $repository = resolve(ProfileRepository::class);
+        $settings = $repository->settings()->flipped($switch);
+        $repository->saveSettings($settings);
+        resolve(SettingsApplier::class)->volumes($settings);
+        resolve(Feedback::class)->tap();
+    }
+
     /** Pause's Restart: a new round on the city put back, under night. */
     public function restart(): void
     {
@@ -404,6 +419,7 @@ final class Play extends NativeComponent
             'clock' => $this->clock(),
             'hurry' => $this->hurrying(),
             'progress' => $this->progress(),
+            'settings' => resolve(ProfileRepository::class)->settings(),
             'pop' => [
                 'swallow' => $bar(RoundStage::Swallow),
                 'combo' => $bar(RoundStage::Combo),

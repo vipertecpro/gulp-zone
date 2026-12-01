@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Game\Campaign;
 use App\Game\Level;
 use App\Game\Mode;
+use App\Game\Skin;
 use App\Models\LevelResult;
 use App\NativeComponents\Play;
 use App\Scenes\CityScene;
@@ -227,6 +228,33 @@ it('freezes the world under Pause, and lets it run again on Resume', function ()
         ->call('resume')
         ->assertSet('paused', false)
         ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'pause', 'paused' => false]));
+});
+
+it('turns sound, music and haptics over from Pause\'s switches, saved and applied at once', function (): void {
+    Native::test(Play::class)
+        ->call('onReady', '{}')
+        ->call('pause')
+        ->assertSee('Sound, on')
+        ->call('toggleSetting', 'sound')
+        ->assertSee('Sound, off')
+        ->assertNativeCalled('Game3d.Audio', fn (array $params): bool => $params === ['effects' => 0, 'music' => 1])
+        ->call('toggleSetting', 'haptics')
+        ->assertSee('Haptics, off');
+
+    $settings = resolve(ProfileRepository::class)->load()->fresh()?->settings();
+    expect($settings?->sound)->toBeFalse()
+        ->and($settings?->haptics)->toBeFalse()
+        ->and($settings?->music)->toBeTrue();
+});
+
+it('plays the round in the player\'s skin', function (): void {
+    $repository = resolve(ProfileRepository::class);
+    $repository->unlockSkin('star-vortex');
+    $repository->equipSkin('star-vortex');
+
+    Native::test(Play::class)
+        ->call('onReady', '{}')
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'material', 'entity' => HoleRig::Shaft, 'set' => ['baseColor' => Skin::StarVortex->inner()]]));
 });
 
 it('pauses on the phone\'s back and when the app goes to the background', function (): void {

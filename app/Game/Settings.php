@@ -13,4 +13,15 @@ final readonly class Settings
         public bool $haptics = true,
         public Quality $quality = Quality::Auto,
     ) {}
+
+    /** These settings with one switch (`sound`, `music` or `haptics`) turned over; anything else changes nothing. */
+    public function flipped(string $switch): self
+    {
+        return new self(
+            $switch === 'sound' ? ! $this->sound : $this->sound,
+            $switch === 'music' ? ! $this->music : $this->music,
+            $switch === 'haptics' ? ! $this->haptics : $this->haptics,
+            $this->quality,
+        );
+    }
 }

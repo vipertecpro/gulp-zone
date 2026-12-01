@@ -164,3 +164,15 @@ it('buys a skin with coins: the price comes off and the skin is owned, in one sa
         ->and($repository->buySkin('alien-maw'))->toBe(Purchase::NotForSale)
         ->and(new ProfileRepository()->load()->coins)->toBe(100);
 });
+
+it('wears only a skin the player owns, and keeps the choice', function (): void {
+    $repository = resolve(ProfileRepository::class);
+    $version = $repository->load()->version;
+
+    expect($repository->equipSkin('monster-mouth'))->toBeFalse()
+        ->and($repository->load()->equipped_skin)->toBe('violet-rim')
+        ->and($repository->unlockSkin('monster-mouth')->owns('monster-mouth'))->toBeTrue()
+        ->and($repository->equipSkin('monster-mouth'))->toBeTrue()
+        ->and(new ProfileRepository()->load()->equipped_skin)->toBe('monster-mouth')
+        ->and(new ProfileRepository()->load()->version)->toBe($version + 2);
+});

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Game\Mode;
 use App\Game\Quality;
+use App\Game\Skin;
 use App\NativeComponents\Home;
 use App\NativeComponents\Play;
 use App\NativeComponents\Results;
@@ -55,7 +56,6 @@ it('hands the running world to a round at once: the menu fades, the city stays',
         ->call('pickMode', $mode)
         ->call('play')
         ->assertSet('leaving', true)
-        ->assertSet('soon', null)
         ->assertNavigatedTo('/play')
         ->assertTransition(Transition::Fade)
         ->assertNativeNotCalled('Game3d.Commands')
@@ -115,14 +115,54 @@ it('offers Levels, Timed and Solo, and keeps Battle for version 2', function ():
     expect(Mode::picker())->toBe([Mode::Levels, Mode::Timed, Mode::Solo]);
 });
 
-it('opens the coming-next sheet for skins, and closes it', function (): void {
+it('opens Skins and Levels from the side, over the same running world, with a tap', function (string $method, string $to): void {
     Native::test(Home::class)
-        ->call('openSkins')
-        ->assertSet('soon', 'skins')
-        ->assertSee('Coming next')
-        ->assertSee('Monster Mouth')
-        ->call('closeSoon')
-        ->assertSet('soon', null);
+        ->call($method)
+        ->assertNavigatedTo($to)
+        ->assertTransition(Transition::Fade)
+        ->assertNativeNotCalled('Game3d.Commands')
+        ->assertNativeCalled('Game3d.Sound', fn (array $params): bool => $params['file'] === 'sfx/select_001.ogg');
+})->with([['openSkins', '/skins'], ['openLevels', '/levels']]);
+
+it('dresses the hole in the player\'s skin as the world shows', function (): void {
+    $repository = resolve(ProfileRepository::class);
+    $repository->unlockSkin('alien-maw');
+    $repository->equipSkin('alien-maw');
+
+    Native::test(Home::class)
+        ->call('onReady', '{}')
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'material', 'entity' => HoleRig::Funnel, 'set' => ['baseColor' => Skin::AlienMaw->funnel()]])
+            && sent($params, ['cmd' => 'material', 'entity' => HoleRig::Rim]));
+});
+
+it('badges Skins once the coins buy a skin, and says what PLAY starts', function (): void {
+    $repository = resolve(ProfileRepository::class);
+
+    Native::test(Home::class)
+        ->assertSee('Skins')
+        ->assertDontSee('Skins, new')
+        ->assertSee('Timed');
+
+    $profile = $repository->load();
+    $profile->coins = 500;
+    $repository->save($profile);
+
+    Native::test(Home::class)
+        ->assertSee('Skins, new')
+        ->call('pickMode', 'levels')
+        ->assertSee('Level 1');
+});
+
+it('turns a setting over from its switch, and saves it', function (): void {
+    Native::test(Home::class)
+        ->call('openSettings')
+        ->call('toggleSetting', 'music')
+        ->assertSet('music', false)
+        ->assertSee('Off')
+        ->call('toggleSetting', 'music')
+        ->assertSet('music', true);
+
+    expect(resolve(ProfileRepository::class)->load()->fresh()?->music)->toBeTrue();
 });
 
 it('opens Levels mode\'s path over the same running world', function (): void {
@@ -130,7 +170,6 @@ it('opens Levels mode\'s path over the same running world', function (): void {
         ->call('pickMode', 'levels')
         ->call('play')
         ->assertSet('leaving', true)
-        ->assertSet('soon', null)
         ->assertNavigatedTo('/levels')
         ->assertTransition(Transition::Fade)
         ->assertNativeNotCalled('Game3d.Commands');

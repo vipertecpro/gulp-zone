@@ -28,9 +28,10 @@ use Vipertecpro\Game3d\Scene;
  *   round counts them and, while any covers it, shows the marks and tips the
  *   camera up.
  * - The marks: an outline of the rim and an arrow ahead of it that turns
- *   with the hole's heading (labels, game3d 2.4 `turn`). Labels are drawn
- *   behind what stands in front of them (PLUGIN_ROADMAP G-21), so the
- *   window is what lets them be seen.
+ *   with the hole's heading (labels, game3d 2.4 `turn`), drawn over every
+ *   model (game3d 2.5 `onTop`), so a shop in front never hides them. The
+ *   window stays for what the marks can't show: the hole itself, with what
+ *   is falling into it.
  */
 final readonly class HoleMarks
 {
@@ -99,11 +100,11 @@ final readonly class HoleMarks
 
         return $batch
             ->label(self::Outline, self::Ring, [
-                'font' => self::Font, 'entity' => HoleRig::Hole, 'offset' => [0.0, 0.12, 0.0], 'billboard' => false, 'tilt' => -90.0,
+                'font' => self::Font, 'entity' => HoleRig::Hole, 'offset' => [0.0, 0.12, 0.0], 'billboard' => false, 'tilt' => -90.0, 'onTop' => true,
                 'size' => round(2 * ($lip + $this->tuning['ring_out'] * $tier->radius) / $this->tuning['ring_glyph'], 2), 'color' => Theme::Cream,
             ])
             ->label(self::Arrow, self::Pointer, [
-                'font' => self::Font, 'entity' => HoleRig::Hole, 'turn' => 'yaw', 'yaw' => 180.0,
+                'font' => self::Font, 'entity' => HoleRig::Hole, 'turn' => 'yaw', 'yaw' => 180.0, 'onTop' => true,
                 'offset' => [0.0, 0.15, round($lip + $this->tuning['arrow_gap'] * $tier->radius, 2)], 'billboard' => false, 'tilt' => -90.0,
                 'size' => round($this->tuning['arrow_size'] * $tier->radius, 2), 'color' => Theme::Amber,
             ]);

@@ -215,6 +215,37 @@ final class ProfileRepository
         return Purchase::Bought;
     }
 
+    /**
+     * Wear a skin the player owns (the Skins screen): it becomes the hole's
+     * look in the world. A skin not owned (or unknown) changes nothing, and
+     * says so with false.
+     */
+    public function equipSkin(string $skin): bool
+    {
+        $profile = $this->load();
+        if (! $profile->owns($skin)) {
+            return false;
+        }
+        $profile->equipped_skin = $skin;
+
+        // Production (GULP_SYNC_DRIVER=http, docs/ONLINE.md): the skin worn travels in the
+        // profile's `equipped_skin`, so the player's other phone wears it too. save() queues
+        // the job, which sends:
+        //
+        //     Http::withToken((string) SecureStorage::get(config()->string('gulp.sync.token_key')))
+        //         ->put(config()->string('gulp.sync.api_url').'/api/profile', [
+        //             'version' => $profile->version, 'equipped_skin' => $skin,
+        //         ]);
+        //
+        // The server keeps the later choice (last write wins, by updated_at), and refuses a skin
+        // the player doesn't own on the server's own `skins` list (422). Offline, the job retries
+        // with backoff.
+
+        $this->save($profile);
+
+        return true;
+    }
+
     /** Keep a level's best stars and, separately, its best score, in a mode (Levels unless said). */
     public function recordStars(string $level, int $stars, int $score = 0, Mode $mode = Mode::Levels): Profile
     {

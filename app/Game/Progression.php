@@ -126,6 +126,31 @@ final readonly class Progression
         return new Award($this->coinsFor($percent, $stars), $gained, $before, $after, $this->unlocksBetween($before, $after));
     }
 
+    /** The player level that unlocks a skin, or null when no level does. */
+    public function unlockLevel(string $skin): ?int
+    {
+        $level = array_search($skin, $this->unlocks, true);
+
+        return is_int($level) ? $level : null;
+    }
+
+    /**
+     * Where a player who owns `$owned` and wears `$equipped` stands with
+     * `$skin`: wearing it, owning it, able to buy it with coins, or waiting
+     * for the level that unlocks it.
+     *
+     * @param  list<string>  $owned  skin ids
+     */
+    public function status(string $skin, array $owned, string $equipped): SkinStatus
+    {
+        return match (true) {
+            $skin === $equipped && in_array($skin, $owned, true) => SkinStatus::Equipped,
+            in_array($skin, $owned, true) => SkinStatus::Owned,
+            $this->price($skin) !== null => SkinStatus::ForSale,
+            default => SkinStatus::ByLevel,
+        };
+    }
+
     /** The coins a skin costs, or null when coins do not buy it (it is free, or unlocks by level). */
     public function price(string $skin): ?int
     {

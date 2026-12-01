@@ -29,7 +29,7 @@ function all_but_the_last(): void
 
 it('shows a new player the path with only the first level open, and it next up', function (): void {
     $screen = Native::test(LevelSelect::class)
-        ->assertSee('Levels')
+        ->assertSee('LEVELS')
         ->assertSee('0/15')
         ->assertSee('NEXT UP')
         ->assertSee('Cone Corner');

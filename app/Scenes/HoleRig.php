@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Scenes;
 
+use App\Game\Skin;
 use App\Game\Tier;
 use App\Game\TierLadder;
 use App\Ui\Theme;
@@ -27,7 +28,9 @@ use Vipertecpro\Game3d\Scene;
  *   tier. `hole-rim`: a violet disc just above the ground, masked too, so
  *   only a glowing ring of it shows round the lip. All three are held by the
  *   hole and take its scale across, so a growth tween widens them together;
- *   the funnel's own scale is the lip's drop, eased with it.
+ *   the funnel's own scale is the lip's drop, eased with it. The funnel's
+ *   gradient is grey, so a skin tints it (`wear()`), as it colours the rim
+ *   ring, its glow and the shaft; the world itself wears Violet Rim.
  * - `hole-mouth`: a sensor over the whole lip. What fits goes to
  *   `falling-N`, lets go of its grip and slides down the funnel, drawn in
  *   by the hole's pull (game3d 2.4); a person walking or a vehicle driving
@@ -50,6 +53,9 @@ final readonly class HoleRig
 
     /** Our funnel model: a lip of `lip_share` round a throat of radius 1, one unit deep, then a collar. */
     public const string FunnelFile = 'hole/funnel.glb';
+
+    /** The funnel model's one material, which a skin tints. */
+    public const string FunnelMaterial = 'funnel';
 
     /** The mask group the mouth cuts; every piece of ground is masked by it. */
     public const int Cut = 1;
@@ -103,7 +109,23 @@ final readonly class HoleRig
             ->attach(self::Bottom, self::Hole, offset: [0.0, -$this->shaftDepth($tier), 0.0])
             ->body(self::Bottom, 'cylinder', 'kinematic', ['follow' => true, 'sensor' => true, 'report' => true, 'layer' => Layers::Bottom] + $this->bottom($tier));
 
-        return $scene;
+        return $this->wear($scene, Skin::VioletRim);
+    }
+
+    /**
+     * Dress the hole in a skin, in the world or as a batch for a running one:
+     * the rim ring in the skin's colour, glowing in it and pulsing as the
+     * skin does, the funnel's grey gradient tinted, and the shaft coloured.
+     * A world put back (`scene.reset`) wears Violet Rim again, so each screen
+     * that shows the hole dresses it in the player's skin as the world shows.
+     */
+    public function wear(Scene $scene, Skin $skin): Scene
+    {
+        $glow = $skin->glow();
+
+        return $scene->material(['baseColor' => $skin->rim(), 'emissive' => $skin->rim()], entity: self::Rim, envelope: ['pulse' => $glow['pulse'], 'low' => $glow['low']])
+            ->material(['baseColor' => $skin->funnel()], entity: self::Funnel, name: self::FunnelMaterial)
+            ->material(['baseColor' => $skin->inner()], entity: self::Shaft);
     }
 
     /**

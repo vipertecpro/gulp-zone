@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\NativeComponents;
 
+use App\Game\Campaign;
 use App\Game\Mode;
 use App\Game\Progression;
 use App\Game\Quality;
 use App\Game\Settings;
+use App\Game\Skin;
+use App\Game\SkinStatus;
 use App\Scenes\CityLife;
 use App\Scenes\CityScene;
 use App\Scenes\HomeScene;
@@ -23,13 +26,15 @@ use Vipertecpro\Game3d\Facades\Game3d;
 use Vipertecpro\Game3d\Scene;
 
 /**
- * The menu over the orbiting city: coins and level, the wordmark, the
- * mode picker (Levels, Timed, Solo), Play (a round, or in Levels the level select), Skins and
- * Settings. It shows Splash's running world
- * (the same scene) and lifts the night off it as it opens. Play hands the
- * very same world to the round with a fade of the menu: the city never
- * reloads, and Play flies the camera down to the hole. A round comes back
- * here with the city put back under night, which this screen lifts again.
+ * The menu over the orbiting city: the player's level and coins, the
+ * wordmark, Levels and Skins down the side (Skins badged when a skin can be
+ * bought), the mode picker (Levels, Timed, Solo), Play (a round, or in
+ * Levels the level select) and Settings. It shows Splash's running world
+ * (the same scene), dresses the hole in the player's skin and lifts the
+ * night off it as it opens. Play hands the very same world to the round
+ * with a fade of the menu: the city never reloads, and Play flies the
+ * camera down to the hole. A round comes back here with the city put back
+ * under night, which this screen lifts again.
  */
 final class Home extends NativeComponent
 {
@@ -48,9 +53,6 @@ final class Home extends NativeComponent
     public bool $haptics = true;
 
     public string $quality = 'auto';
-
-    /** What the "coming next" sheet is about (`skins`); null when it is closed. */
-    public ?string $soon = null;
 
     /** Play was pressed and the round is opening: a second tap does nothing. */
     public bool $leaving = false;
@@ -78,11 +80,13 @@ final class Home extends NativeComponent
         return resolve(HomeScene::class)->build();
     }
 
-    /** Home shows the world (Splash's, or its own again after a round): lift the night. Safe to run again. */
+    /** Home shows the world (Splash's, or its own again after a round): the hole in the player's skin, and the night lifted. Safe to run again. */
     public function onReady(string $payload = ''): void
     {
         $this->leaving = false;
+        $worlds = resolve(Worlds::class);
         $batch = Game3d::scene(CityScene::Engine);
+        $worlds->rig($worlds->home)->wear($batch, $this->skin());
         resolve(SettingsApplier::class)->onWorld($this->settings(), $batch, $this->life())
             ->fade(0.0, Theme::Night, over: config()->float('gulp.home.reveal'))
             ->send();
@@ -110,16 +114,24 @@ final class Home extends NativeComponent
         $this->navigate($mode->quickPlay() ? '/play' : '/levels', transition: Transition::Fade);
     }
 
+    /** The side column's Skins: the skins screen, over this same world. */
     public function openSkins(): void
     {
+        if ($this->leaving) {
+            return;
+        }
         resolve(Feedback::class)->tap();
-        $this->soon = 'skins';
+        $this->navigate('/skins', transition: Transition::Fade);
     }
 
-    public function closeSoon(): void
+    /** The side column's Levels: Levels mode's path, whatever mode is picked. */
+    public function openLevels(): void
     {
+        if ($this->leaving) {
+            return;
+        }
         resolve(Feedback::class)->tap();
-        $this->soon = null;
+        $this->navigate('/levels', transition: Transition::Fade);
     }
 
     public function openSettings(): void
@@ -132,6 +144,16 @@ final class Home extends NativeComponent
     {
         resolve(Feedback::class)->confirm();
         $this->settingsOpen = false;
+    }
+
+    /** A settings switch tapped (`sound`, `music` or `haptics`): turned over and saved. */
+    public function toggleSetting(string $switch): void
+    {
+        $flipped = $this->settings()->flipped($switch);
+        $this->sound = $flipped->sound;
+        $this->music = $flipped->music;
+        $this->haptics = $flipped->haptics;
+        $this->saveSettings();
     }
 
     public function updatedSound(): void
@@ -159,18 +181,49 @@ final class Home extends NativeComponent
         resolve(SettingsApplier::class)->quality($settings, Game3d::scene(CityScene::Engine), $this->life())->send();
     }
 
-    /** The line on the "coming next" sheet. */
-    public function soonText(): string
+    /** The skin the player wears. */
+    public function skin(): Skin
     {
-        return 'Hole skins are coming next: Violet Rim, Monster Mouth, Alien Maw and Star Vortex.';
+        return Skin::tryFrom(resolve(ProfileRepository::class)->load()->equipped_skin) ?? Skin::VioletRim;
+    }
+
+    /** Whether a skin is for sale that the player has the coins for: Skins wears a badge. */
+    public function skinAffordable(): bool
+    {
+        $profile = resolve(ProfileRepository::class)->load();
+        $progression = resolve(Progression::class);
+
+        return array_any(Skin::cases(), fn (Skin $skin): bool => $progression->status($skin->value, $profile->owned_skins, $profile->equipped_skin) === SkinStatus::ForSale && $profile->coins >= ($progression->price($skin->value) ?? PHP_INT_MAX));
+    }
+
+    /** The line under PLAY: the mode, or in Levels the level that is next. */
+    public function playLine(Mode $mode): string
+    {
+        if ($mode !== Mode::Levels) {
+            return $mode->label();
+        }
+        foreach (resolve(Campaign::class)->nodes(resolve(ProfileRepository::class)->load()->level_stars) as $node) {
+            if ($node->current) {
+                return 'Level '.$node->number;
+            }
+        }
+
+        return 'Levels';
     }
 
     public function render(): View
     {
+        $chosen = Mode::tryFrom($this->mode) ?? Mode::Timed;
+
         return view('native.home', [
             'modes' => Mode::picker(),
-            'chosen' => Mode::tryFrom($this->mode) ?? Mode::Timed,
+            'chosen' => $chosen,
+            'playLine' => $this->playLine($chosen),
             'qualities' => Quality::cases(),
+            'xpShare' => resolve(Progression::class)->progress(resolve(ProfileRepository::class)->load()->xp),
+            'skin' => $this->skin(),
+            'badge' => $this->skinAffordable(),
+            'version' => config()->string('nativephp.version'),
         ]);
     }
 

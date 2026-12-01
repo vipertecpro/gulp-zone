@@ -47,9 +47,11 @@ in [PLUGIN_ROADMAP.md](../PLUGIN_ROADMAP.md).
    results, settings, credits and "Get the plugin", plus saved coins, stars
    and best scores.
 4. **Modes and skins:**
-   - Battle (three bot holes, name tags, the live board) and Clear;
+   - Battle (three bot holes, name tags, the live board; version 2) and
+     Clear;
    - the skins: Violet Rim, Monster Mouth, Alien Maw and Star Vortex, with
-     their unlocks.
+     their unlocks, a coins-only Skins screen and each skin's look on the
+     hole (done in phase E, with the restyle of every screen).
 5. **Polish and release:**
    - sounds and music, swallow effects, people with walk cycles;
    - performance on the phone;

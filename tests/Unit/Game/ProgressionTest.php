@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Game\Progression;
 use App\Game\Purchase;
+use App\Game\Settings;
+use App\Game\SkinStatus;
 
 function progression(): Progression
 {
@@ -98,4 +100,34 @@ it('sells Monster Mouth for 500 coins and Star Vortex for 4,000, and nothing els
         ->and(progression()->purchase(9000, 'monster-mouth', ['violet-rim', 'monster-mouth']))->toBe(Purchase::Owned)
         ->and(progression()->purchase(9000, 'alien-maw', ['violet-rim']))->toBe(Purchase::NotForSale)
         ->and(progression()->purchase(3999, 'star-vortex', []))->toBe(Purchase::TooFewCoins);
+});
+
+it('says where a player stands with each skin: worn, owned, for coins, or waiting for a level', function (): void {
+    $owned = ['violet-rim', 'monster-mouth'];
+
+    expect(progression()->status('violet-rim', $owned, 'violet-rim'))->toBe(SkinStatus::Equipped)
+        ->and(progression()->status('monster-mouth', $owned, 'violet-rim'))->toBe(SkinStatus::Owned)
+        ->and(progression()->status('star-vortex', $owned, 'violet-rim'))->toBe(SkinStatus::ForSale)
+        ->and(progression()->status('alien-maw', $owned, 'violet-rim'))->toBe(SkinStatus::ByLevel)
+        ->and(progression()->status('alien-maw', [...$owned, 'alien-maw'], 'alien-maw'))->toBe(SkinStatus::Equipped)
+        ->and(progression()->status('star-vortex', $owned, 'star-vortex'))->toBe(SkinStatus::ForSale)
+        ->and(SkinStatus::Owned->owned())->toBeTrue()
+        ->and(SkinStatus::ForSale->owned())->toBeFalse();
+});
+
+it('knows the level that unlocks a skin, and none for the rest', function (): void {
+    expect(progression()->unlockLevel('alien-maw'))->toBe(12)
+        ->and(progression()->unlockLevel('monster-mouth'))->toBeNull()
+        ->and(progression()->unlockLevel('violet-rim'))->toBeNull();
+});
+
+it('turns over one settings switch at a time, keeping the rest', function (): void {
+    $settings = new Settings;
+
+    expect($settings->flipped('sound')->sound)->toBeFalse()
+        ->and($settings->flipped('sound')->music)->toBeTrue()
+        ->and($settings->flipped('music')->music)->toBeFalse()
+        ->and($settings->flipped('haptics')->haptics)->toBeFalse()
+        ->and($settings->flipped('haptics')->flipped('haptics')->haptics)->toBeTrue()
+        ->and($settings->flipped('nonsense'))->toEqual($settings);
 });

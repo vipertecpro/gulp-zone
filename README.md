@@ -40,10 +40,14 @@ district with its own time limit and a size to reach before it runs out, one to
 three stars for the time to spare, and each level opening once the one before
 is cleared. The city lives: people walk the pavements and round the fountains,
 cars and vans drive their lanes, the fountains run, and the hole can take a
-walker or a car mid-move.
+walker or a car mid-move. Every screen shares one chunky style (Lilita One,
+buttons with a lip and a gloss, framed popups, our own pattern and art), and
+the Skins screen sells the four hole skins for coins earned in play (nothing
+is sold for money); the skin worn colours the hole's rim, funnel, shaft and
+glow in the world.
 
-Still to come: the Skins screen and the skins themselves (Battle waits for
-version 2), music, the finished city models and lighting, and a release.
+Still to come: music, the finished lighting, and a release (Battle waits
+for version 2).
 [docs/build-plan.md](docs/build-plan.md) has the order.
 
 ## Requirements
@@ -137,7 +141,7 @@ tests/                 Pest: the rules, the screens, the scene, the profile, the
   and Results' count-ups and XP fill are bound to the engine's live values
   (`Live`, tween progress), and `pause` holds the world and the clock.
 
-These need game3d 2.4 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md) lists
+These need game3d 2.5 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md) lists
 every plugin change this game has needed so far and the release that brought
 it.
 
@@ -181,12 +185,14 @@ code.
 | bus.glb (our own, with Car Kit wheels) | Gulp Zone; Kenney | this repository; [kenney.nl](https://kenney.nl/assets/car-kit) | MIT; [CC0 1.0](docs/licences/kenney-car-kit.txt) | our own model, recoloured Kenney wheels as wheel nodes |
 | bollard.glb, bin.glb, mailbox.glb, scooter.glb | Gulp Zone | this repository | MIT | our own, made in Blender |
 | food-cart.glb, bus-shelter.glb, clock-tower.glb | Gulp Zone | this repository | MIT | our own, made in Blender |
-| hole/funnel.glb (the hole's funnel) | Gulp Zone | this repository | MIT | our own, made in Blender: an inside-out cone with violet-to-black vertex colours |
+| hole/funnel.glb (the hole's funnel) | Gulp Zone | this repository | MIT | our own, made in Blender: an inside-out cone with a grey-to-black gradient that each skin tints |
 
-The fonts and sounds:
+The screens' art, fonts and sounds:
 
 | Asset | Author | Source | Licence | Changes |
 |---|---|---|---|---|
+| public/img/pattern.webp, sunburst.webp and skins/*.webp (the menus' pattern, Results' sunburst, the skin pictures) | Gulp Zone | this repository ([art/ui-art.swift](art/ui-art.swift)) | MIT | our own, drawn from code with CoreGraphics |
+| Lilita One (buttons, ribbons, banners) | Juan Montoreano | [Google Fonts](https://fonts.google.com/specimen/Lilita+One) | [SIL OFL 1.1](resources/fonts/LilitaOne-OFL.txt) | none |
 | Baloo 2 (titles and numbers) | The Baloo 2 Project Authors (Ek Type) | [Google Fonts](https://fonts.google.com/specimen/Baloo+2) | [SIL OFL 1.1](resources/fonts/Baloo2-OFL.txt) | none |
 | Inter (text, and the hole's ring and arrow labels) | The Inter Project Authors | [Google Fonts](https://fonts.google.com/specimen/Inter) | [SIL OFL 1.1](resources/fonts/Inter-OFL.txt) | none |
 | Interface Sounds (tap, confirm, unlock, star) | Kenney | [kenney.nl](https://kenney.nl/assets/interface-sounds) | [CC0 1.0](docs/licences/kenney-interface-sounds.txt) | none |

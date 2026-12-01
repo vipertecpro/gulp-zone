@@ -8,6 +8,7 @@ use App\Game\Campaign;
 use App\Game\Level;
 use App\Game\NodeState;
 use App\Game\PathNode;
+use App\Game\Skin;
 use App\Scenes\CityScene;
 use App\Scenes\Worlds;
 use App\Services\Feedback;
@@ -49,11 +50,12 @@ final class LevelSelect extends NativeComponent
         return $this->worlds()->world($this->worlds()->home);
     }
 
-    /** The path shows the world (Home's, or the menus' city again after a round): lift the night and pop the next level's marker. */
+    /** The path shows the world (Home's, or the menus' city again after a round): the hole in the player's skin, the night lifted, and the next level's marker popped. */
     public function onReady(string $payload = ''): void
     {
         $this->going = null;
         $batch = Game3d::scene(CityScene::Engine);
+        $this->worlds()->rig($this->worlds()->home)->wear($batch, $this->skin());
         resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch, $this->worlds()->life($this->worlds()->home))
             ->fade(0.0, Theme::Night, over: config()->float('gulp.home.reveal'))
             ->push(Motion::bar(self::Pop, config()->float('gulp.level_select.pop'), config()->float('gulp.level_select.pop_at'), 'outBack'))
@@ -172,6 +174,7 @@ final class LevelSelect extends NativeComponent
             'level' => $level,
             'goal' => $level instanceof Level ? $level->goal : null,
             'dim' => config()->float('gulp.level_select.dim'),
+            'skin' => $this->skin(),
         ]);
     }
 
@@ -199,6 +202,12 @@ final class LevelSelect extends NativeComponent
         }
 
         return array_reverse($rows);
+    }
+
+    /** The skin the player wears: it rides the next level's marker. */
+    private function skin(): Skin
+    {
+        return Skin::tryFrom(resolve(ProfileRepository::class)->load()->equipped_skin) ?? Skin::VioletRim;
     }
 
     private function worlds(): Worlds

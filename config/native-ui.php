@@ -11,7 +11,7 @@ use App\Ui\Theme;
 | palette in App\Ui\Theme, by name (`bg-theme-night`, `text-theme-cream`)
 | and as the Material roles native-ui's own controls draw with. Fonts are
 | the files in resources/fonts (downloaded with `php artisan native:font`),
-| by alias: Baloo 2 for titles and numbers, Inter for text.
+| by alias: Lilita One for display, Baloo 2 for numbers, Inter for text.
 */
 
 return [
@@ -38,5 +38,6 @@ return [
         Theme::FontTextStrong => 'Inter-SemiBold',
         Theme::FontNumber => 'Baloo2-Bold',
         Theme::FontTitle => 'Baloo2-ExtraBold',
+        Theme::FontDisplay => 'LilitaOne-Regular',
     ],
 ];

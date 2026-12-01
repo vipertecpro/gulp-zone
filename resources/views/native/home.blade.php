@@ -1,43 +1,51 @@
-{{-- The menu over the orbiting city: see App\NativeComponents\Home. --}}
+{{--
+    The menu over the orbiting city: see App\NativeComponents\Home. Two
+    scrims keep the top bar and the menu legible over the city; the menu is
+    an absolute layer after them, so it draws on top. Top: the player's level
+    (with the way to the next) and coins, and Settings. Then the wordmark,
+    Levels and Skins down the left, the mode picker and PLAY.
+--}}
 @use('App\Ui\Theme')
-<native:game3d name="gulp" :scene="$this->world()" @ready="onReady" class="w-full h-full bg-theme-night">
-    <column native:key="home" class="w-full h-full">
-        <row native:key="home-bar" class="absolute top-[{{ Theme::SpaceSmall }}] left-[{{ Theme::Gutter }}] right-[{{ Theme::Gutter }}] h-[{{ Theme::BarHeight }}] items-center justify-between">
-            <row native:key="home-level" a11y-label="Level {{ $level }}" class="h-[40] px-[{{ Theme::SpaceMedium }}] gap-[6] items-center rounded-full bg-theme-night/80 border border-theme-rim/40">
-                <text native:key="home-level-label" font="{{ Theme::FontTextStrong }}" class="text-[13] text-theme-dim">LEVEL</text>
-                <text native:key="home-level-number" font="{{ Theme::FontNumber }}" class="text-[22] text-theme-cream">{{ $level }}</text>
+<native:game3d name="gulp" :scene="$this->world()" :safe="false" @ready="onReady" class="w-full h-full bg-theme-night">
+    <column native:key="home-scrim-top" class="absolute top-0 left-0 right-0 h-[140] bg-gradient-to-b from-theme-night/85 to-theme-night/0" />
+    <column native:key="home-scrim-bottom" class="absolute bottom-0 left-0 right-0 h-[320] bg-gradient-to-t from-theme-night-deep/90 via-theme-night/50 to-theme-night/0" />
+
+    <column native:key="home" class="absolute inset-0 safe-area">
+        <row native:key="home-bar" class="w-full px-[{{ Theme::Gutter }}] pt-[{{ Theme::SpaceSmall }}] h-[{{ Theme::BarHeight + Theme::SpaceSmall + Theme::PressDrop }}] items-center justify-between">
+            <row native:key="home-level" a11y-label="Level {{ $level }}, {{ (int) floor($xpShare * 100) }} percent to the next" class="h-[40] pl-[2] pr-[14] gap-[{{ Theme::SpaceSmall }}] items-center rounded-full bg-theme-night-deep/85 border-2 border-theme-floor-hi">
+                <column native:key="home-level-badge" class="w-[34] h-[34] rounded-full bg-gradient-to-b from-theme-rim-hi to-theme-rim border-2 border-theme-rim-lip items-center justify-center">
+                    <text native:key="home-level-number" font="{{ Theme::FontNumber }}" class="text-[18] text-theme-night">{{ $level }}</text>
+                </column>
+                <column native:key="home-level-body" class="gap-[3]">
+                    <text native:key="home-level-label" font="{{ Theme::FontTextStrong }}" class="text-[11] text-theme-dim tracking-wide">LEVEL</text>
+                    <row native:key="home-level-track" class="w-[64] h-[6] rounded-full bg-theme-night-deep border border-theme-floor-hi">
+                        <column native:key="home-level-fill" class="w-[{{ max(4, (int) round($xpShare * 100)) }}%] h-full rounded-full bg-theme-rim" />
+                    </row>
+                </column>
             </row>
-            <x-ui.coins key="home-coins" :amount="$coins" />
+            <row native:key="home-bar-right" class="items-center gap-[{{ Theme::SpaceSmall }}]">
+                <x-ui.coins key="home-coins" :amount="$coins" />
+                <x-ui.icon-button key="home-settings" press="openSettings" icon="settings" label="Settings" :size="44" />
+            </row>
         </row>
 
-        @include('native.partials.logo-frame', ['key' => 'home', 'logo' => null])
-        <row native:key="home-tagline" class="w-full justify-center pt-[{{ Theme::SpaceMedium }}]">
-            <text native:key="home-tagline-text" font="{{ Theme::FontTextStrong }}" class="text-[14] text-theme-cream px-[{{ Theme::SpaceMedium }}] py-[4] rounded-full bg-theme-night/60">Swallow the city, one street at a time.</text>
-        </row>
+        <column native:key="home-logo-bob" class="w-full" translate-y="-6" animate-duration="2400" animate-easing="ease-in-out" animate-loop="true">
+            @include('native.partials.logo-frame', ['key' => 'home', 'logo' => null, 'top' => Theme::SpaceLarge - Theme::PressDrop])
+        </column>
 
         <column native:key="home-space" class="flex-1" />
 
-        <column native:key="home-menu" class="w-full px-[{{ Theme::Gutter }}] pb-[{{ Theme::SpaceLarge }}] gap-[{{ Theme::SpaceLarge }}]">
-            <x-ui.panel key="home-modes" body="native.partials.mode-picker" :with="['modes' => $modes, 'chosen' => $chosen]" class="p-[{{ Theme::SpaceMedium }}]" />
-            <row native:key="home-actions" class="w-full items-center gap-[{{ Theme::SpaceMedium }}]">
-                <x-ui.icon-button key="home-skins" press="openSkins" icon="palette" label="Skins" />
-                <column native:key="home-play-wrap" class="flex-1">
-                    <x-ui.button key="home-play" press="play" label="Play {{ $chosen->label() }}">PLAY</x-ui.button>
-                </column>
-                <x-ui.icon-button key="home-settings" press="openSettings" icon="settings" label="Settings" />
-            </row>
+        <column native:key="home-menu" class="w-full px-[{{ Theme::Gutter }}] pb-[28] gap-[{{ Theme::SpaceLarge }}]">
+            <column native:key="home-side" class="w-full gap-[{{ Theme::SpaceMedium }}] items-start">
+                <x-ui.icon-button key="home-levels" press="openLevels" icon="map" label="Levels" caption="Levels" :size="56" />
+                <x-ui.icon-button key="home-skins" press="openSkins" :image="$skin->picture()" label="Skins" caption="Skins" :size="56" :badge="$badge ? '!' : null" />
+            </column>
+            @include('native.partials.mode-picker', ['modes' => $modes, 'chosen' => $chosen])
+            <x-ui.button key="home-play" press="play" :hero="true" :sub="$playLine" label="Play {{ $playLine }}">PLAY</x-ui.button>
         </column>
     </column>
 
     <modal native:key="home-settings-modal" :visible="$settingsOpen" @dismiss="closeSettings" transition="fade" a11y-label="Settings">
-        @include('native.partials.settings', ['sound' => $sound, 'music' => $music, 'haptics' => $haptics, 'quality' => $quality, 'qualities' => $qualities])
-    </modal>
-
-    <modal native:key="home-soon-modal" :visible="$soon !== null" @dismiss="closeSoon" transition="fade" a11y-label="Coming next">
-        <column native:key="soon" class="w-full flex-1 px-[{{ Theme::Gutter }}] pb-[{{ Theme::SpaceLarge }}] gap-[{{ Theme::SpaceLarge }}] justify-center safe-area-bottom">
-            <x-ui.heading key="soon-title" :size="36">Coming next</x-ui.heading>
-            <text native:key="soon-line" font="{{ Theme::FontText }}" class="text-[17] text-theme-cream/90">{{ $this->soonText() }}</text>
-            <x-ui.button key="soon-ok" press="closeSoon" variant="violet" size="md">OK</x-ui.button>
-        </column>
+        <x-ui.popup key="settings" title="SETTINGS" close="closeSettings" body="native.partials.settings" :with="['sound' => $sound, 'music' => $music, 'haptics' => $haptics, 'quality' => $quality, 'qualities' => $qualities, 'version' => $version]" />
     </modal>
 </native:game3d>

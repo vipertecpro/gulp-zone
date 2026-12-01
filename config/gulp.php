@@ -76,7 +76,7 @@ return [
 
     'results' => [
         // How dark the world goes behind Results (0 to 1, the element's `dim`).
-        'dim' => 0.55,
+        'dim' => 0.72,
         // When each part of the tally plays, seconds after Results shows, and for how long.
         'stars_at' => 0.35,
         'star_gap' => 0.3,
@@ -222,6 +222,14 @@ return [
 
     // The hole skins, in the order the Skins screen shows them.
     'skins' => ['violet-rim', 'monster-mouth', 'alien-maw', 'star-vortex'],
+
+    'skin_shop' => [
+        // How dark the city goes behind the Skins screen (the element's `dim`, 0 to 1).
+        'dim' => 0.6,
+        // A skin just bought pops on the stage (seconds), and NEW SKIN! fades after `banner_hold`.
+        'pop' => 0.5,
+        'banner_hold' => 1.4,
+    ],
 
     'progression' => [
         // A round's XP: base, plus per_percent for each whole percent of the block's base
