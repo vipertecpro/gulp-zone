@@ -1,0 +1,27 @@
+{
+    "agents": [
+        "claude_code",
+        "codex"
+    ],
+    "cloud": false,
+    "guidelines": true,
+    "mcp": true,
+    "nightwatch": false,
+    "packages": [
+        "nativephp/mobile",
+        "nativephp/mobile-ui",
+        "vipertecpro/game3d"
+    ],
+    "sail": false,
+    "skills": [
+        "infer-conventions",
+        "laravel-best-practices",
+        "testing-best-practices",
+        "nativephp-agent-loop",
+        "nativephp-mobile",
+        "nativephp-v3-to-v4-upgrade",
+        "nativephp-webview-to-native",
+        "nativephp-mobile-ui",
+        "game3d-development"
+    ]
+}

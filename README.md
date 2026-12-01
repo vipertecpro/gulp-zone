@@ -165,6 +165,27 @@ duties that come with it. In short:
 4. set `GULP_SYNC_DRIVER=http` and `GULP_API_URL` in `.env`;
 5. add a privacy policy and deletion on request before any data leaves a phone.
 
+## Building it with AI coding agents (Laravel Boost)
+
+The repo is set up for [Laravel Boost](https://laravel.com/docs/boost), a dev
+dependency. `boost.json` lists the agents (Claude Code and Codex) and the
+packages whose guidelines they get. `AGENTS.md` and `CLAUDE.md` are generated
+from:
+
+- this repo's own rules in `.ai/guidelines/` (how the game is laid out, the
+  profile and sync rules, the checks a change must pass);
+- the guidelines Laravel, NativePHP Mobile and mobile-ui ship;
+- the short guideline game3d ships, which points agents at its
+  `game3d-development` skill, at `$scene->validate()` and at
+  `php artisan game3d:doctor`.
+
+Run `php artisan boost:install` after `composer install` to write the agent
+skills (`.claude/skills`, `.agents/skills`; git-ignored, since they come from
+the installed packages, game3d's included) and to refresh the two guideline
+files. `.mcp.json` starts Boost's MCP server for agents that use it. Agents
+still need a game3d licence to install and run the game, as people do. None
+of these files reach the app bundle.
+
 ## Testing and quality
 
 ```bash

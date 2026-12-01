@@ -38,3 +38,7 @@ Thumbs.db
 *.p8
 *.p12
 *.mobileprovision
+# Agent skills Boost copies from the installed packages, the paid game3d
+# among them: run `php artisan boost:install` (or `boost:update`) to make them.
+/.agents/
+/.claude/
