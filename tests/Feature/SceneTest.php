@@ -32,7 +32,14 @@ it('stands every thing in the city with a body on the layer of the tier that fit
     $level = resolve(Level::class);
 
     foreach ($level->placements as $placement) {
-        expect($bodies[$placement->id]['layer'] ?? null)->toBe(Layers::fits($level->type($placement->kind)->tier));
+        $tier = $level->type($placement->kind)->tier;
+        $layer = match (true) {
+            $placement->route === null => Layers::fits($tier),
+            $placement->kind->walks() => Layers::walking($tier),
+            default => Layers::driving($tier),
+        };
+        expect($bodies[$placement->id]['layer'] ?? null)->toBe($layer, $placement->id)
+            ->and($bodies[$placement->id]['motion'] ?? null)->toBe($placement->route === null ? 'dynamic' : 'kinematic', $placement->id);
     }
     expect($bodies['ground']['layer'] ?? null)->toBe(Layers::Ground)
         ->and($bodies[HoleRig::Hole]['follow'] ?? null)->toBeTrue()
@@ -92,6 +99,21 @@ it('ships people with idle and walk clips, and cars, vans and the bus with four 
                 expect(array_keys(Game3d::facts($file)->nodesNamed('wheel')))
                     ->toEqualCanonicalizing(['wheel-front-left', 'wheel-front-right', 'wheel-back-left', 'wheel-back-right']);
             }
+        }
+    }
+});
+
+it('ships every model with data behind each accessor, so the engine keeps its animations', function (): void {
+    // An accessor with no bufferView (all zeros, as glTF Transform writes one) makes Filament drop every animation in the file.
+    $files = glob(resource_path('game3d/*/*.glb'));
+    expect($files)->not->toBeEmpty();
+    foreach ($files === false ? [] : $files as $file) {
+        $bytes = (string) file_get_contents($file);
+        $length = unpack('V', substr($bytes, 12, 4));
+        $json = json_decode(substr($bytes, 20, is_array($length) && is_int($length[1]) ? $length[1] : 0), true, flags: JSON_THROW_ON_ERROR);
+        $accessors = is_array($json) && is_array($json['accessors'] ?? null) ? $json['accessors'] : [];
+        foreach ($accessors as $index => $accessor) {
+            expect(is_array($accessor) && (isset($accessor['bufferView']) || isset($accessor['sparse'])))->toBeTrue(basename($file)." accessor {$index}");
         }
     }
 });

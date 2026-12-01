@@ -156,6 +156,42 @@ return [
         'tip_seconds' => 0.5,
     ],
 
+    // The living city (App\Scenes\CityLife): people walking and traffic driving the routes in
+    // each level file, and the fountain running. All of it moves in the engine.
+    'life' => [
+        // Walkers a city may have, each one animated (a test holds every level file to `most`),
+        // and how many keep walking on low quality: the rest stop and stand where they are.
+        'walkers' => ['most' => 30, 'low' => 12],
+        // The walk clip's own pace, m/s: a walker's clip plays at its speed over this, so its
+        // feet keep up with the ground. Each walker's stride starts this many seconds after the
+        // last one's (wrapping at a second), so a crowd is out of step.
+        'walk_pace' => 1.0,
+        'stride_offset' => 0.37,
+        // A mover turns to its next leg over at most this many seconds as it reaches a corner.
+        'turn' => ['walk' => 0.35, 'drive' => 0.6],
+        // The reach of the sensor at each corner, metres: a vehicle's carrier turns this far
+        // before a corner, a person this far plus its own reach.
+        'corner' => 0.1,
+        // How far under the ground the movers' carriers run, metres (out of sight).
+        'carrier_depth' => 0.3,
+        // The fountain's spray (a game3d particle effect on top of its column).
+        'fountain' => [
+            'count' => 80,
+            'life' => 1.1,
+            'velocity' => [0.0, 4.2, 0.0],
+            'spread' => [1.3, 0.6, 1.3],
+            'gravity' => [0.0, -9.81, 0.0],
+            'size' => 0.24,
+            'sizeEnd' => 0.12,
+            'shape' => 'dot',
+            'color' => '#f2fbff',
+            'colorEnd' => '#7cc6ee',
+            'alpha' => 1.0,
+            'alphaEnd' => 0.35,
+            'blend' => 'alpha',
+        ],
+    ],
+
     /*
     | Online sync: OFF unless GULP_SYNC_DRIVER says `http`. The game is free and
     | offline, and `local` keeps the profile in the phone's SQLite database

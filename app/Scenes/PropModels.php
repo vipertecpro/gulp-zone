@@ -24,6 +24,9 @@ final class PropModels
 
     private const array Walls = ['#d9734e', '#e8cfa4', '#9db58a', '#efc4ad'];
 
+    /** The vehicles' wheel nodes hold this in their names (`wheel-front-left`, …), for game3d's `rig`. */
+    private const string Wheels = 'wheel';
+
     /** How much a thing standing in the city grips what it stands on (the hole's sensor gives it its own grip while it falls). */
     public const float Friction = 0.6;
 
@@ -46,11 +49,11 @@ final class PropModels
             PropKind::Tree => new PropModel(['city/tree-oak.glb', 'city/tree-round.glb'], [2.6, 4.6, 2.6], parts: ['trunk' => 'cylinder', 'canopy' => 'sphere'], round: true, girth: 0.9),
             PropKind::FoodCart => new PropModel(['city/food-cart.glb'], [2.1, 2.5, 1.6]),
             PropKind::BusShelter => new PropModel(['city/bus-shelter.glb'], [2.72, 2.4, 1.35]),
-            PropKind::Car => new PropModel(['city/car-sedan.glb', 'city/car-suv.glb', 'city/car-hatchback.glb'], [1.85, 1.7, 3.9], paints: self::Cars, lighter: true),
+            PropKind::Car => new PropModel(['city/car-sedan.glb', 'city/car-suv.glb', 'city/car-hatchback.glb'], [1.85, 1.7, 3.9], paints: self::Cars, lighter: true, wheels: self::Wheels),
             PropKind::Fountain => new PropModel(['city/fountain.glb'], [5.0, 2.6, 5.0], parts: ['basin' => 'cylinder', 'column' => 'cylinder'], round: true),
-            PropKind::Van => new PropModel(['city/van.glb'], [2.0, 2.3, 4.9], paints: ['#f3ecdf', '#2f8f8a', '#ffb347'], lighter: true),
+            PropKind::Van => new PropModel(['city/van.glb'], [2.0, 2.3, 4.9], paints: ['#f3ecdf', '#2f8f8a', '#ffb347'], lighter: true, wheels: self::Wheels),
             PropKind::Shop => new PropModel(['city/shop-a.glb', 'city/shop-c.glb', 'city/shop-e.glb'], [6.3, 9.0, 6.8], paints: self::Walls),
-            PropKind::Bus => new PropModel(['city/bus.glb'], [2.65, 3.3, 10.4], paints: ['#2f8f8a']),
+            PropKind::Bus => new PropModel(['city/bus.glb'], [2.65, 3.3, 10.4], paints: ['#2f8f8a'], wheels: self::Wheels),
             PropKind::ClockTower => new PropModel(['city/clock-tower.glb'], [6.4, 19.3, 6.4]),
         };
     }
@@ -66,14 +69,14 @@ final class PropModels
     {
         $last = $level->ladder->last()->number;
         foreach (PropKind::cases() as $kind) {
-            $count = count($level->placementsOf($kind));
-            if ($count === 0) {
+            $placements = $level->placementsOf($kind);
+            if ($placements === []) {
                 continue;
             }
             $biggest = ($level->ladder->smallestFitting($level->type($kind)->size)->number ?? $last) >= $last;
             $model = self::of($kind);
             $shown = [];
-            for ($index = 0; $index < $count; $index++) {
+            foreach (array_keys($placements) as $index) {
                 $variant = $model->variant($index);
                 $shown[$variant] = ($shown[$variant] ?? 0) + 1;
             }
@@ -83,6 +86,7 @@ final class PropModels
                     $model->id($variant),
                     $model->file($variant),
                     instances: $instances,
+                    rig: $model->wheels === null ? null : ['wheels' => $model->wheels],
                     shared: $model->paints === [],
                     lods: $lighter === null ? null : [['file' => $lighter, 'distance' => config()->float('gulp.models.lod_distance')]],
                     maskedBy: $biggest ? $window : null,
@@ -98,8 +102,14 @@ final class PropModels
      * and painted, on the ground with its body on `$layer`. One tipped over
      * (a lamp knocked flat) lies on its side from its foot, resting on its
      * back rather than its base.
+     *
+     * One that goes round a route (`$moving`) gets a kinematic body that
+     * follows it wherever it is moved (CityLife), and a vehicle driving at
+     * `$driving` m/s is given that speed along +z, scaled to its model: it is
+     * held by its carrier, so the speed never moves it, but game3d's `rig`
+     * rolls its wheels by it (PLUGIN_ROADMAP G-23).
      */
-    public static function place(Scene $scene, Placement $placement, int $index, string $layer): Scene
+    public static function place(Scene $scene, Placement $placement, int $index, string $layer, bool $moving = false, ?float $driving = null): Scene
     {
         $model = self::of($placement->kind);
         $variant = $model->variant($index);
@@ -111,15 +121,16 @@ final class PropModels
             position: [$placement->x, $placement->tilt === 0.0 ? $model->lift($variant) : $model->back($variant), $placement->z],
             yaw: $placement->tilt === 0.0 ? $yaw : null,
             paint: $model->paint($index),
+            velocity: $driving === null ? null : [0.0, 0.0, round($driving / $scale, 3)],
             scale: $scale === 1.0 ? null : $scale,
             rotation: $placement->tilt === 0.0 ? null : [$placement->tilt, $yaw, 0.0],
         );
-        $body = ['layer' => $layer, 'friction' => self::Friction, 'bounce' => 0.05];
+        $body = ['layer' => $layer, 'friction' => self::Friction, 'bounce' => 0.05] + ($moving ? ['follow' => true] : []);
         if ($model->height($variant) > self::Tall) {
             $body['damping'] = [0.6, 0.9];
         }
 
-        return $scene->body($placement->id, 'compound', 'dynamic', $body + [
+        return $scene->body($placement->id, 'compound', $moving ? 'kinematic' : 'dynamic', $body + [
             'parts' => array_map(fn (Shape $shape): array => $shape->bodyPart(), $model->body($variant)),
         ]);
     }

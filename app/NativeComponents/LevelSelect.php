@@ -54,7 +54,7 @@ final class LevelSelect extends NativeComponent
     {
         $this->going = null;
         $batch = Game3d::scene(CityScene::Engine);
-        resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch)
+        resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch, $this->worlds()->life($this->worlds()->home))
             ->fade(0.0, Theme::Night, over: config()->float('gulp.home.reveal'))
             ->push(Motion::bar(self::Pop, config()->float('gulp.level_select.pop'), config()->float('gulp.level_select.pop_at'), 'outBack'))
             ->send();

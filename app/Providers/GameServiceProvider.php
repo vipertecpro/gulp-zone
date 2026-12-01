@@ -58,6 +58,7 @@ final class GameServiceProvider extends ServiceProvider
                 'arrow_gap' => config()->float('gulp.marks.arrow_gap'),
                 'arrow_size' => config()->float('gulp.marks.arrow_size'),
             ],
+            $this->life(),
         ));
         // The menus' city, which Timed and Solo play: Worlds' world for config `level`.
         $this->app->singleton(Level::class, fn (Application $app): Level => $app->make(Worlds::class)->level(config()->string('gulp.level')));
@@ -90,6 +91,29 @@ final class GameServiceProvider extends ServiceProvider
             $this->sounds(),
             config()->float('gulp.feedback.haptic_gap'),
         ));
+    }
+
+    /**
+     * The living city's tuning (CityLife).
+     *
+     * @return array{walkers: array{most: int, low: int}, walk_pace: float, stride_offset: float, turn: array{walk: float, drive: float}, corner: float, carrier_depth: float, fountain: array<string, mixed>}
+     */
+    private function life(): array
+    {
+        $fountain = [];
+        foreach (config()->array('gulp.life.fountain') as $key => $value) {
+            $fountain[(string) $key] = $value;
+        }
+
+        return [
+            'walkers' => ['most' => config()->integer('gulp.life.walkers.most'), 'low' => config()->integer('gulp.life.walkers.low')],
+            'walk_pace' => config()->float('gulp.life.walk_pace'),
+            'stride_offset' => config()->float('gulp.life.stride_offset'),
+            'turn' => ['walk' => config()->float('gulp.life.turn.walk'), 'drive' => config()->float('gulp.life.turn.drive')],
+            'corner' => config()->float('gulp.life.corner'),
+            'carrier_depth' => config()->float('gulp.life.carrier_depth'),
+            'fountain' => $fountain,
+        ];
     }
 
     /** @return array{base: int, per_percent: int, per_star: int} a round's XP or coins */

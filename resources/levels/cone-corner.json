@@ -1,7 +1,7 @@
 {
     "id": "cone-corner",
     "name": "Cone Corner",
-    "about": "Roadworks where two streets cross: a trail of cones runs up the road from the hole to a ring of cones round the junction, bollards line the kerbs and two pairs of people chat on the corners.",
+    "about": "Roadworks where two streets cross: a trail of cones runs up the road from the hole to a ring of cones round the junction, bollards line the kerbs, three people chat on one corner and three stroll round the other.",
     "base": "sunset-square",
     "map": [24, 24],
     "hole": {"start": [0, 9]},
@@ -32,13 +32,13 @@
             ]
         },
         "person": {
-            "ring": [
-                {"center": [-7, 5], "radius": 0.9, "count": 3, "start": 90, "face": "in"},
-                {"center": [7, 5], "radius": 0.9, "count": 3, "start": 90, "face": "in"}
-            ]
+            "ring": [{"center": [7, 5], "radius": 0.9, "count": 3, "start": 90, "face": "in"}]
         },
         "bin": {
             "at": [[-4, 2.2], [4, 2.2], [-4, -9], [4, -9]]
         }
-    }
+    },
+    "routes": [
+        {"id": "corner-walk", "movers": {"person": 3}, "speed": 1.0, "loop": [[-10, 3], [-5.5, 3], [-5.5, 9], [-10, 9]]}
+    ]
 }

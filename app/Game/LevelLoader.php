@@ -23,6 +23,13 @@ use JsonException;
  * - `ground`: `roads`, `paths` and `lawns` as [x, z, width, depth],
  *   `plazas` as [x, z, radius], and `lines` (road dashes) in the shapes
  *   above.
+ * - `routes`: loops people walk and traffic drives for ever, each with an
+ *   `id`, its `movers` (`{kind: count}`, set off evenly round it in that
+ *   order: people, or cars, vans and the bus), a `speed` (m/s) and its
+ *   corners as a `loop` [[x, z], …], a `ring` {center, radius, sides,
+ *   start?} or a `shuttle` {from, to, apart, bends} (there and back in two
+ *   lanes, see Layout). Its movers are things of their kinds like any
+ *   other, ids running on after the ones standing.
  * - `goal` (a level on the Levels path): `type` eat, size or landmark,
  *   with `share`, `size` or `landmark`, its `seconds`, and the second and
  *   third stars' `two` and `three` (see Goal). `seconds`, the round's
@@ -132,6 +139,10 @@ final readonly class LevelLoader
             }
         }
 
+        $counts = array_count_values(array_map(fn (Placement $placement): string => $placement->kind->value, $placements));
+        [$routes, $movers] = $this->routes($data, $types, $counts);
+        $placements = [...$placements, ...$movers];
+
         $map = $this->array($data, 'map');
         $start = $this->array($hole, 'start');
         $camera = $this->array($data, 'camera');
@@ -156,7 +167,87 @@ final readonly class LevelLoader
             ground: isset($data['ground']) ? $this->ground($this->array($data, 'ground')) : new Ground,
             goal: $goal,
             tip: is_string($data['tip'] ?? null) && $data['tip'] !== '' ? $data['tip'] : null,
+            routes: $routes,
         );
+    }
+
+    /**
+     * A level's routes and the things that go round them, each kind's ids
+     * running on from `$counts`, the ones standing.
+     *
+     * @param  array<mixed>  $data
+     * @param  array<string, PropType>  $types
+     * @param  array<string, int>  $counts  by kind value
+     * @return array{0: array<string, Route>, 1: list<Placement>}
+     */
+    private function routes(array $data, array $types, array $counts): array
+    {
+        $routes = [];
+        $movers = [];
+        foreach ($this->listOf($data, 'routes') as $index => $spec) {
+            $spec = $this->asArray($spec, "routes[{$index}]");
+            $id = $this->string($spec, 'id');
+            if (isset($routes[$id])) {
+                throw new InvalidArgumentException("Two routes share the id {$id}.");
+            }
+            $kinds = [];
+            foreach ($this->array($spec, 'movers') as $key => $count) {
+                $kind = PropKind::tryFrom((string) $key) ?? throw new InvalidArgumentException("routes.{$id}: unknown kind '{$key}'.");
+                if (! isset($types[$kind->value])) {
+                    throw new InvalidArgumentException("routes.{$id}: the level has no {$kind->value} type.");
+                }
+                if (! is_int($count) || $count < 1) {
+                    throw new InvalidArgumentException("routes.{$id}.movers.{$key} must be a whole number above 0.");
+                }
+                array_push($kinds, ...array_fill(0, $count, $kind));
+            }
+            if ($kinds === []) {
+                throw new InvalidArgumentException("routes.{$id} needs movers.");
+            }
+            $route = new Route($id, $kinds, $this->corners($spec, "routes.{$id}"), $this->float($spec, 'speed'));
+            foreach ($kinds as $number => $kind) {
+                $start = $route->start($number);
+                $counts[$kind->value] = ($counts[$kind->value] ?? 0) + 1;
+                $movers[] = new Placement($kind->value.'-'.($counts[$kind->value] - 1), $kind, $start['x'], $start['z'], $start['yaw'], route: $id);
+            }
+            $routes[$id] = $route;
+        }
+
+        return [$routes, $movers];
+    }
+
+    /**
+     * A route's corners: its `loop`, its `ring` or its `shuttle`.
+     *
+     * @param  array<mixed>  $spec
+     * @return list<array{0: float, 1: float}>
+     */
+    private function corners(array $spec, string $where): array
+    {
+        if (isset($spec['loop'])) {
+            return array_map(function (mixed $point) use ($where): array {
+                [$x, $z] = $this->numbers($point, "{$where}.loop[]", 2);
+
+                return [$x, $z];
+            }, $this->listOf($spec, 'loop'));
+        }
+        if (isset($spec['ring'])) {
+            $ring = $this->array($spec, 'ring');
+
+            return array_map(fn (array $point): array => [$point[0], $point[1]], Layout::ring(
+                $this->pair($ring, 'center'),
+                $this->float($ring, 'radius'),
+                $this->int($ring, 'sides'),
+                $this->optionalFloat($ring, 'start'),
+            ));
+        }
+        if (isset($spec['shuttle'])) {
+            $shuttle = $this->array($spec, 'shuttle');
+
+            return Layout::shuttle($this->pair($shuttle, 'from'), $this->pair($shuttle, 'to'), $this->float($shuttle, 'apart'), $this->int($shuttle, 'bends'));
+        }
+
+        throw new InvalidArgumentException("{$where} needs its corners: a loop, a ring or a shuttle.");
     }
 
     /**

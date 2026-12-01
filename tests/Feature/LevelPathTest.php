@@ -8,6 +8,7 @@ use App\Game\Level;
 use App\Game\LevelLoader;
 use App\Game\Placement;
 use App\Game\PropKind;
+use App\Game\Route;
 use App\Scenes\PropModels;
 use App\Scenes\Worlds;
 
@@ -295,3 +296,151 @@ it('lays out the same city every time a file is read', function (string $id): vo
     expect($again->placements)->toEqual($first->placements)
         ->and($again->ground)->toEqual($first->ground);
 })->with(array_keys(design()));
+
+/**
+ * Where a route's movers are as they go round, every `$step` metres along
+ * the line they follow (its corners cut as the engine cuts them), each
+ * facing the way it goes: at a corner both the way in and the way out, as
+ * it turns there.
+ *
+ * @return list<array{0: float, 1: float, 2: float}>
+ */
+function route_poses(Route $route, string $level, float $step = 0.25): array
+{
+    $path = $route->path(resolve(Worlds::class)->life($level)->reach($route));
+    $poses = [];
+    foreach ($path as $index => $from) {
+        $to = $path[($index + 1) % count($path)];
+        $length = hypot($to[0] - $from[0], $to[1] - $from[1]);
+        $yaw = Route::heading($from, $to);
+        $poses[] = [$from[0], $from[1], Route::heading($path[($index + count($path) - 1) % count($path)], $from)];
+        for ($along = 0.0; $along < $length; $along += $step) {
+            $poses[] = [$from[0] + ($to[0] - $from[0]) * $along / $length, $from[1] + ($to[1] - $from[1]) * $along / $length, $yaw];
+        }
+    }
+
+    return $poses;
+}
+
+/**
+ * The outline of a thing of `$kind` at a pose, grown by `$margin`.
+ *
+ * @param  array{0: float, 1: float, 2: float}  $pose
+ * @return list<array{0: float, 1: float}>
+ */
+function pose_outline(PropKind $kind, array $pose, float $margin = 0.0): array
+{
+    return outline(new Placement('probe', $kind, $pose[0], $pose[1], $pose[2]), $margin);
+}
+
+/**
+ * The kinds that go round a route, once each.
+ *
+ * @return list<PropKind>
+ */
+function route_kinds(Route $route): array
+{
+    return array_values(array_unique($route->movers, SORT_REGULAR));
+}
+
+it('keeps every route clear of what stands in the city, with a hand\'s breadth to spare', function (string $id): void {
+    $level = resolve(Worlds::class)->level($id);
+    $standing = array_values(array_filter($level->placements, fn (Placement $placement): bool => $placement->route === null));
+    $outlines = array_map(fn (Placement $placement): array => outline($placement), $standing);
+    $clashes = [];
+    foreach ($level->routes as $route) {
+        foreach (route_kinds($route) as $kind) {
+            foreach (route_poses($route, $id) as $pose) {
+                $mover = pose_outline($kind, $pose, 0.1);
+                foreach ($standing as $index => $placement) {
+                    if (hypot($placement->x - $pose[0], $placement->z - $pose[1]) < 12.0 && overlapping($mover, $outlines[$index])) {
+                        $clashes["{$route->id} and {$placement->id}"] = true;
+                    }
+                }
+            }
+        }
+    }
+
+    expect(array_keys($clashes))->toBe([]);
+})->with(array_keys(design()));
+
+it('keeps every route inside the map and clear of the hole\'s start', function (string $id): void {
+    $level = resolve(Worlds::class)->level($id);
+    [$holeX, $holeZ] = $level->holeStart;
+    $clear = $level->ladder->first()->radius + 1.5;
+    foreach ($level->routes as $route) {
+        foreach (route_kinds($route) as $kind) {
+            foreach (route_poses($route, $id) as $pose) {
+                foreach (pose_outline($kind, $pose) as [$x, $z]) {
+                    expect(abs($x))->toBeLessThanOrEqual($level->width / 2, $route->id)
+                        ->and(abs($z))->toBeLessThanOrEqual($level->depth / 2, $route->id)
+                        ->and(hypot($x - $holeX, $z - $holeZ))->toBeGreaterThan($clear, $route->id);
+                }
+            }
+        }
+    }
+})->with(array_keys(design()));
+
+it('keeps the routes apart, so no mover meets one on another route', function (string $id): void {
+    $level = resolve(Worlds::class)->level($id);
+    $swept = [];
+    foreach ($level->routes as $route) {
+        foreach (route_kinds($route) as $kind) {
+            foreach (route_poses($route, $id, 0.5) as $pose) {
+                $swept[$route->id][] = [$pose, pose_outline($kind, $pose, 0.05)];
+            }
+        }
+    }
+    $meetings = [];
+    $ids = array_keys($swept);
+    foreach ($ids as $first => $one) {
+        foreach (array_slice($ids, $first + 1) as $other) {
+            foreach ($swept[$one] as [$pose, $outline]) {
+                foreach ($swept[$other] as [$near, $shape]) {
+                    if (hypot($pose[0] - $near[0], $pose[1] - $near[1]) < 12.0 && overlapping($outline, $shape)) {
+                        $meetings["{$one} and {$other}"] = true;
+                    }
+                }
+            }
+        }
+    }
+
+    expect(array_keys($meetings))->toBe([]);
+})->with(array_keys(design()));
+
+it('spaces the movers on a route so they never touch as they go round', function (string $id): void {
+    $level = resolve(Worlds::class)->level($id);
+    $touching = [];
+    foreach ($level->routes as $route) {
+        $path = $route->path(resolve(Worlds::class)->life($id)->reach($route));
+        $loop = new Route($route->id, $route->movers, $path, $route->speed);
+        $count = count($route->movers);
+        for ($share = 0.0; $share < 1.0; $share += 0.02) {
+            $outlines = [];
+            foreach ($route->movers as $index => $kind) {
+                $at = $loop->at($loop->length() * ($share + $index / $count));
+                $outlines[] = pose_outline($kind, [$at['x'], $at['z'], $at['yaw']], 0.05);
+            }
+            foreach ($outlines as $index => $outline) {
+                if ($count > 1 && overlapping($outline, $outlines[($index + 1) % $count])) {
+                    $touching[$route->id] = true;
+                }
+            }
+        }
+    }
+
+    expect(array_keys($touching))->toBe([]);
+})->with(array_keys(design()));
+
+it('walks no more people than the budget in any city', function (string $id): void {
+    expect(count(resolve(Worlds::class)->level($id)->walkers()))->toBeLessThanOrEqual(config()->integer('gulp.life.walkers.most'));
+})->with(array_keys(design()));
+
+it('brings every district but the first two to life: people walking, and traffic where there are roads', function (): void {
+    $worlds = resolve(Worlds::class);
+    $walkers = array_map(fn (string $id): int => count($worlds->level($id)->walkers()), array_keys(design()));
+    $traffic = array_map(fn (string $id): int => count($worlds->level($id)->movers()) - count($worlds->level($id)->walkers()), array_keys(design()));
+
+    expect(array_filter($walkers, fn (int $count): bool => $count > 0))->toHaveCount(5)
+        ->and($traffic)->toBe([0, 0, 2, 6, 9]);
+});

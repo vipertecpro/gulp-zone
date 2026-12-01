@@ -1,0 +1,31 @@
+{
+    "id": "lab-life",
+    "name": "Life Lab",
+    "about": "A test block for the living city, not a level of the game: run it with GULP_LEVEL=lab-life and Timed (autoplay on to watch). People stroll a loop south of the hole's start and two cars and a van drive a road north of it, so a hole big enough for both can be seen taking a walker mid-walk and a car mid-drive; the fountain runs in a corner.",
+    "base": "sunset-square",
+    "seconds": 120,
+    "map": [40, 40],
+    "hole": {
+        "start": [0, -4],
+        "tiers": [
+            {"tier": 1, "radius": 3.2, "grows_at": 0, "camera": 18, "speed": 7.5},
+            {"tier": 2, "radius": 6.4, "grows_at": 99000, "camera": 46, "speed": 9.0}
+        ]
+    },
+    "ground": {
+        "roads": [[0, 8, 40, 10]],
+        "paths": [[0, -10, 30, 8]],
+        "plazas": [[-14, -14, 4]],
+        "lines": {"line": [{"from": [-16, 8], "to": [16, 8], "count": 9, "yaw": 90}]}
+    },
+    "props": {
+        "person": {},
+        "car": {},
+        "van": {},
+        "fountain": {"at": [[-14, -14]]}
+    },
+    "routes": [
+        {"id": "lab-walk", "movers": {"person": 4}, "speed": 1.1, "loop": [[-8, -11], [8, -11], [8, -12], [-8, -12]]},
+        {"id": "lab-road", "movers": {"car": 2, "van": 1}, "speed": 4.0, "shuttle": {"from": [-12, 8], "to": [12, 8], "apart": 5, "bends": 4}}
+    ]
+}

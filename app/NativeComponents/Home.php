@@ -8,8 +8,10 @@ use App\Game\Mode;
 use App\Game\Progression;
 use App\Game\Quality;
 use App\Game\Settings;
+use App\Scenes\CityLife;
 use App\Scenes\CityScene;
 use App\Scenes\HomeScene;
+use App\Scenes\Worlds;
 use App\Services\Feedback;
 use App\Services\ProfileRepository;
 use App\Services\SettingsApplier;
@@ -81,7 +83,7 @@ final class Home extends NativeComponent
     {
         $this->leaving = false;
         $batch = Game3d::scene(CityScene::Engine);
-        resolve(SettingsApplier::class)->onWorld($this->settings(), $batch)
+        resolve(SettingsApplier::class)->onWorld($this->settings(), $batch, $this->life())
             ->fade(0.0, Theme::Night, over: config()->float('gulp.home.reveal'))
             ->send();
     }
@@ -154,7 +156,7 @@ final class Home extends NativeComponent
         }
         $this->quality = $quality;
         $settings = $this->saveSettings();
-        resolve(SettingsApplier::class)->quality($settings, Game3d::scene(CityScene::Engine))->send();
+        resolve(SettingsApplier::class)->quality($settings, Game3d::scene(CityScene::Engine), $this->life())->send();
     }
 
     /** The line on the "coming next" sheet. */
@@ -177,6 +179,14 @@ final class Home extends NativeComponent
         $profile = resolve(ProfileRepository::class)->load();
         $this->coins = $profile->coins;
         $this->level = resolve(Progression::class)->level($profile->xp);
+    }
+
+    /** The menus' city's people and traffic, for the quality's thinning. */
+    private function life(): CityLife
+    {
+        $worlds = resolve(Worlds::class);
+
+        return $worlds->life($worlds->home);
     }
 
     private function settings(): Settings

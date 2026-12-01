@@ -34,15 +34,20 @@ final class Worlds
     /** @var array<string, HoleMarks> */
     private array $marks = [];
 
+    /** @var array<string, CityLife> */
+    private array $lives = [];
+
     /**
      * @param  array{window: float, sight: float, ring_glyph: float, ring_out: float, arrow_gap: float, arrow_size: float}  $marksTuning
      * @param  array{mouth_margin: float, lip_share: float, lip_slope: float, rim_friction: float, fall_friction: float, pull_share: float, pull_extra: float, pull_strength: float, pull_down: float, apron_share: float, apron_extra: float, shaft_share: float, shaft_extra: float, wall: float}  $holeTuning
+     * @param  array{walkers: array{most: int, low: int}, walk_pace: float, stride_offset: float, turn: array{walk: float, drive: float}, corner: float, carrier_depth: float, fountain: array<string, mixed>}  $lifeTuning
      */
     public function __construct(
         private readonly LevelLoader $loader,
         public readonly string $home,
         private readonly array $holeTuning,
         private readonly array $marksTuning,
+        private readonly array $lifeTuning,
     ) {}
 
     public function isHome(string $level): bool
@@ -65,9 +70,14 @@ final class Worlds
         return $this->marks[$id] ??= new HoleMarks($this->rig($id), $this->level($id)->ladder, $this->level($id)->cameraAngle, $this->marksTuning);
     }
 
+    public function life(string $id): CityLife
+    {
+        return $this->lives[$id] ??= new CityLife($this->level($id), $this->lifeTuning);
+    }
+
     public function city(string $id): CityScene
     {
-        return $this->cities[$id] ??= new CityScene($this->level($id), $this->rig($id), $this->marks($id));
+        return $this->cities[$id] ??= new CityScene($this->level($id), $this->rig($id), $this->marks($id), $this->life($id));
     }
 
     public function stage(string $id): RoundStage

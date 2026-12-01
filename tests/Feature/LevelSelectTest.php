@@ -11,6 +11,7 @@ use App\Scenes\HomeScene;
 use App\Services\ProfileRepository;
 use Native\Mobile\Edge\Transition;
 use Native\Mobile\Testing\Native;
+use Vipertecpro\Game3d\Scene;
 
 /** @param  array<string, int>  $stars  level id => best stars in Levels */
 function won(array $stars): void
@@ -69,7 +70,7 @@ it('shows the same world as Home, dimmed, and lifts the night as it shows', func
     $path = $screen->instance();
     assert($path instanceof LevelSelect);
 
-    expect($path->world()->toArray())->toBe(resolve(HomeScene::class)->build()->toArray());
+    expect(Scene::hash($path->world()->toArray()))->toBe(Scene::hash(resolve(HomeScene::class)->build()->toArray()));
 });
 
 it('opens a level\'s goal card on a tap: its goal, time, stars and tip', function (): void {

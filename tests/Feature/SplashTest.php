@@ -8,13 +8,14 @@ use App\Ui\Logo;
 use Native\Mobile\Edge\Transition;
 use Native\Mobile\Testing\Native;
 use Vipertecpro\Game3d\Facades\Game3d;
+use Vipertecpro\Game3d\Scene;
 
 it('sends the same world as Home, covered in night from its first frame', function (): void {
     $scene = Native::test(Splash::class)->instance();
     assert($scene instanceof Splash);
     $commands = $scene->world()->toArray();
 
-    expect($scene->world()->toArray())->toBe(resolve(HomeScene::class)->build()->toArray())
+    expect(Scene::hash($scene->world()->toArray()))->toBe(Scene::hash(resolve(HomeScene::class)->build()->toArray()))
         ->and(collect($commands)->firstWhere('cmd', 'fade'))->toMatchArray(['to' => 1.0, 'color' => '#0b0e26', 'over' => 0.0]);
 });
 

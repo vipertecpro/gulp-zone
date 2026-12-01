@@ -11,7 +11,8 @@ use Vipertecpro\Game3d\Scene;
 
 /**
  * A level's city as a game3d scene: the low warm light, the block's ground
- * (its roads, paths, plazas and lawns), every thing to eat (PropModels)
+ * (its roads, paths, plazas and lawns), every thing to eat (PropModels),
+ * its people walking, traffic driving and fountains running (CityLife)
  * and the hole, with no camera. HomeScene adds the menus' orbit to Sunset
  * Square's and is the one world the menus and Timed and Solo show;
  * DistrictScene frames another level's for Levels mode. A round turns
@@ -41,7 +42,7 @@ final readonly class CityScene
 
     private const float LineHeight = 0.02;
 
-    public function __construct(private Level $level, private HoleRig $rig, private HoleMarks $marks) {}
+    public function __construct(private Level $level, private HoleRig $rig, private HoleMarks $marks, private CityLife $life) {}
 
     /**
      * The city, its light and look, every thing to eat and the hole, with no
@@ -76,8 +77,9 @@ final readonly class CityScene
             $type = $this->level->type($placement->kind);
             $fitting = $this->level->ladder->smallestFitting($type->size) ?? $this->level->ladder->last();
             $index = $counts[$placement->kind->value] = ($counts[$placement->kind->value] ?? -1) + 1;
-            PropModels::place($scene, $placement, $index, Layers::fits($fitting->number));
+            PropModels::place($scene, $placement, $index, $this->life->layer($placement, $fitting->number), $placement->route !== null, $this->life->driving($placement));
         }
+        $this->life->build($scene);
 
         $this->rig->build($scene, $tier, $x, $z);
         $this->marks->build($scene, $tier, $x, $z);

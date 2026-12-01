@@ -127,8 +127,32 @@ follow [Semantic Versioning](https://semver.org).
   - a fall lab (`GULP_LEVEL=lab-falls`): lamps lying flat, trees and a shop,
     for seeing falls on a phone; level files can tip a thing over (`at`
     [x, z, yaw, tilt]).
+- Milestone 2, phase L (a living city), on game3d 2.4.0:
+  - people walk loops on the pavements and round the fountains, playing
+    their walk clip, and cars and vans drive there-and-back lanes (traffic
+    keeps left) with their wheels rolling; the bus waits at its stop;
+  - routes live in each level file (`routes`: a `loop`, a `ring` or a
+    `shuttle`, with its movers and speed), and tests keep every route clear
+    of what stands in the city, of the other routes, of the map's edge and
+    of the hole's start, with its movers spaced so they never touch;
+  - all of it runs in the engine: a sensor at each corner turns what
+    reaches it on to the next; the mouth turns a walker or a car it can
+    swallow dynamic mid-move (a person plays its fall), and one too big
+    wobbles and keeps going;
+  - the fountains run (a particle spray that goes down the hole with them);
+  - at most 30 walkers a city (24 in Sunset Square), and low quality keeps
+    12 walking;
+  - a life lab (`GULP_LEVEL=lab-life`) for seeing a walker and a car
+    swallowed mid-move on a phone.
 
 ### Changed
+
+- The people's model files carry real zeros where glTF Transform had left
+  an accessor with no data behind it: the engine dropped every animation
+  in a file with one (PLUGIN_ROADMAP G-25).
+- Each district's layout makes room for its movers: Sunset Square's
+  pavement furniture stands back from the kerb, Hydrant Lanes' cones and
+  lamps moved off the lanes, and some parked cars now drive.
 
 - Home's mode picker offers Levels, Timed and Solo; Battle waits for
   version 2.

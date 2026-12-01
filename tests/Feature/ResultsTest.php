@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
 use Native\Mobile\Edge\Transition;
 use Native\Mobile\Testing\Native;
 use Native\Mobile\Testing\TestableComponent;
+use Vipertecpro\Game3d\Scene;
 
 /**
  * @param  list<string>  $unlocks
@@ -46,7 +47,7 @@ it('shows the round it was handed over the same world, dimmed', function (): voi
     $results = $screen->instance();
     assert($results instanceof Results);
 
-    expect($results->world()->toArray())->toBe(resolve(HomeScene::class)->build()->toArray());
+    expect(Scene::hash($results->world()->toArray()))->toBe(Scene::hash(resolve(HomeScene::class)->build()->toArray()));
 });
 
 it('says how a Solo clear went, with its bonus, and keeps the best when it was not beaten', function (): void {
@@ -151,7 +152,7 @@ it('shows a level cleared over its own world: the stars, the goal met, the next 
     $results = $screen->instance();
     assert($results instanceof Results);
 
-    expect($results->world()->toArray())->toBe(resolve(Worlds::class)->world('cone-corner')->toArray())
+    expect(Scene::hash($results->world()->toArray()))->toBe(Scene::hash(resolve(Worlds::class)->world('cone-corner')->toArray()))
         ->and($results->next())->toBe('park-ring');
 });
 

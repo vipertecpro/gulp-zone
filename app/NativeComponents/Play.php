@@ -157,7 +157,7 @@ final class Play extends NativeComponent
         $this->begun = true;
         $this->startedAt = microtime(true);
         $batch = Game3d::scene(CityScene::Engine);
-        resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch);
+        resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch, $this->worlds()->life($this->level));
         $this->stage()->begin($batch, $this->level()->ladder->first(), $this->modeRules());
         if ($this->autoplay) {
             // Every two seconds of world time (held by pause), the autopilot checks it is getting somewhere.

@@ -30,6 +30,24 @@ enum PropKind: string
     case Bus = 'bus';
     case ClockTower = 'clock_tower';
 
+    /** People walk the city's pavements (a level's routes). */
+    public function walks(): bool
+    {
+        return $this === self::Person;
+    }
+
+    /** Cars, vans and the bus drive its roads. */
+    public function drives(): bool
+    {
+        return in_array($this, [self::Car, self::Van, self::Bus], true);
+    }
+
+    /** Whether it can go round a route at all: everything else stands where it is put. */
+    public function moves(): bool
+    {
+        return $this->walks() || $this->drives();
+    }
+
     /** Its name in a sentence (a level's goal: "Eat the bus shelter"). */
     public function label(): string
     {

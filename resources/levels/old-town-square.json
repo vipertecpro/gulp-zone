@@ -1,7 +1,7 @@
 {
     "id": "old-town-square",
     "name": "Old Town Square",
-    "about": "A paved square inside a loop of road: the clock tower stands at its head with tourists before it and planters at its sides, the fountain in the middle has strollers and benches round it, shops face the road on both sides and cars are parked along it.",
+    "about": "A paved square inside a loop of road: the clock tower stands at its head with tourists before it and planters at its sides, the fountain plays in the middle with strollers and benches round it, people walk the streets either side, shops face them, cars are parked along the north road and traffic runs up and down the south road.",
     "base": "sunset-square",
     "map": [48, 48],
     "hole": {"start": [0, 21]},
@@ -32,9 +32,7 @@
         "car": {
             "line": [
                 {"from": [-20, 14.5], "to": [-8, 14.5], "count": 3, "yaw": 90},
-                {"from": [8, 14.5], "to": [20, 14.5], "count": 3, "yaw": 270},
-                {"from": [-18, -20.5], "to": [-6, -20.5], "count": 3, "yaw": 270},
-                {"from": [6, -20.5], "to": [18, -20.5], "count": 3, "yaw": 90}
+                {"from": [8, 14.5], "to": [20, 14.5], "count": 3, "yaw": 270}
             ]
         },
         "tree": {
@@ -55,10 +53,7 @@
             "at": [[-4.6, -13], [4.6, -13], [-4.6, -9], [4.6, -9], [-2.2, 10.8], [2.2, 10.8], [-9, 10.8], [9, 10.8]]
         },
         "person": {
-            "ring": [{"center": [0, 2], "radius": 3.6, "count": 10, "start": 0, "face": "in"}],
             "line": [
-                {"from": [-15.5, -12], "to": [-15.5, 8], "count": 5, "yaw": 270},
-                {"from": [15.5, -9], "to": [15.5, 5], "count": 5, "yaw": 90},
                 {"from": [-3, -6], "to": [3, -6], "count": 4, "yaw": 180},
                 {"from": [-1.2, 18.5], "to": [-1.2, 13], "count": 3, "yaw": 180},
                 {"from": [1.2, 18], "to": [1.2, 12.5], "count": 3, "yaw": 180}
@@ -70,5 +65,11 @@
         "food_cart": {
             "at": [[-7, -0.5], [7, -0.5], [0, 14.5, 90]]
         }
-    }
+    },
+    "routes": [
+        {"id": "fountain-stroll", "movers": {"person": 10}, "speed": 0.9, "ring": {"center": [0, 2], "radius": 3.6, "sides": 12, "start": 0}},
+        {"id": "west-street", "movers": {"person": 5}, "speed": 1.1, "loop": [[-15.7, 9], [-15.7, -13], [-14.5, -13], [-14.5, 9]]},
+        {"id": "east-street", "movers": {"person": 5}, "speed": 1.1, "loop": [[15.7, -10], [15.7, 6], [14.5, 6], [14.5, -10]]},
+        {"id": "south-road", "movers": {"car": 6}, "speed": 4.5, "shuttle": {"from": [-20, -20.5], "to": [20, -20.5], "apart": 2.5, "bends": 4}}
+    ]
 }

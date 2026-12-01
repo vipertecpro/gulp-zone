@@ -30,7 +30,9 @@ use Vipertecpro\Game3d\Scene;
  *   the funnel's own scale is the lip's drop, eased with it.
  * - `hole-mouth`: a sensor over the whole lip. What fits goes to
  *   `falling-N`, lets go of its grip and slides down the funnel, drawn in
- *   by the hole's pull (game3d 2.4); what is too big gets a wobble.
+ *   by the hole's pull (game3d 2.4); a person walking or a vehicle driving
+ *   (CityLife) turns dynamic there and then and falls in mid-move; what is
+ *   too big gets a wobble.
  * - `hole-sink`: a sensor just below ground level. What reaches it is
  *   `sunk` and never comes back up.
  * - `hole-bottom`: a reporting sensor at the foot of the shaft. It removes
@@ -201,13 +203,25 @@ final readonly class HoleRig
         $onContactEnd = [];
         foreach ($this->ladder->tiers as $each) {
             $fits = Layers::fits($each->number);
+            $walking = Layers::walking($each->number);
+            $driving = Layers::driving($each->number);
             if ($each->number <= $tier->number) {
                 // It lets go of the ground for the hole's apron and lip, and of its grip: the hole slides under
                 // it instead of carrying it, so a long thing lying across is left with an end over the opening.
-                $onContact[$fits] = [['cmd' => 'body.set', 'entity' => '@other', 'layer' => Layers::falling($each->number), 'friction' => $this->tuning['fall_friction']]];
+                $fall = ['cmd' => 'body.set', 'entity' => '@other', 'layer' => Layers::falling($each->number), 'friction' => $this->tuning['fall_friction']];
+                $onContact[$fits] = [$fall];
+                // Someone walking or something driving is taken off its route mid-move (game3d 2.4 `motion`):
+                // dynamic now, it keeps the speed it had and falls in like the rest, a person playing its fall,
+                // a vehicle let go of its carrier, its wheels stopped.
+                $taken = $fall + ['motion' => 'dynamic'];
+                $onContact[$walking] = [$taken, ['cmd' => 'animate', 'entity' => '@other', 'clip' => CityLife::Fall, 'loop' => false]];
+                $onContact[$driving] = [$taken, ['cmd' => 'attach', 'entity' => '@other', 'enabled' => false], ['cmd' => 'entity', 'id' => '@other', 'velocity' => [0.0, 0.0, 0.0]]];
             } else {
-                // Too big: it wobbles toward the hole and settles back.
-                $onContact[$fits] = [['cmd' => 'punch', 'entity' => '@other', 'rotation' => [6, 0, 6], 'duration' => 0.6, 'vibrato' => 3]];
+                // Too big: it wobbles toward the hole and settles back; one on the move keeps going.
+                $wobble = [['cmd' => 'punch', 'entity' => '@other', 'rotation' => [6, 0, 6], 'duration' => 0.6, 'vibrato' => 3]];
+                $onContact[$fits] = $wobble;
+                $onContact[$walking] = $wobble;
+                $onContact[$driving] = $wobble;
             }
             $onContactEnd[Layers::falling($each->number)] = [['cmd' => 'body.set', 'entity' => '@other', 'layer' => $fits, 'friction' => PropModels::Friction]];
         }

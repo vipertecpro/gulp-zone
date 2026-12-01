@@ -6,6 +6,7 @@ namespace App\NativeComponents;
 
 use App\Scenes\CityScene;
 use App\Scenes\HomeScene;
+use App\Scenes\Worlds;
 use App\Services\ProfileRepository;
 use App\Services\SettingsApplier;
 use App\Ui\Logo;
@@ -49,7 +50,7 @@ final class Splash extends NativeComponent
         }
         $this->revealing = true;
         $batch = Game3d::scene(CityScene::Engine);
-        resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch);
+        resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch, resolve(Worlds::class)->life(resolve(Worlds::class)->home));
         Logo::reveal($batch->fade(0.0, Theme::Night, over: 0.0))
             ->timer(self::Done, config()->float('gulp.splash.hold'), clock: 'seen')
             ->send();

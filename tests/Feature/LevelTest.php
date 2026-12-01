@@ -122,3 +122,31 @@ it('refuses a shape with a bad point', function (): void {
 
     expect(fn (): Level => new LevelLoader(resource_path('levels'), 0.9)->fromArray($base))->toThrow(InvalidArgumentException::class, 'center must be 2 numbers');
 });
+
+it('lays out a level\'s routes: their movers set off round them, ids running on after the ones standing', function (): void {
+    $level = resolve(Level::class);
+    $stroll = $level->route('fountain-stroll');
+    $movers = array_values(array_filter($level->movers(), fn (Placement $placement): bool => $placement->route === 'fountain-stroll'));
+
+    expect($movers)->toHaveCount(count($stroll->movers))
+        ->and($movers[0]->id)->toBe('person-6')
+        ->and([$movers[0]->x, $movers[0]->z])->toBe([$stroll->start(0)['x'], $stroll->start(0)['z']])
+        ->and(count($level->placementsOf(PropKind::Person)))->toBe(30)
+        ->and($level->walkers())->toHaveCount(24);
+});
+
+it('refuses a route that cannot be laid out', function (array $route, string $why): void {
+    $base = json_decode((string) file_get_contents(resource_path('levels/sunset-square.json')), true, flags: JSON_THROW_ON_ERROR);
+    if (! is_array($base)) {
+        throw new RuntimeException('Sunset Square is not an object.');
+    }
+    $base['routes'] = [$route, ['id' => 'twin', 'movers' => ['person' => 1], 'speed' => 1, 'loop' => [[0, 0], [1, 0]]]];
+
+    expect(fn (): Level => new LevelLoader(resource_path('levels'), 0.9)->fromArray($base))->toThrow(InvalidArgumentException::class, $why);
+})->with([
+    'a kind no one knows' => [['id' => 'a', 'movers' => ['rocket' => 1], 'speed' => 1, 'loop' => [[0, 0], [1, 0]]], "unknown kind 'rocket'"],
+    'no movers' => [['id' => 'a', 'movers' => ['person' => 0], 'speed' => 1, 'loop' => [[0, 0], [1, 0]]], 'above 0'],
+    'no corners' => [['id' => 'a', 'movers' => ['person' => 1], 'speed' => 1], 'a loop, a ring or a shuttle'],
+    'a bench on the move' => [['id' => 'a', 'movers' => ['bench' => 1], 'speed' => 1, 'loop' => [[0, 0], [1, 0]]], 'does not move'],
+    'two routes with one id' => [['id' => 'twin', 'movers' => ['person' => 1], 'speed' => 1, 'loop' => [[0, 0], [1, 0]]], 'share the id twin'],
+]);

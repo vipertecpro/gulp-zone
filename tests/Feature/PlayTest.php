@@ -16,6 +16,7 @@ use App\Scenes\Worlds;
 use App\Services\ProfileRepository;
 use Native\Mobile\Edge\Transition;
 use Native\Mobile\Testing\Native;
+use Vipertecpro\Game3d\Scene;
 
 function fell(string $id): string
 {
@@ -103,7 +104,7 @@ it('shows the same world as Home, so the city never reloads', function (): void 
     $screen = Native::test(Play::class)->instance();
     assert($screen instanceof Play);
 
-    expect($screen->world()->toArray())->toBe(resolve(HomeScene::class)->build()->toArray());
+    expect(Scene::hash($screen->world()->toArray()))->toBe(Scene::hash(resolve(HomeScene::class)->build()->toArray()));
 });
 
 it('scores a thing that reached the bottom of the shaft, once, and pops the score', function (): void {
@@ -305,7 +306,7 @@ it('plays an open level in Levels mode, in a world of its own loaded under night
     assert($round instanceof Play);
     $world = collect($round->world()->toArray());
 
-    expect($round->world()->toArray())->toBe(resolve(Worlds::class)->world('cone-corner')->toArray())
+    expect(Scene::hash($round->world()->toArray()))->toBe(Scene::hash(resolve(Worlds::class)->world('cone-corner')->toArray()))
         ->and($round->world()->toArray())->not->toBe(resolve(HomeScene::class)->build()->toArray())
         ->and($world->where('cmd', 'fade')->last())->toMatchArray(['color' => '#0b0e26', 'over' => 0.0]);
 

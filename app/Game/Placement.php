@@ -7,7 +7,8 @@ namespace App\Game;
 /**
  * One thing in the city: its id, kind, where it stands and faces (degrees),
  * and how far it is tipped over (degrees; 90 lies it on its side, its foot
- * at x, z and its top toward its yaw), as a knocked-over lamp is.
+ * at x, z and its top toward its yaw), as a knocked-over lamp is. A person
+ * or a vehicle on a `route` starts here and goes round that route's loop.
  */
 final readonly class Placement
 {
@@ -18,5 +19,6 @@ final readonly class Placement
         public float $z,
         public float $yaw,
         public float $tilt = 0.0,
+        public ?string $route = null,
     ) {}
 }

@@ -38,7 +38,9 @@ bar), Pause, and Results with stars, count-ups, an XP bar, level-ups, new
 skins revealed and best scores. Levels mode has five levels on a path, each a
 district with its own time limit and a size to reach before it runs out, one to
 three stars for the time to spare, and each level opening once the one before
-is cleared.
+is cleared. The city lives: people walk the pavements and round the fountains,
+cars and vans drive their lanes, the fountains run, and the hole can take a
+walker or a car mid-move.
 
 Still to come: the Skins screen and the skins themselves (Battle waits for
 version 2), music, the finished city models and lighting, and a release.
@@ -122,6 +124,12 @@ tests/                 Pest: the rules, the screens, the scene, the profile, the
   a sensor along the camera's line tells PHP (`emit`) what covers it, and
   then a ring and a heading arrow (labels that turn with the hole, game3d
   2.4) show and the camera tips up.
+- **The city moves in the engine.** People and traffic go round loops from
+  each level file: a sensor at each corner tweens what reaches it on to the
+  next and turns it, people play their walk clip and the vehicles' wheels
+  roll (`rig`). Their bodies are kinematic and follow them; the mouth turns
+  one it can swallow dynamic (`setBody` `motion`, game3d 2.4), so it falls
+  in mid-move. The fountains spray (a particle effect).
 - **The camera** is an orbit camera on the hole, eased back and up at each
   size. Home's orbit and the round's are the same world: Play stops the spin
   and flies the camera down (`transition`), so the city never reloads.

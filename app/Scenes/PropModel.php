@@ -30,6 +30,7 @@ final readonly class PropModel
      * @param  float  $girth  the share of the drawn width its body takes across the ground: slimmer than the model where a
      *                        chunky kit piece (a big-headed person, a cone's wide foot) would otherwise wedge in the shaft
      *                        or fall less easily than the design's shape
+     * @param  string|null  $wheels  a vehicle's wheel nodes hold this in their names: game3d's `rig` rolls them
      */
     public function __construct(
         public array $files,
@@ -40,6 +41,7 @@ final readonly class PropModel
         public bool $round = false,
         public bool $lighter = false,
         public float $girth = 1.0,
+        public ?string $wheels = null,
     ) {}
 
     /** The engine's model id of a variant: its file's name. */

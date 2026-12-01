@@ -8,7 +8,8 @@ use InvalidArgumentException;
 
 /**
  * A city to eat: its size, its round, the hole's ladder, everything standing
- * in it and the ground under it, and (a level on Levels mode's path) its goal.
+ * in it and the ground under it, the routes its people and traffic go round,
+ * and (a level on Levels mode's path) its goal.
  */
 final readonly class Level
 {
@@ -19,6 +20,7 @@ final readonly class Level
      * @param  array{0: float, 1: float}  $holeStart  x and z
      * @param  array<string, PropType>  $types  by kind value
      * @param  list<Placement>  $placements
+     * @param  array<string, Route>  $routes  by id
      */
     public function __construct(
         public string $id,
@@ -38,6 +40,7 @@ final readonly class Level
         public Ground $ground = new Ground,
         public ?Goal $goal = null,
         public ?string $tip = null,
+        public array $routes = [],
     ) {
         $byId = [];
         foreach ($placements as $placement) {
@@ -46,6 +49,9 @@ final readonly class Level
             }
             if (! isset($types[$placement->kind->value])) {
                 throw new InvalidArgumentException("{$placement->id} has no {$placement->kind->value} type.");
+            }
+            if ($placement->route !== null && ! isset($routes[$placement->route])) {
+                throw new InvalidArgumentException("{$placement->id} goes round a route the level has not got.");
             }
             $byId[$placement->id] = $placement;
         }
@@ -66,6 +72,31 @@ final readonly class Level
     public function totalBasePoints(): int
     {
         return array_sum(array_map(fn (Placement $placement): int => $this->type($placement->kind)->points, $this->placements));
+    }
+
+    public function route(string $id): Route
+    {
+        return $this->routes[$id] ?? throw new InvalidArgumentException("No route {$id} in {$this->id}.");
+    }
+
+    /**
+     * Everything that goes round a route: the people walking and the traffic.
+     *
+     * @return list<Placement>
+     */
+    public function movers(): array
+    {
+        return array_values(array_filter($this->placements, fn (Placement $placement): bool => $placement->route !== null));
+    }
+
+    /**
+     * The people walking, in order: the walkers that animate (`gulp.life.walkers`).
+     *
+     * @return list<Placement>
+     */
+    public function walkers(): array
+    {
+        return array_values(array_filter($this->movers(), fn (Placement $placement): bool => $placement->kind->walks()));
     }
 
     /** @return list<Placement> */
