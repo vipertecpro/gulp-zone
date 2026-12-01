@@ -11,12 +11,12 @@ use Vipertecpro\Game3d\Scene;
 
 /**
  * A level's city as a game3d scene: the low warm light, the block's ground
- * (its roads, paths, plazas and lawns), every thing to eat (as stand-ins
- * until the real models land) and the hole, with no camera. HomeScene adds
- * the menus' orbit to Sunset Square's and is the one world the menus and
- * Timed and Solo show; DistrictScene frames another level's for Levels
- * mode. A round turns either into play with batches (RoundStage,
- * HoleRig::grow), and `roundCamera()` is the camera a round flies down to.
+ * (its roads, paths, plazas and lawns), every thing to eat (PropModels)
+ * and the hole, with no camera. HomeScene adds the menus' orbit to Sunset
+ * Square's and is the one world the menus and Timed and Solo show;
+ * DistrictScene frames another level's for Levels mode. A round turns
+ * either into play with batches (RoundStage, HoleRig::grow), and
+ * `roundCamera()` is the camera a round flies down to.
  */
 final readonly class CityScene
 {
@@ -70,13 +70,13 @@ final readonly class CityScene
             ->passThrough(Layers::passThrough(count($this->level->ladder->tiers)));
 
         $this->ground($scene, $halfWidth, $halfDepth);
-        StandIns::models($scene, $this->level);
+        PropModels::models($scene, $this->level);
         $counts = [];
         foreach ($this->level->placements as $placement) {
             $type = $this->level->type($placement->kind);
             $fitting = $this->level->ladder->smallestFitting($type->size) ?? $this->level->ladder->last();
             $index = $counts[$placement->kind->value] = ($counts[$placement->kind->value] ?? -1) + 1;
-            StandIns::place($scene, $placement, $index, Layers::fits($fitting->number));
+            PropModels::place($scene, $placement, $index, Layers::fits($fitting->number));
         }
 
         $this->rig->build($scene, $tier, $x, $z);

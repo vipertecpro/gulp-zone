@@ -22,8 +22,8 @@ Gulp Zone is being built in the open. Milestone 1 is done:
   physics;
 - things too big for the hole wobble beside it;
 - the hole grows through five sizes, with the camera pulling back at each;
-- one city block, Sunset Square, with 160 things to eat, shown as simple
-  stand-in shapes for now;
+- one city block, Sunset Square, with 160 things to eat (simple stand-in
+  shapes then; low-poly models from CC0 kits and our own since phase ART);
 - a 90-second round with score, combo and size bar.
 
 Milestone 2 is under way. In so far: a splash screen, a home screen over the
@@ -83,13 +83,14 @@ for game3d.
 
 ```text
 app/Game/              the rules in plain PHP: tiers, fit, combo, score, stars, progression
-app/Scenes/            the game3d scenes: the city, stand-in shapes, the hole's physics rig
+app/Scenes/            the game3d scenes: the city, its models (PropModels), the hole's physics rig
 app/NativeComponents/  the screens: Splash, Home (with Settings), Play (with Pause) and Results
 app/Services/          the profile (ProfileRepository), feedback, settings
 app/Sync/              optional online sync, off by default (docs/ONLINE.md)
 config/gulp.php        tuning and switches (env prefix GULP_)
 database/migrations/   the profile, level results and skin unlocks, in SQLite on the phone
 resources/levels/      each city as JSON: its size, the hole's five tiers, and every thing in it
+resources/game3d/city/ the city's models (GLB, meshopt), credited file by file in CREDITS.md
 tests/                 Pest: the rules, the screens, the scene, the profile, the arch rules
 ```
 
@@ -126,16 +127,50 @@ it.
 
 Every model this game ships is free to use, commercially too. Each one is
 credited in [CREDITS.md](CREDITS.md), file by file, in the same commit that
-adds it. Milestone 1 uses no outside models yet: the city is drawn with simple
-shapes made in code.
+adds it.
 
-The fonts and sounds the game ships so far:
+The city's things are our own art made from CC0 kits: low-poly pieces from
+Kenney and KayKit, recoloured to the game's palette (one shared 64 px palette
+texture, so each model takes only a few draws), some combined with parts
+made for this game, and the rest modelled for it in Blender. They live in
+`resources/game3d/city/`, compressed with meshopt (about 0.5 MB for all 31
+files), and `App\Scenes\PropModels` maps each kind of thing to its files, the
+size it is scaled to, its paints and its body, all measured from the files
+(`php artisan game3d:facts`). The ground is still drawn from simple shapes in
+code.
 
-| Asset | Author | Source | Licence |
-|---|---|---|---|
-| Baloo 2 (titles and numbers) | The Baloo 2 Project Authors (Ek Type) | [Google Fonts](https://fonts.google.com/specimen/Baloo+2) | [SIL OFL 1.1](resources/fonts/Baloo2-OFL.txt) |
-| Inter (text) | The Inter Project Authors | [Google Fonts](https://fonts.google.com/specimen/Inter) | [SIL OFL 1.1](resources/fonts/Inter-OFL.txt) |
-| Interface Sounds (tap, confirm, unlock, star) | Kenney | [kenney.nl](https://kenney.nl/assets/interface-sounds) | [CC0 1.0](docs/licences/kenney-interface-sounds.txt) |
+| Asset (resources/game3d/city/) | Author | Source | Licence | Changes |
+|---|---|---|---|---|
+| cone.glb (Car Kit: cone) | Kenney | [kenney.nl](https://kenney.nl/assets/car-kit) | [CC0 1.0](docs/licences/kenney-car-kit.txt) | recoloured to the game's palette |
+| car-sedan.glb, car-sedan-lod.glb (Car Kit: sedan) | Kenney | [kenney.nl](https://kenney.nl/assets/car-kit) | [CC0 1.0](docs/licences/kenney-car-kit.txt) | recoloured to the game's palette, paintable body, wheel nodes, lighter version |
+| car-suv.glb, car-suv-lod.glb (Car Kit: suv) | Kenney | [kenney.nl](https://kenney.nl/assets/car-kit) | [CC0 1.0](docs/licences/kenney-car-kit.txt) | recoloured to the game's palette, paintable body, wheel nodes, lighter version |
+| car-hatchback.glb, car-hatchback-lod.glb (Car Kit: hatchback-sports) | Kenney | [kenney.nl](https://kenney.nl/assets/car-kit) | [CC0 1.0](docs/licences/kenney-car-kit.txt) | recoloured to the game's palette, paintable body, wheel nodes, lighter version |
+| van.glb, van-lod.glb (Car Kit: delivery) | Kenney | [kenney.nl](https://kenney.nl/assets/car-kit) | [CC0 1.0](docs/licences/kenney-car-kit.txt) | recoloured to the game's palette, paintable body, wheel nodes, lighter version |
+| person-a.glb (Mini Characters: character-female-e) | Kenney | [kenney.nl](https://kenney.nl/assets/mini-characters) | [CC0 1.0](docs/licences/kenney-mini-characters.txt) | rigged with idle, walk, sprint and fall clips, standing arms down, recoloured to the game's palette, paintable top |
+| person-b.glb (Mini Characters: character-male-a) | Kenney | [kenney.nl](https://kenney.nl/assets/mini-characters) | [CC0 1.0](docs/licences/kenney-mini-characters.txt) | rigged with idle, walk, sprint and fall clips, standing arms down, recoloured to the game's palette, paintable shirt |
+| person-c.glb (Mini Characters: character-female-d) | Kenney | [kenney.nl](https://kenney.nl/assets/mini-characters) | [CC0 1.0](docs/licences/kenney-mini-characters.txt) | rigged with idle, walk, sprint and fall clips, standing arms down, recoloured to the game's palette, paintable suit |
+| person-d.glb (Mini Characters: character-male-f) | Kenney | [kenney.nl](https://kenney.nl/assets/mini-characters) | [CC0 1.0](docs/licences/kenney-mini-characters.txt) | rigged with idle, walk, sprint and fall clips, standing arms down, recoloured to the game's palette, paintable jacket |
+| planter.glb (City Kit Suburban: planter) | Kenney | [kenney.nl](https://kenney.nl/assets/city-kit-suburban) | [CC0 1.0](docs/licences/kenney-city-kit-suburban.txt) | recoloured to the game's palette |
+| bench.glb (Retro Urban Kit: detail-bench) | Kenney | [kenney.nl](https://kenney.nl/assets/retro-urban-kit) | [CC0 1.0](docs/licences/kenney-retro-urban-kit.txt) | textures replaced by palette colours |
+| lamp.glb (Fantasy Town Kit: lantern) | Kenney | [kenney.nl](https://kenney.nl/assets/fantasy-town-kit) | [CC0 1.0](docs/licences/kenney-fantasy-town-kit.txt) | recoloured to the game's palette, glowing glass |
+| tree-oak.glb (Nature Kit: tree_oak) | Kenney | [kenney.nl](https://kenney.nl/assets/nature-kit) | [CC0 1.0](docs/licences/kenney-nature-kit.txt) | recoloured to the game's palette |
+| tree-round.glb (Nature Kit: tree_default) | Kenney | [kenney.nl](https://kenney.nl/assets/nature-kit) | [CC0 1.0](docs/licences/kenney-nature-kit.txt) | recoloured to the game's palette |
+| shop-a.glb (City Kit Commercial: building-a) | Kenney | [kenney.nl](https://kenney.nl/assets/city-kit-commercial) | [CC0 1.0](docs/licences/kenney-city-kit-commercial.txt) | recoloured to the game's palette, paintable walls, our own awning |
+| shop-c.glb (City Kit Commercial: building-c) | Kenney | [kenney.nl](https://kenney.nl/assets/city-kit-commercial) | [CC0 1.0](docs/licences/kenney-city-kit-commercial.txt) | recoloured to the game's palette, paintable walls, our own awning |
+| shop-e.glb (City Kit Commercial: building-e) | Kenney | [kenney.nl](https://kenney.nl/assets/city-kit-commercial) | [CC0 1.0](docs/licences/kenney-city-kit-commercial.txt) | recoloured to the game's palette, paintable walls, our own awning |
+| hydrant.glb (City Builder Bits: firehydrant) | Kay Lousberg (KayKit) | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | [CC0 1.0](docs/licences/kaykit-city-builder-bits.txt) | recoloured to the game's palette |
+| fountain.glb (Fantasy Town Kit: fountain-round-detail, with our own centre) | Kenney; Gulp Zone | [kenney.nl](https://kenney.nl/assets/fantasy-town-kit) | [CC0 1.0](docs/licences/kenney-fantasy-town-kit.txt); our part MIT | basin recoloured; column, bowl and water our own |
+| bus.glb (our own, with Car Kit wheels) | Gulp Zone; Kenney | this repository; [kenney.nl](https://kenney.nl/assets/car-kit) | MIT; [CC0 1.0](docs/licences/kenney-car-kit.txt) | our own model, recoloured Kenney wheels as wheel nodes |
+| bollard.glb, bin.glb, mailbox.glb, scooter.glb | Gulp Zone | this repository | MIT | our own, made in Blender |
+| food-cart.glb, bus-shelter.glb, clock-tower.glb | Gulp Zone | this repository | MIT | our own, made in Blender |
+
+The fonts and sounds:
+
+| Asset | Author | Source | Licence | Changes |
+|---|---|---|---|---|
+| Baloo 2 (titles and numbers) | The Baloo 2 Project Authors (Ek Type) | [Google Fonts](https://fonts.google.com/specimen/Baloo+2) | [SIL OFL 1.1](resources/fonts/Baloo2-OFL.txt) | none |
+| Inter (text) | The Inter Project Authors | [Google Fonts](https://fonts.google.com/specimen/Inter) | [SIL OFL 1.1](resources/fonts/Inter-OFL.txt) | none |
+| Interface Sounds (tap, confirm, unlock, star) | Kenney | [kenney.nl](https://kenney.nl/assets/interface-sounds) | [CC0 1.0](docs/licences/kenney-interface-sounds.txt) | none |
 
 Building your own game? Free sources to start from:
 

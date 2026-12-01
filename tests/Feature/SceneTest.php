@@ -8,8 +8,8 @@ use App\Scenes\CityScene;
 use App\Scenes\HoleRig;
 use App\Scenes\HomeScene;
 use App\Scenes\Layers;
-use App\Scenes\Shape;
-use App\Scenes\StandIns;
+use App\Scenes\PropModels;
+use Illuminate\Support\Facades\Artisan;
 use Vipertecpro\Game3d\Facades\Game3d;
 
 it('builds the one world the engine takes whole: no command set aside', function (): void {
@@ -66,17 +66,71 @@ it('makes the shaft deep enough for the tallest thing that fits at each tier', f
         ->and($rig->shaftDepth($level->ladder->first()))->toBeGreaterThan(4.0);
 });
 
-it('makes every stand-in narrow enough to drop through the hole of the tier that fits it', function (): void {
+it('gives every kind a model file that exists, and lists its facts for the phone', function (): void {
+    foreach (PropKind::cases() as $kind) {
+        $model = PropModels::of($kind);
+        foreach (array_keys($model->files) as $variant) {
+            expect(resource_path('game3d/'.$model->file($variant)))->toBeFile($kind->value);
+            if ($model->lighterFile($variant) !== null) {
+                expect(resource_path('game3d/'.$model->lighterFile($variant)))->toBeFile($kind->value);
+            }
+        }
+    }
+
+    expect(Artisan::call('game3d:facts', ['--check' => true]))->toBe(0);
+});
+
+it('ships people with idle and walk clips, and cars, vans and the bus with four wheel nodes, for a city that moves later', function (): void {
+    foreach (PropModels::of(PropKind::Person)->files as $file) {
+        expect(Game3d::facts($file)->animations)->toContain('idle', 'walk');
+    }
+    foreach ([PropKind::Car, PropKind::Van, PropKind::Bus] as $kind) {
+        $model = PropModels::of($kind);
+        foreach (array_keys($model->files) as $variant) {
+            foreach (array_filter([$model->file($variant), $model->lighterFile($variant)], fn (?string $file): bool => $file !== null) as $file) {
+                expect(array_keys(Game3d::facts($file)->nodesNamed('wheel')))
+                    ->toEqualCanonicalizing(['wheel-front-left', 'wheel-front-right', 'wheel-back-left', 'wheel-back-right']);
+            }
+        }
+    }
+});
+
+it('scales every model to its design size, keeping its shape', function (): void {
+    foreach (PropKind::cases() as $kind) {
+        $model = PropModels::of($kind);
+        foreach (array_keys($model->files) as $variant) {
+            $size = array_map(fn (float $side): float => $side * $model->scale($variant), $model->facts($variant)->size());
+            $fill = max(array_map(fn (float $side, float $fit): float => $side / $fit, $size, $model->fit));
+
+            expect($fill)->toBeLessThanOrEqual(1.001, $kind->value)->toBeGreaterThan(0.999, $kind->value)
+                ->and($model->lift($variant))->toBeGreaterThanOrEqual(0.0);
+        }
+    }
+});
+
+it('makes every thing narrow enough to drop through the hole of the tier that fits it', function (): void {
     $level = resolve(Level::class);
 
     foreach (PropKind::cases() as $kind) {
-        $look = StandIns::look($kind);
-        $shapes = $look->body ?? [$look->main];
-        $reach = max([0.0, ...array_map(fn (Shape $shape): float => $shape->footprint(), $shapes)]);
         $tier = $level->ladder->tiers[$level->type($kind)->tier - 1];
 
-        expect($reach)->toBeLessThanOrEqual($level->ladder->fitRatio * $tier->radius, $kind->value);
+        expect(PropModels::of($kind)->footprint())->toBeLessThanOrEqual($level->ladder->fitRatio * $tier->radius, $kind->value);
     }
+});
+
+it('stands each thing on the ground with a body of its model\'s measured shape, painted in turn where it can be', function (): void {
+    $commands = collect(resolve(HomeScene::class)->build()->toArray());
+    $entities = $commands->where('cmd', 'entity')->keyBy('id');
+    $bodies = $commands->where('cmd', 'body')->keyBy('entity');
+    $level = resolve(Level::class);
+    $car = $level->placementsOf(PropKind::Car)[0];
+    $tree = $level->placementsOf(PropKind::Tree)[0];
+
+    expect($entities[$car->id] ?? null)->toMatchArray(['model' => 'car-sedan', 'paint' => '#d9734e'])
+        ->and(data_get($bodies[$car->id] ?? null, 'parts.0.shape'))->toBe('box')
+        ->and(data_get($bodies[$tree->id] ?? null, 'parts.*.shape'))->toBe(['cylinder', 'sphere'])
+        ->and($commands->where('cmd', 'model')->firstWhere('id', 'cone'))->toMatchArray(['file' => 'city/cone.glb', 'shared' => true])
+        ->and(data_get($commands->where('cmd', 'model')->firstWhere('id', 'car-sedan'), 'lods.0.file'))->toBe('city/car-sedan-lod.glb');
 });
 
 it('cuts the mouth out of every piece of ground, and nothing else', function (): void {

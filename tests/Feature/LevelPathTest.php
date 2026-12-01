@@ -8,7 +8,7 @@ use App\Game\Level;
 use App\Game\LevelLoader;
 use App\Game\Placement;
 use App\Game\PropKind;
-use App\Scenes\StandIns;
+use App\Scenes\PropModels;
 use App\Scenes\Worlds;
 
 /*
@@ -44,17 +44,18 @@ function design(): array
 }
 
 /**
- * A thing's outline on the ground: the convex hull of its stand-in's shapes
- * (boxes as rectangles, round shapes as the octagon round them), turned by
- * its yaw and grown by `$margin` metres, in world x and z.
+ * A thing's outline on the ground: the convex hull of its model's body and
+ * drawn box in every variant (boxes as rectangles, round shapes as the
+ * octagon round them), turned by its yaw and grown by `$margin` metres, in
+ * world x and z.
  *
  * @return list<array{0: float, 1: float}>
  */
 function outline(Placement $placement, float $margin = 0.0): array
 {
-    $look = StandIns::look($placement->kind);
+    $model = PropModels::of($placement->kind);
     $points = [];
-    foreach ([$look->main, ...array_values($look->parts), ...$look->body ?? []] as $shape) {
+    foreach ($model->outline() as $shape) {
         [$x, $z] = [$shape->offset[0] ?? 0.0, $shape->offset[2] ?? 0.0];
         if ($shape->kind === 'box') {
             [$half, $deep] = [($shape->size[0] ?? 1.0) / 2, ($shape->size[2] ?? 1.0) / 2];
@@ -73,7 +74,7 @@ function outline(Placement $placement, float $margin = 0.0): array
     }
     usort($points, fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
     $hull = [...hull_chain($points), ...hull_chain(array_reverse($points))];
-    $yaw = deg2rad($placement->yaw);
+    $yaw = deg2rad($placement->yaw + $model->yaw);
     $world = [];
     foreach ($hull as [$x, $z]) {
         $length = hypot($x, $z);

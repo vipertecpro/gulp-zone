@@ -87,6 +87,25 @@ follow [Semantic Versioning](https://semver.org).
   - tests on every level file: contents and totals as designed, everything
     inside the map and clear of everything else, a clear start, and enough
     smaller things to reach the size the goal needs.
+- Milestone 2, phase ART (the city's models):
+  - every kind of thing in the five districts drawn with a low-poly model:
+    Kenney kit pieces (Car Kit, Mini Characters, City Kit Commercial and
+    Suburban, Retro Urban, Fantasy Town and Nature kits) and a KayKit hydrant,
+    all CC0, recoloured to the game's palette, plus our own bollard, bin,
+    mailbox, scooter, food cart, bus shelter, bus, clock tower and fountain
+    centre; credited file by file in CREDITS.md;
+  - `PropModels` maps each kind to its model files (variants given out in
+    turn), the size it is scaled to, its paints (cars, vans, people, shops,
+    the bus) and its body, all from the files' measured facts; trees, lamps
+    and the fountain keep compound bodies, people a slim pill as before, and
+    chunky pieces (cones, hydrants, planters, lamps, trees) a body slimmer
+    than drawn, so nothing wedges in the shaft and things fall as they did;
+  - cars and vans draw a lighter version from 24 m (`gulp.models.lod_distance`);
+  - ready for a city that moves later, though everything stands still for
+    now: people keep their rig with idle, walk, sprint and fall clips, and
+    cars, vans and the bus their four wheels as nodes for game3d's `rig`;
+  - two cones and one person in Sunset Square moved 15 to 36 cm so the
+    models keep a hand's breadth between them.
 
 ### Changed
 

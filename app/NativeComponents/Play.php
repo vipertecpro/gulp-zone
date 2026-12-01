@@ -19,7 +19,6 @@ use App\Game\Stars;
 use App\Scenes\CityScene;
 use App\Scenes\HoleRig;
 use App\Scenes\RoundStage;
-use App\Scenes\StandIns;
 use App\Scenes\Worlds;
 use App\Services\Feedback;
 use App\Services\ProfileRepository;
@@ -191,9 +190,6 @@ final class Play extends NativeComponent
         [$this->atX, $this->atZ] = [$placement->x, $placement->z];
 
         $batch = Game3d::scene(CityScene::Engine);
-        foreach (StandIns::partIds($placement) as $part) {
-            $batch->removeEntity($part);
-        }
         $stage = $this->stage();
         $stage->swallowed($batch, $this->multiplier > 1 && $this->multiplier !== $before);
         $reached = $this->level()->ladder->at($this->basePoints);

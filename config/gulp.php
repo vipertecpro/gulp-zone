@@ -28,6 +28,10 @@ return [
     // Seconds between the autopilot's checks that it is still getting somewhere.
     'autopilot_check' => 2.0,
 
+    // City models (resources/game3d/city): cars and vans are drawn in their lighter
+    // version from this far from the camera, metres.
+    'models' => ['lod_distance' => 24.0],
+
     // A thing fits when its footprint is at most this share of the hole's radius.
     'fit_ratio' => 0.9,
 
