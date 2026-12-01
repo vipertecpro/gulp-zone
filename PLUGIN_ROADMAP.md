@@ -29,6 +29,8 @@ fixed it. The game only ever uses a released plugin version.
 | G-14 | A clock bound to live values: `Live::digits()` takes a scale but no offset and has no minutes-and-seconds form, and a repeating timer's `timer.<id>.left` is only the seconds to its next tick, so a HUD can't show 1:30 counting down (or 0:42 counting up) without PHP. Add `timer.<id>.remaining` (and `.elapsed`) across all repeats, and a `clock` form for digits (minutes, then two-digit seconds) | feature | minor | no | PHP re-draws the clock on each one-second tick; only its last-seconds pulse is bound (to `timer.<id>.left`) | planned | | |
 | G-15 | A primitive has one flat colour. A shaft that darkens with depth (or any gradient) needs vertex colours or a top-to-bottom `gradient` on `primitive` | feature | minor | no | the shaft is one deep violet-black, drawn flat, with a glowing rim ring | planned | | |
 | G-16 | A tween bar (`tween.<id>.progress`) reads 0 before it first runs and 1 after it ends, so a pop that rests at both ends needs two nested elements (one scale rising, one falling). A `yoyo` tween (0 to 1 and back) or a `pulse.<id>` value would bind a pop to one element | feature | minor | no | App\Ui\Motion::rise() and settle() on two nested elements | planned | | |
+| G-17 | Flat ground shapes beyond box and cylinder: a `ring` (annulus) and a rounded rectangle on `primitive`, for a path round a fountain, a running track or a kerb with rounded corners. Each district's ground is laid from boxes and discs scaled per entity (one instanced model per kind) | feature | minor | no | paving discs and boxes only; Park Ring's path round the fountain is a paved disc instead of a ring | planned | | |
+| G-18 | A looping value to bind a resting pulse to (`pulse.<id>` or a repeating tween), so a menu marker (the next level on the path) can breathe without a timer that keeps firing into the next screen on the same engine. Related to G-16 | feature | minor | no | the next level's marker pops in once as the path shows | planned | | |
 | D-01 | Docs: `layer` on a body is only a tag for contact rules today. It is not a collision filter, and every moving body touches every other | docs | - | no | - | released | 2.2.0 | docs |
 | D-02 | Docs: `emit` drops past 30 events of one name a second. A burst of swallows needs a reporting body's `collision` events instead | docs | - | no | swallows reported by a sensor body | released | 2.2.0 | docs |
 | D-03 | Docs: like `fade`, the `look` outlasts a scene: a scene whose `look` leaves out `vignette` keeps the last scene's vignette (Home's dimmed edges showed in the round). Say so beside `look`, as it is said for `fade` | docs | - | no | the round eases it out (`easeLook(vignette: false)`) as the camera flies down | planned | | |
@@ -47,5 +49,5 @@ Star Vortex (`effect` `ring` spawn with `swirl`), steering with one finger
   binary package buyers get.
 - **2.3.0 (see-through openings), released 1 Dec 2026:** G-05. The game
   requires `^2.3`.
-- **Later minors:** G-06 to G-09 and G-11 to G-16, batched once the game
+- **Later minors:** G-06 to G-09 and G-11 to G-18, batched once the game
   has shipped without them.

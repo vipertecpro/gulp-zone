@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Game\Award;
 use App\Game\Mode;
+use App\Game\Purchase;
 use App\Game\Quality;
 use App\Game\Settings;
 use App\Models\LevelResult;
@@ -143,4 +144,23 @@ it('keeps each mode\'s best apart, and only Levels results as level stars', func
         ->and($repository->best(Mode::Timed, 'old-town'))->toBe(0)
         ->and($profile->level_stars)->toBe(['sunset-square' => 2]);
     assertDatabaseCount('level_results', 3);
+});
+
+it('buys a skin with coins: the price comes off and the skin is owned, in one save', function (): void {
+    $repository = resolve(ProfileRepository::class);
+    $profile = $repository->load();
+    $profile->coins = 600;
+    $repository->save($profile);
+    $version = $repository->load()->version;
+
+    expect($repository->buySkin('monster-mouth'))->toBe(Purchase::Bought);
+    $bought = new ProfileRepository()->load();
+
+    expect($bought->coins)->toBe(100)
+        ->and($bought->owned_skins)->toBe(['violet-rim', 'monster-mouth'])
+        ->and($bought->version)->toBe($version + 1)
+        ->and($repository->buySkin('monster-mouth'))->toBe(Purchase::Owned)
+        ->and($repository->buySkin('star-vortex'))->toBe(Purchase::TooFewCoins)
+        ->and($repository->buySkin('alien-maw'))->toBe(Purchase::NotForSale)
+        ->and(new ProfileRepository()->load()->coins)->toBe(100);
 });

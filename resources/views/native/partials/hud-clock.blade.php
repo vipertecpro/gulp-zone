@@ -10,7 +10,7 @@
         <icon native:key="hud-clock-icon" name="{{ $rules->countsUp ? 'timer' : 'hourglass_bottom' }}" size="20" color="{{ $hurry ? Theme::Amber : Theme::Dim }}" />
         <text native:key="hud-clock-time" font="{{ Theme::FontNumber }}" class="text-[28] {{ $hurry ? 'text-theme-amber' : 'text-theme-cream' }}" a11y-label="{{ $rules->countsUp ? 'Time' : 'Time left' }} {{ $clock }}">{{ $clock }}</text>
     </row>
-    @if ($rules->endsWhenCleared)
+    @if ($rules->endsWhenCleared && $goal === null)
         <text native:key="hud-left" font="{{ Theme::FontTextStrong }}" class="text-[12] text-theme-cream/90 px-[10] py-[2] rounded-full bg-theme-night/60 tracking-wide">{{ number_format($left) }} LEFT</text>
     @endif
 </column>

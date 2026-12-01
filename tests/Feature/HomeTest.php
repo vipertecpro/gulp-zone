@@ -17,7 +17,7 @@ it('shows the menu: the coins, the level, the chosen mode and its line, and Play
     $repository = resolve(ProfileRepository::class);
     $profile = $repository->load();
     $profile->coins = 1250;
-    $profile->xp = 150;
+    $profile->xp = 400;
     $repository->save($profile);
 
     Native::test(Home::class)
@@ -94,7 +94,7 @@ it('runs the whole loop: Home, a round, Results, Play again, Results, then Home 
     $again->goBack()
         ->assertScreen(Home::class)
         ->assertSet('leaving', false)
-        ->assertSet('coins', 20)
+        ->assertSet('coins', 100)
         ->assertSet('level', 2);
 });
 
@@ -110,7 +110,18 @@ it('opens the coming-next sheet for modes and skins not built yet, and closes it
         ->call('openSkins')
         ->assertSet('soon', 'skins')
         ->assertSee('Monster Mouth');
-})->with(['levels', 'battle']);
+})->with(['battle']);
+
+it('opens Levels mode\'s path over the same running world', function (): void {
+    Native::test(Home::class)
+        ->call('pickMode', 'levels')
+        ->call('play')
+        ->assertSet('leaving', true)
+        ->assertSet('soon', null)
+        ->assertNavigatedTo('/levels')
+        ->assertTransition(Transition::Fade)
+        ->assertNativeNotCalled('Game3d.Commands');
+});
 
 it('saves each setting as it changes, and applies sound, music and quality', function (): void {
     Native::test(Home::class)

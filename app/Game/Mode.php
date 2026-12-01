@@ -33,8 +33,14 @@ enum Mode: string
         };
     }
 
-    /** Whether a round of it can be played yet: Levels and Battle arrive in later builds. */
+    /** Whether it can be played yet: Battle arrives in a later build. */
     public function playable(): bool
+    {
+        return $this !== self::Battle;
+    }
+
+    /** Whether Play starts a round of it straight from Home; Levels opens its path first. */
+    public function quickPlay(): bool
     {
         return $this === self::Timed || $this === self::Solo;
     }

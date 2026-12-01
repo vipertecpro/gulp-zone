@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\NativeComponents;
 
+use App\Scenes\CityScene;
 use App\Scenes\HomeScene;
-use App\Scenes\SunsetSquareScene;
 use App\Services\ProfileRepository;
 use App\Services\SettingsApplier;
 use App\Ui\Logo;
@@ -48,7 +48,7 @@ final class Splash extends NativeComponent
             return;
         }
         $this->revealing = true;
-        $batch = Game3d::scene(SunsetSquareScene::Engine);
+        $batch = Game3d::scene(CityScene::Engine);
         resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch);
         Logo::reveal($batch->fade(0.0, Theme::Night, over: 0.0))
             ->timer(self::Done, config()->float('gulp.splash.hold'), clock: 'seen')
@@ -64,7 +64,7 @@ final class Splash extends NativeComponent
         $this->leaving = true;
         // Night over the world again before Home shows it: the 3D view is a surface of its own and
         // does not fade with the screens, so Home's HUD fades in over night and Home lifts it.
-        Game3d::scene(SunsetSquareScene::Engine)->fade(1.0, Theme::Night, over: 0.0)->send();
+        Game3d::scene(CityScene::Engine)->fade(1.0, Theme::Night, over: 0.0)->send();
         $this->replace('/home', transition: Transition::Fade);
     }
 

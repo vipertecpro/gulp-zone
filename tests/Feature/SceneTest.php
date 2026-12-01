@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use App\Game\Level;
 use App\Game\PropKind;
+use App\Scenes\CityScene;
 use App\Scenes\HoleRig;
 use App\Scenes\HomeScene;
 use App\Scenes\Layers;
 use App\Scenes\Shape;
 use App\Scenes\StandIns;
-use App\Scenes\SunsetSquareScene;
 use Vipertecpro\Game3d\Facades\Game3d;
 
 it('builds the one world the engine takes whole: no command set aside', function (): void {
@@ -84,7 +84,7 @@ it('cuts the mouth out of every piece of ground, and nothing else', function ():
     $masked = $primitives->filter(fn (array $primitive): bool => ($primitive['maskedBy'] ?? null) !== null)->keys()->sort()->values()->all();
 
     expect($primitives['hole-opening'] ?? null)->toMatchArray(['shape' => 'cylinder', 'mask' => HoleRig::Cut, 'height' => 0.01])
-        ->and($masked)->toBe(['ground', 'hole-glow', 'lawn', 'line', 'plaza', 'road-ew', 'road-ns'])
+        ->and($masked)->toBe(['ground', 'hole-glow', 'lawn', 'line', 'plaza', 'road'])
         ->and($primitives->filter(fn (array $primitive): bool => isset($primitive['mask']))->keys()->all())->toBe(['hole-opening']);
 });
 
@@ -112,5 +112,5 @@ it('grows the mouth with one scale tween, which the shaft and the rim it holds t
 it('keeps the hole still in the menu: its control is set up but off', function (): void {
     $control = collect(resolve(HomeScene::class)->build()->toArray())->firstWhere('cmd', 'control');
 
-    expect($control)->toMatchArray(['entity' => HoleRig::Hole, 'input' => SunsetSquareScene::Stick, 'enabled' => false]);
+    expect($control)->toMatchArray(['entity' => HoleRig::Hole, 'input' => CityScene::Stick, 'enabled' => false]);
 });

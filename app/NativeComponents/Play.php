@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\NativeComponents;
 
-use App\Game\Autopilot;
+use App\Game\Campaign;
 use App\Game\Combo;
+use App\Game\Goal;
 use App\Game\Level;
 use App\Game\Mode;
 use App\Game\ModeRules;
@@ -15,11 +16,11 @@ use App\Game\Progression;
 use App\Game\Round;
 use App\Game\RoundSummary;
 use App\Game\Stars;
+use App\Scenes\CityScene;
 use App\Scenes\HoleRig;
-use App\Scenes\HomeScene;
 use App\Scenes\RoundStage;
 use App\Scenes\StandIns;
-use App\Scenes\SunsetSquareScene;
+use App\Scenes\Worlds;
 use App\Services\Feedback;
 use App\Services\ProfileRepository;
 use App\Services\SettingsApplier;
@@ -33,24 +34,34 @@ use Vipertecpro\Game3d\Live;
 use Vipertecpro\Game3d\Scene;
 
 /**
- * A round of Gulp Zone, in the mode picked on Home (Timed or Solo).
+ * A round of Gulp Zone: in the mode picked on Home (Timed or Solo) on the
+ * menus' city, or (opened from the level select with a `level`) a level of
+ * Levels mode with its goal.
  *
- * It shows the very world Home was showing (HomeScene), so nothing reloads:
- * as it opens, RoundStage flies the camera down to the hole, and on landing
- * the hole wakes and the clock starts. The engine does the falling; this
- * screen hears each thing that reaches the bottom of the shaft (a
- * `collision` with the bottom sensor), scores it, grows the hole when its
- * points say so, and judges the round over by its mode's rules. Then it
- * banks the result (ProfileRepository::bankRound) and hands it to Results.
+ * On the menus' city it shows the very world Home was showing (HomeScene),
+ * so nothing reloads. A district is a world of its own (DistrictScene): it
+ * loads under night, which the round lifts. Either way, as it opens,
+ * RoundStage flies the camera down to the hole, and on landing the hole
+ * wakes and the clock starts. The engine does the falling; this screen
+ * hears each thing that reaches the bottom of the shaft (a `collision` with
+ * the bottom sensor), scores it, grows the hole when its points say so, and
+ * judges the round over by its mode's rules (and in Levels, its goal: a
+ * size or landmark goal ends the round the moment it is met; time running
+ * out first is a fail). Then it banks the result
+ * (ProfileRepository::bankRound) and hands it to Results.
  *
  * Pause freezes the world (`pause`) under a modal: resume, restart (a new
- * round on the city put back under night) or Home (the same, then back).
+ * round on the city put back under night) or leave (Home, or the level
+ * select in Levels).
  */
 final class Play extends NativeComponent
 {
     public const string Pilot = 'autopilot';
 
     public string $mode = 'timed';
+
+    /** The level being played (its file's id): the menus' city in Timed and Solo. */
+    public string $level = '';
 
     public int $basePoints = 0;
 
@@ -109,20 +120,28 @@ final class Play extends NativeComponent
     /** @var array<string, bool> ids the autopilot gave up on */
     public array $skipped = [];
 
+    /** A level handed over by the level select plays in Levels mode, if it is open; anything else is a quick round on the menus' city. */
     public function mount(): void
     {
-        $mode = resolve(ProfileRepository::class)->load()->mode;
-        $this->mode = ($mode->playable() ? $mode : Mode::Timed)->value;
+        $profile = resolve(ProfileRepository::class)->load();
+        $asked = $this->data('level');
+        if (is_string($asked) && resolve(Campaign::class)->unlocked($asked, $profile->level_stars)) {
+            $this->mode = Mode::Levels->value;
+            $this->level = $asked;
+        } else {
+            $this->mode = ($profile->mode->quickPlay() ? $profile->mode : Mode::Timed)->value;
+            $this->level = $this->worlds()->home;
+        }
         $this->left = count($this->level()->placements);
         $this->startedAt = microtime(true);
         $this->autoplay = config()->boolean('gulp.autoplay');
         [$this->atX, $this->atZ] = $this->level()->holeStart;
     }
 
-    /** The one world every screen shows, so Home's city becomes the round with no reload. */
+    /** The level's world: on the menus' city the one world Home shows, so it becomes the round with no reload; a district of its own otherwise. */
     public function world(): Scene
     {
-        return resolve(HomeScene::class)->build();
+        return $this->worlds()->world($this->level);
     }
 
     /** The world is on screen: the player's settings apply, the camera flies down to the hole, and a hole that plays itself sets off. */
@@ -133,9 +152,9 @@ final class Play extends NativeComponent
         }
         $this->begun = true;
         $this->startedAt = microtime(true);
-        $batch = Game3d::scene(SunsetSquareScene::Engine);
+        $batch = Game3d::scene(CityScene::Engine);
         resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch);
-        resolve(RoundStage::class)->begin($batch, $this->level()->ladder->first(), $this->modeRules());
+        $this->stage()->begin($batch, $this->level()->ladder->first(), $this->modeRules());
         if ($this->autoplay) {
             // Every two seconds of world time (held by pause), the autopilot checks it is getting somewhere.
             $batch->timer(self::Pilot, config()->float('gulp.autopilot_check'), repeat: 0, clock: 'world');
@@ -171,25 +190,25 @@ final class Play extends NativeComponent
         $this->left = max(0, $this->left - 1);
         [$this->atX, $this->atZ] = [$placement->x, $placement->z];
 
-        $batch = Game3d::scene(SunsetSquareScene::Engine);
+        $batch = Game3d::scene(CityScene::Engine);
         foreach (StandIns::partIds($placement) as $part) {
             $batch->removeEntity($part);
         }
-        $stage = resolve(RoundStage::class);
+        $stage = $this->stage();
         $stage->swallowed($batch, $this->multiplier > 1 && $this->multiplier !== $before);
         $reached = $this->level()->ladder->at($this->basePoints);
         if ($reached->number > $this->tier) {
             $this->tier = $reached->number;
-            $scene = resolve(SunsetSquareScene::class);
+            $scene = $this->worlds()->city($this->level);
             $seconds = config()->float('gulp.hole.grow_seconds');
-            resolve(HoleRig::class)->grow($batch, $reached, $seconds)
+            $this->worlds()->rig($this->level)->grow($batch, $reached, $seconds)
                 ->tween('camera-grow', $scene->framing($reached), duration: $seconds, ease: 'out', report: false)
-                ->control(HoleRig::Hole, SunsetSquareScene::Stick, $reached->speed, options: ['bounds' => $scene->bounds($reached)]);
+                ->control(HoleRig::Hole, CityScene::Stick, $reached->speed, options: ['bounds' => $scene->bounds($reached)]);
             $stage->grew($batch);
         }
         $batch->send();
 
-        if ($this->modeRules()->over($this->elapsed, $this->left)) {
+        if ($this->modeRules()->over($this->elapsed, $this->left) || $this->goalEnds()) {
             $this->finish();
         } elseif ($this->autoplay) {
             $this->steer();
@@ -236,7 +255,7 @@ final class Play extends NativeComponent
         }
         resolve(Feedback::class)->tap();
         $this->paused = false;
-        Game3d::scene(SunsetSquareScene::Engine)->pause(false)->send();
+        Game3d::scene(CityScene::Engine)->pause(false)->send();
     }
 
     /** Pause's Restart: a new round on the city put back, under night. */
@@ -245,7 +264,7 @@ final class Play extends NativeComponent
         $this->leave('again');
     }
 
-    /** Pause's Home: the city put back under night, then Home. */
+    /** Pause's Home (the level select, in Levels): the city put back under night, then back. */
     public function home(): void
     {
         $this->leave('home');
@@ -259,9 +278,9 @@ final class Play extends NativeComponent
         if ($this->leaving === null || ! is_numeric($to) || (float) $to < 1.0) {
             return;
         }
-        resolve(RoundStage::class)->again(Game3d::scene(SunsetSquareScene::Engine))->send();
+        $this->stage()->again(Game3d::scene(CityScene::Engine))->send();
         if ($this->leaving === 'again') {
-            $this->replace('/play', transition: Transition::Fade);
+            $this->replace('/play', $this->playsLevel() ? ['level' => $this->level] : [], Transition::Fade);
 
             return;
         }
@@ -293,6 +312,28 @@ final class Play extends NativeComponent
         return $this->level()->ladder->progress($this->basePoints);
     }
 
+    /** Whether this is a level of Levels mode, with a goal. */
+    public function playsLevel(): bool
+    {
+        return $this->mode === Mode::Levels->value;
+    }
+
+    /** The goal of the level being played in Levels, or null in Timed and Solo. */
+    public function goal(): ?Goal
+    {
+        return $this->playsLevel() ? $this->level()->goal : null;
+    }
+
+    /** The banner as the round ends: a Levels pass or fail, or how a Timed or Solo round went. */
+    public function banner(): string
+    {
+        if ($this->playsLevel()) {
+            return $this->goal()?->met($this->level(), $this->round()) === true ? 'CLEAR!' : 'OUT OF TIME';
+        }
+
+        return $this->cleared ? 'CLEARED!' : "TIME'S UP!";
+    }
+
     public function modeRules(): ModeRules
     {
         return resolve(Modes::class)->rules(Mode::tryFrom($this->mode) ?? Mode::Timed, $this->level());
@@ -315,8 +356,15 @@ final class Play extends NativeComponent
         $live = Live::make();
         $bar = static fn (string $id): SharedValue => $live->value(Motion::progress($id));
 
+        $goal = $this->goal();
+
         return view('native.play', [
             'live' => $live,
+            'goal' => $goal,
+            'banner' => $this->over ? $this->banner() : '',
+            'goalProgress' => $goal?->progress($this->level(), $this->round()) ?? 0.0,
+            'goalStatus' => $goal?->status($this->level(), $this->round()) ?? '',
+            'number' => resolve(Campaign::class)->number($this->level),
             'rules' => $this->modeRules(),
             'clock' => $this->clock(),
             'hurry' => $this->hurrying(),
@@ -334,32 +382,57 @@ final class Play extends NativeComponent
         ]);
     }
 
-    /** The clock ran out or the city is clear: stop the hole, bank the result, and set Results going. */
+    /** Whether a Levels round's goal ends it now: a size or landmark goal, just met. */
+    private function goalEnds(): bool
+    {
+        $goal = $this->goal();
+
+        return $goal instanceof Goal && $goal->endsWhenMet() && $goal->met($this->level(), $this->round());
+    }
+
+    /**
+     * The clock ran out, the city is clear or the goal is met: stop the hole,
+     * bank the result (with the stars its mode gives, and in Levels whether
+     * it opened the next level), and set Results going.
+     */
     private function finish(): void
     {
         $this->over = true;
         $rules = $this->modeRules();
         $level = $this->level();
-        $this->cleared = $rules->cleared($this->left);
+        $round = $this->round();
+        $goal = $this->goal();
+        $this->cleared = $rules->cleared($this->left) || ($goal instanceof Goal && $goal->met($level, $round));
         $this->bonus = $rules->bonus($this->elapsed, $this->left);
         $score = $this->score + $this->bonus;
-        $stars = Stars::earned($level, $this->round());
+        $stars = $goal instanceof Goal ? $goal->stars($level, $round, $rules->limit - $this->elapsed) : Stars::earned($level, $round);
+        $percent = (int) floor(100 * $round->basePoints / max(1, $level->totalBasePoints()) + 1e-9);
 
         $repository = resolve(ProfileRepository::class);
-        $xpBefore = $repository->load()->xp;
+        $profile = $repository->load();
+        $xpBefore = $profile->xp;
+        $starsBefore = $profile->level_stars[$level->id] ?? 0;
         $best = $repository->best($rules->mode, $level->id);
-        $award = resolve(Progression::class)->award($xpBefore, $score, $stars);
+        $award = resolve(Progression::class)->award($xpBefore, $percent, $stars);
         $repository->bankRound($award, $rules->mode, $level->id, $stars, $score);
-        $this->summary = RoundSummary::of($rules, $award, $score, $this->bonus, $stars, $this->elapsed, $this->cleared, $best, $xpBefore)->toArray();
+        $opened = $goal instanceof Goal && $starsBefore === 0 && $stars > 0 && resolve(Campaign::class)->next($level->id) !== null;
+        $this->summary = RoundSummary::of($rules, $level->id, $award, [
+            'score' => $score,
+            'bonus' => $this->bonus,
+            'stars' => $stars,
+            'percent' => $percent,
+            'seconds' => $this->elapsed,
+            'cleared' => $this->cleared,
+        ], $best, $xpBefore, $opened)->toArray();
 
         resolve(Feedback::class)->confirm();
-        resolve(RoundStage::class)->end(Game3d::scene(SunsetSquareScene::Engine))->send();
+        $this->stage()->end(Game3d::scene(CityScene::Engine))->send();
     }
 
     private function freeze(): void
     {
         $this->paused = true;
-        Game3d::scene(SunsetSquareScene::Engine)->pause()->send();
+        Game3d::scene(CityScene::Engine)->pause()->send();
     }
 
     private function leave(string $to): void
@@ -370,7 +443,7 @@ final class Play extends NativeComponent
         resolve(Feedback::class)->confirm();
         $this->leaving = $to;
         $this->paused = false;
-        resolve(RoundStage::class)->nightfall(Game3d::scene(SunsetSquareScene::Engine))->send();
+        $this->stage()->nightfall(Game3d::scene(CityScene::Engine))->send();
     }
 
     /** At each check: a target not swallowed since the last one is given up on (stuck on the rim, knocked away). */
@@ -401,11 +474,19 @@ final class Play extends NativeComponent
             }
         }
         $tier = $this->level()->ladder->at($this->basePoints);
-        $next = resolve(Autopilot::class)->next($tier, $this->atX, $this->atZ, $gone);
+        $next = $this->worlds()->autopilot($this->level)->next($tier, $this->atX, $this->atZ, $gone);
+        if (! $next instanceof Placement && $this->skipped !== []) {
+            // Everything left was given up on once (knocked over, stuck on the rim): try them all again.
+            $this->skipped = [];
+
+            $this->steer();
+
+            return;
+        }
         $this->target = $next?->id;
         if ($next instanceof Placement) {
-            Game3d::scene(SunsetSquareScene::Engine)
-                ->control(HoleRig::Hole, SunsetSquareScene::Stick, $tier->speed, options: ['follow' => $next->id, 'near' => 0.0])
+            Game3d::scene(CityScene::Engine)
+                ->control(HoleRig::Hole, CityScene::Stick, $tier->speed, options: ['follow' => $next->id, 'near' => 0.0])
                 ->send();
         }
     }
@@ -420,6 +501,16 @@ final class Play extends NativeComponent
 
     private function level(): Level
     {
-        return resolve(Level::class);
+        return $this->worlds()->level($this->level);
+    }
+
+    private function stage(): RoundStage
+    {
+        return $this->worlds()->stage($this->level);
+    }
+
+    private function worlds(): Worlds
+    {
+        return resolve(Worlds::class);
     }
 }

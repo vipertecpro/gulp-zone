@@ -6,6 +6,8 @@ namespace App\Services;
 
 use App\Game\Award;
 use App\Game\Mode;
+use App\Game\Progression;
+use App\Game\Purchase;
 use App\Game\Quality;
 use App\Game\Settings;
 use App\Models\LevelResult;
@@ -149,7 +151,7 @@ final class ProfileRepository
         });
     }
 
-    /** Own a skin, once: from a level-up (award()) or, from phase E, the Skins screen. */
+    /** Own a skin, once: from a level-up (award()); coins buy one through buySkin(). */
     public function unlockSkin(string $skin): Profile
     {
         $profile = $this->load();
@@ -174,6 +176,43 @@ final class ProfileRepository
 
             return $this->save($profile);
         });
+    }
+
+    /**
+     * Buy a skin with coins (the Skins screen): when Progression::purchase()
+     * says Bought, its price comes off the coins and the skin is owned, in one
+     * save. Anything else changes nothing and says why.
+     */
+    public function buySkin(string $skin): Purchase
+    {
+        $profile = $this->load();
+        $progression = resolve(Progression::class);
+        $outcome = $progression->purchase($profile->coins, $skin, $profile->owned_skins);
+        if ($outcome !== Purchase::Bought) {
+            return $outcome;
+        }
+        $profile->coins -= $progression->price($skin) ?? 0;
+
+        // Production (GULP_SYNC_DRIVER=http, docs/ONLINE.md): the coins spent and the skin owned
+        // go up together in one versioned PUT from the queued job, so a server never sees one
+        // without the other:
+        //
+        //     Http::withToken((string) SecureStorage::get(config()->string('gulp.sync.token_key')))
+        //         ->put(config()->string('gulp.sync.api_url').'/api/profile', [
+        //             'version' => $profile->version, 'coins' => $profile->coins,
+        //             'skins' => [['skin_id' => $skin, 'unlocked_at' => now()->toIso8601String()]],
+        //         ]);
+        //
+        // The server re-checks the purchase with Progression::purchase() against the coins it
+        // knows, joins the skin into the player's set (a union: never taken away) and keeps the
+        // later coins. Offline, the job retries with backoff until the server has both.
+
+        DB::transaction(function () use ($profile, $skin): void {
+            $this->own($profile, $skin);
+            $this->save($profile);
+        });
+
+        return Purchase::Bought;
     }
 
     /** Keep a level's best stars and, separately, its best score, in a mode (Levels unless said). */

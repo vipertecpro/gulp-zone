@@ -16,6 +16,9 @@
             <x-ui.icon-button key="hud-pause" press="pause" icon="pause" label="Pause" :size="52" />
         </row>
         @include('native.partials.hud-size')
+        @if ($goal !== null)
+            @include('native.partials.hud-goal')
+        @endif
     </column>
 
     <column native:key="hud-go" class="absolute inset-0 items-center justify-center pb-[{{ Theme::BannerLift }}]" :opacity="Motion::fadeOut($pop['goOut'], 0.0)">
@@ -23,7 +26,7 @@
     </column>
     @if ($over)
         <column native:key="hud-end" class="absolute inset-0 items-center justify-center pb-[{{ Theme::BannerLift }}]">
-            <x-ui.banner key="hud-end-banner" :bar="$pop['end']" :size="64">{{ $cleared ? 'CLEARED!' : "TIME'S UP!" }}</x-ui.banner>
+            <x-ui.banner key="hud-end-banner" :bar="$pop['end']" :size="64">{{ $banner }}</x-ui.banner>
         </column>
     @endif
 

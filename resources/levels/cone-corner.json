@@ -1,0 +1,44 @@
+{
+    "id": "cone-corner",
+    "name": "Cone Corner",
+    "about": "Roadworks where two streets cross: a trail of cones runs up the road from the hole to a ring of cones round the junction, bollards line the kerbs and two pairs of people chat on the corners.",
+    "base": "sunset-square",
+    "map": [24, 24],
+    "hole": {"start": [0, 9]},
+    "goal": {"type": "size", "size": 2, "seconds": 60, "two": 20, "three": 35},
+    "tip": "Drag anywhere to steer the hole. Anything small enough falls in, and every swallow grows it.",
+    "ground": {
+        "roads": [[0, 0, 6, 24], [0, -5, 24, 6]],
+        "paths": [[-7.5, 5, 9, 14], [7.5, 5, 9, 14]],
+        "lawns": [[-7.5, -10, 9, 4], [7.5, -10, 9, 4]],
+        "lines": {
+            "line": [
+                {"from": [0, 3], "to": [0, 11], "count": 3},
+                {"from": [-10.5, -5], "to": [-6.5, -5], "count": 2, "yaw": 90},
+                {"from": [6.5, -5], "to": [10.5, -5], "count": 2, "yaw": 90}
+            ]
+        }
+    },
+    "totals": {"props": 30, "base_points": 6300},
+    "props": {
+        "cone": {
+            "line": [{"from": [0, 6], "to": [0, 1], "count": 4}],
+            "ring": [{"center": [0, -5], "radius": 2.4, "count": 8, "start": 22.5}]
+        },
+        "bollard": {
+            "line": [
+                {"from": [-11, -1.5], "to": [-4, -1.5], "count": 4},
+                {"from": [4, -1.5], "to": [11, -1.5], "count": 4}
+            ]
+        },
+        "person": {
+            "ring": [
+                {"center": [-7, 5], "radius": 0.9, "count": 3, "start": 90, "face": "in"},
+                {"center": [7, 5], "radius": 0.9, "count": 3, "start": 90, "face": "in"}
+            ]
+        },
+        "bin": {
+            "at": [[-4, 2.2], [4, 2.2], [-4, -9], [4, -9]]
+        }
+    }
+}

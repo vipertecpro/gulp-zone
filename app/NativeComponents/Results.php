@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\NativeComponents;
 
+use App\Game\Campaign;
+use App\Game\Goal;
+use App\Game\GoalKind;
+use App\Game\Mode;
 use App\Game\ModeRules;
 use App\Game\Progression;
 use App\Game\RoundSummary;
 use App\Game\Skin;
-use App\Scenes\HomeScene;
-use App\Scenes\RoundStage;
-use App\Scenes\SunsetSquareScene;
+use App\Scenes\CityScene;
+use App\Scenes\Worlds;
 use App\Services\Feedback;
+use App\Services\ProfileRepository;
 use App\Ui\Motion;
 use App\Ui\Pips;
 use Illuminate\View\View;
@@ -35,7 +39,11 @@ use Vipertecpro\Game3d\Scene;
  * sound, a buzz and the reveal.
  *
  * Play again puts the city back under night (`scene.reset`) and opens a new
- * round in place; Home does the same and goes back.
+ * round in place; Home does the same and goes back. After a level of Levels
+ * mode it shows the goal's outcome and, the first time the level is
+ * cleared, the next level opening; Next level opens that level's world
+ * under night, Retry plays this one again in place, and Levels goes back to
+ * the level select.
  */
 final class Results extends NativeComponent
 {
@@ -69,7 +77,7 @@ final class Results extends NativeComponent
     /** The new skins have been revealed (once). */
     public bool $revealed = false;
 
-    /** Where the screen goes once night is down: `again` or `home`; null while it stays. */
+    /** Where the screen goes once night is down: `again`, `next` or `home`; null while it stays. */
     public ?string $leaving = null;
 
     public function mount(): void
@@ -78,9 +86,10 @@ final class Results extends NativeComponent
         $this->summary = RoundSummary::fromArray(is_array($data) ? $data : [])->toArray();
     }
 
+    /** The world the round was played in, so nothing reloads. */
     public function world(): Scene
     {
-        return resolve(HomeScene::class)->build();
+        return $this->worlds()->world($this->levelId());
     }
 
     /** Results shows the world: play the tally. */
@@ -90,7 +99,7 @@ final class Results extends NativeComponent
             return;
         }
         $this->tallied = true;
-        $this->tally(Game3d::scene(SunsetSquareScene::Engine))->send();
+        $this->tally(Game3d::scene(CityScene::Engine))->send();
     }
 
     /** The level-up badge has landed (a reward's sound and buzz), or the XP bar is full: reveal what it unlocked. */
@@ -111,7 +120,7 @@ final class Results extends NativeComponent
         $this->revealed = true;
         $this->revealing = true;
         resolve(Feedback::class)->unlock();
-        Game3d::scene(SunsetSquareScene::Engine)
+        Game3d::scene(CityScene::Engine)
             ->push(Motion::bar(self::Reveal, config()->float('gulp.results.level_up_seconds') * 2, ease: 'outBack'))
             ->send();
     }
@@ -127,6 +136,14 @@ final class Results extends NativeComponent
         $this->leave('again');
     }
 
+    /** Levels: the next level on the path, once this one has opened it. */
+    public function nextLevel(): void
+    {
+        if ($this->next() !== null) {
+            $this->leave('next');
+        }
+    }
+
     public function home(): void
     {
         $this->leave('home');
@@ -140,9 +157,18 @@ final class Results extends NativeComponent
         if ($this->leaving === null || ! is_numeric($to) || (float) $to < 1.0) {
             return;
         }
-        resolve(RoundStage::class)->again(Game3d::scene(SunsetSquareScene::Engine))->send();
+        $levels = $this->result()->mode === Mode::Levels;
+        if ($this->leaving === 'next') {
+            // A different level is a different world: it loads under this night.
+            $this->replace('/play', ['level' => $this->next()], Transition::Fade);
+
+            return;
+        }
+        if ($this->leaving === 'again' || $this->worlds()->isHome($this->levelId())) {
+            $this->worlds()->stage($this->levelId())->again(Game3d::scene(CityScene::Engine))->send();
+        }
         if ($this->leaving === 'again') {
-            $this->replace('/play', transition: Transition::Fade);
+            $this->replace('/play', $levels ? ['level' => $this->levelId()] : [], Transition::Fade);
 
             return;
         }
@@ -165,13 +191,62 @@ final class Results extends NativeComponent
         return RoundSummary::fromArray($this->summary);
     }
 
-    /** The line under the title: how the round went by the clock. */
+    /** The line under the title: the level, or how the round went by the clock. */
     public function line(): string
     {
         $summary = $this->result();
+        if ($summary->mode === Mode::Levels) {
+            return 'Level '.(resolve(Campaign::class)->number($this->levelId()) ?? 1).' · '.$this->worlds()->level($this->levelId())->name;
+        }
         $time = ModeRules::clock($summary->seconds);
 
         return $summary->cleared ? "{$summary->mode->label()} · cleared in {$time}" : "{$summary->mode->label()} · {$time}";
+    }
+
+    /** The title: a Levels pass or fail, or how a Timed or Solo round ended. */
+    public function title(): string
+    {
+        $summary = $this->result();
+        if ($summary->mode === Mode::Levels) {
+            return $summary->passed() ? 'LEVEL CLEAR!' : 'OUT OF TIME';
+        }
+
+        return $summary->cleared ? 'CLEARED!' : "TIME'S UP!";
+    }
+
+    /** Levels: the goal and how this round did against it ("Eat 45% of the block · 52% eaten"). */
+    public function outcome(): string
+    {
+        $summary = $this->result();
+        $goal = $this->worlds()->level($this->levelId())->goal;
+        if ($summary->mode !== Mode::Levels || ! $goal instanceof Goal) {
+            return '';
+        }
+        $how = match (true) {
+            $goal->kind === GoalKind::Eat => "{$summary->percent}% eaten",
+            $summary->passed() => ModeRules::clock(max(0, $goal->seconds - $summary->seconds)).' to spare',
+            default => 'the clock ran out',
+        };
+
+        return $goal->sentence().' · '.$how;
+    }
+
+    /** Levels: the next level on the path if the player can play it now, else null. */
+    public function next(): ?string
+    {
+        $summary = $this->result();
+        $campaign = resolve(Campaign::class);
+        $next = $summary->mode === Mode::Levels ? $campaign->next($this->levelId()) : null;
+
+        return $next !== null && $campaign->unlocked($next, resolve(ProfileRepository::class)->load()->level_stars) ? $next : null;
+    }
+
+    /** Levels: the number of the level this round opened, or null. */
+    public function opened(): ?int
+    {
+        $next = $this->result()->opened ? resolve(Campaign::class)->next($this->levelId()) : null;
+
+        return $next === null ? null : resolve(Campaign::class)->number($next);
     }
 
     /** @return list<Skin> the skins this round unlocked, known ones only */
@@ -196,7 +271,11 @@ final class Results extends NativeComponent
         return view('native.results', [
             'live' => $live,
             'summary' => $summary,
+            'title' => $this->title(),
             'line' => $this->line(),
+            'outcome' => $this->outcome(),
+            'opened' => $this->opened(),
+            'next' => $this->next(),
             'skins' => $this->unlockedSkins(),
             'stars' => [1 => $bar(self::Star.'1'), 2 => $bar(self::Star.'2'), 3 => $bar(self::Star.'3')],
             'score' => $live->digits(Motion::progress(self::Score), strlen((string) $summary->score), (float) $summary->score),
@@ -223,7 +302,7 @@ final class Results extends NativeComponent
         for ($star = 1; $star <= $summary->stars; $star++) {
             $delay = $at('stars_at') + ($star - 1) * $at('star_gap');
             $batch->push(Motion::bar(self::Star.$star, $at('star_seconds'), $delay, 'outBack'));
-            $steps[] = ['at' => $delay, 'commands' => Game3d::scene(SunsetSquareScene::Engine)
+            $steps[] = ['at' => $delay, 'commands' => Game3d::scene(CityScene::Engine)
                 ->sound(config()->string('gulp.results.star_sound.file'), config()->float('gulp.results.star_sound.volume'), pitch: 1.0 + 0.12 * ($star - 1))
                 ->toArray()];
         }
@@ -253,6 +332,19 @@ final class Results extends NativeComponent
         resolve(Feedback::class)->confirm();
         $this->leaving = $to;
         $this->revealing = false;
-        resolve(RoundStage::class)->nightfall(Game3d::scene(SunsetSquareScene::Engine))->send();
+        $this->worlds()->stage($this->levelId())->nightfall(Game3d::scene(CityScene::Engine))->send();
+    }
+
+    /** The level the round was on: the menus' city for a summary that names none. */
+    private function levelId(): string
+    {
+        $level = $this->result()->level;
+
+        return $level !== '' && is_file(config()->string('gulp.levels_path').'/'.$level.'.json') ? $level : $this->worlds()->home;
+    }
+
+    private function worlds(): Worlds
+    {
+        return resolve(Worlds::class);
     }
 }

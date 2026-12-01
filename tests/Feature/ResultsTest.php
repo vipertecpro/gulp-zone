@@ -6,6 +6,8 @@ use App\Game\Mode;
 use App\Game\RoundSummary;
 use App\NativeComponents\Results;
 use App\Scenes\HomeScene;
+use App\Scenes\Worlds;
+use App\Services\ProfileRepository;
 use Illuminate\Support\Collection;
 use Native\Mobile\Edge\Transition;
 use Native\Mobile\Testing\Native;
@@ -17,7 +19,7 @@ use Native\Mobile\Testing\TestableComponent;
  */
 function round_over(int $score = 4800, int $stars = 2, int $best = 3000, int $levelBefore = 1, int $levelAfter = 1, array $unlocks = [], bool $cleared = false, int $bonus = 0, Mode $mode = Mode::Timed): array
 {
-    return ['summary' => new RoundSummary($mode, $score, $bonus, $stars, $mode === Mode::Timed ? 90 : 133, $cleared, $best, 505, 40, $score, $levelBefore, $levelAfter, $unlocks)->toArray()];
+    return ['summary' => new RoundSummary($mode, 'sunset-square', $score, $bonus, $stars, $mode === Mode::Timed ? 90 : 133, $cleared, $best, 505, 40, $score, $levelBefore, $levelAfter, $unlocks)->toArray()];
 }
 
 /**
@@ -127,4 +129,85 @@ it('opens with nothing earned when no round was handed over', function (): void 
         ->assertSee('+0 XP')
         ->call('onReady', '{}')
         ->assertSet('tallied', true);
+});
+
+/** @return array{summary: array<string, mixed>} a Levels round on `$level` */
+function level_over(string $level, int $stars, int $percent = 70, bool $opened = false, int $seconds = 36): array
+{
+    return ['summary' => new RoundSummary(Mode::Levels, $level, 3600, 0, $stars, $seconds, $stars > 0, 0, 189, 0, 870, 1, 2, [], $percent, $opened)->toArray()];
+}
+
+it('shows a level cleared over its own world: the stars, the goal met, the next level opening and Next level', function (): void {
+    resolve(ProfileRepository::class)->recordStars('cone-corner', 2);
+    $screen = Native::test(Results::class, data: level_over('cone-corner', 2, opened: true))
+        ->assertSee('LEVEL CLEAR!')
+        ->assertSee('Level 1 · Cone Corner')
+        ->assertSee('Grow to size 2 · 0:24 to spare')
+        ->assertSee('LEVEL 2 UNLOCKED')
+        ->assertSee('NEXT LEVEL')
+        ->assertSee('RETRY')
+        ->assertSee('LEVELS')
+        ->assertDontSee('PLAY AGAIN');
+    $results = $screen->instance();
+    assert($results instanceof Results);
+
+    expect($results->world()->toArray())->toBe(resolve(Worlds::class)->world('cone-corner')->toArray())
+        ->and($results->next())->toBe('park-ring');
+});
+
+it('goes on to the next level under night, its world loading there, nothing put back here', function (): void {
+    resolve(ProfileRepository::class)->recordStars('cone-corner', 1);
+    $screen = Native::test(Results::class, data: level_over('cone-corner', 1, opened: true))
+        ->call('nextLevel')
+        ->assertSet('leaving', 'next')
+        ->assertNoNavigation()
+        ->call('onFade', (string) json_encode(['to' => 1]))
+        ->assertReplacedWith('/play')
+        ->assertTransition(Transition::Fade);
+
+    expect($screen->navigationIntent()?->data)->toBe(['level' => 'park-ring'])
+        ->and(commands_sent($screen)->where('cmd', 'scene.reset'))->toBeEmpty();
+});
+
+it('retries a level in place: the world put back, the same level again', function (): void {
+    resolve(ProfileRepository::class)->recordStars('cone-corner', 1);
+    $screen = Native::test(Results::class, data: level_over('cone-corner', 1))
+        ->call('playAgain')
+        ->call('onFade', (string) json_encode(['to' => 1]))
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'scene.reset']))
+        ->assertReplacedWith('/play');
+
+    expect($screen->navigationIntent()?->data)->toBe(['level' => 'cone-corner']);
+});
+
+it('goes back to the path from a district, leaving its world to be replaced', function (): void {
+    $screen = Native::test(Results::class, data: level_over('cone-corner', 1))
+        ->call('home')
+        ->call('onFade', (string) json_encode(['to' => 1]))
+        ->assertWentBack();
+
+    expect(commands_sent($screen)->where('cmd', 'scene.reset'))->toBeEmpty();
+});
+
+it('shows a failed level: out of time, no next level, Retry first', function (): void {
+    resolve(ProfileRepository::class)->recordStars('cone-corner', 1);
+
+    Native::test(Results::class, data: level_over('park-ring', 0, percent: 9))
+        ->assertSee('OUT OF TIME')
+        ->assertSee('Level 2 · Park Ring')
+        ->assertSee('Grow to size 2 · the clock ran out')
+        ->assertDontSee('NEXT LEVEL')
+        ->assertDontSee('UNLOCKED')
+        ->assertSee('RETRY')
+        ->call('nextLevel')
+        ->assertSet('leaving', null);
+});
+
+it('says how much time a level was cleared with', function (): void {
+    resolve(ProfileRepository::class)->recordStars('cone-corner', 1);
+    resolve(ProfileRepository::class)->recordStars('park-ring', 2);
+
+    Native::test(Results::class, data: level_over('park-ring', 2, seconds: 33))
+        ->assertSee('Grow to size 2 · 0:17 to spare')
+        ->assertSee('NEXT LEVEL');
 });

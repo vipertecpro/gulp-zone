@@ -6,7 +6,10 @@ namespace App\Game;
 
 use InvalidArgumentException;
 
-/** A city to eat: its size, its round, the hole's ladder and everything standing in it. */
+/**
+ * A city to eat: its size, its round, the hole's ladder, everything standing
+ * in it and the ground under it, and (a level on Levels mode's path) its goal.
+ */
 final readonly class Level
 {
     /** @var array<string, Placement> */
@@ -32,6 +35,9 @@ final readonly class Level
         public PropKind $thirdStarKind,
         public array $types,
         public array $placements,
+        public Ground $ground = new Ground,
+        public ?Goal $goal = null,
+        public ?string $tip = null,
     ) {
         $byId = [];
         foreach ($placements as $placement) {

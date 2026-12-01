@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Game\Campaign;
 use App\Game\Mode;
 use App\Models\LevelResult;
 use App\NativeComponents\Play;
 use App\Scenes\HoleRig;
 use App\Scenes\HomeScene;
 use App\Scenes\RoundStage;
+use App\Scenes\Worlds;
 use App\Services\ProfileRepository;
 use Native\Mobile\Edge\Transition;
 use Native\Mobile\Testing\Native;
@@ -117,11 +119,11 @@ it('banks the round once it ends, then opens Results with it, rising from the bo
     $profile = resolve(ProfileRepository::class)->load()->fresh();
     $result = LevelResult::query()->sole();
 
-    expect($profile?->coins)->toBe(20)
+    expect($profile?->coins)->toBe(50)
         ->and($profile?->xp)->toBe(200)
         ->and($result->mode)->toBe(Mode::Timed)
         ->and($result->best_score)->toBe(200)
-        ->and($screen->get('summary'))->toMatchArray(['mode' => 'timed', 'score' => 200, 'coins' => 20, 'xpBefore' => 0, 'xp' => 200, 'levelBefore' => 1, 'levelAfter' => 2, 'best' => 0]);
+        ->and($screen->get('summary'))->toMatchArray(['mode' => 'timed', 'level' => 'sunset-square', 'score' => 200, 'percent' => 0, 'coins' => 50, 'xpBefore' => 0, 'xp' => 200, 'levelBefore' => 1, 'levelAfter' => 1, 'best' => 0, 'opened' => false]);
 
     $screen->call('onTimer', (string) json_encode(['id' => RoundStage::Results, 'count' => 1, 'last' => true]))
         ->assertReplacedWith('/results')
@@ -233,4 +235,104 @@ it('gives up on a target it has not swallowed in two seconds and picks another',
 
 it('stays under the player\'s finger when autoplay is off', function (): void {
     Native::test(Play::class)->call('onReady', '{}')->assertSet('target', null);
+});
+
+it('plays an open level in Levels mode, in a world of its own loaded under night, with its goal on the HUD', function (): void {
+    $screen = Native::test(Play::class, data: ['level' => 'cone-corner'])
+        ->assertSet('mode', 'levels')
+        ->assertSet('level', 'cone-corner')
+        ->assertSet('left', 30)
+        ->assertSee('1:00')
+        ->assertSee('Grow to size 2')
+        ->assertSee('SIZE 1 / 2')
+        ->assertDontSee('30 LEFT')
+        ->assertSee('LEVELS');
+    $round = $screen->instance();
+    assert($round instanceof Play);
+    $world = collect($round->world()->toArray());
+
+    expect($round->world()->toArray())->toBe(resolve(Worlds::class)->world('cone-corner')->toArray())
+        ->and($round->world()->toArray())->not->toBe(resolve(HomeScene::class)->build()->toArray())
+        ->and($world->where('cmd', 'fade')->last())->toMatchArray(['color' => '#0b0e26', 'over' => 0.0]);
+
+    $screen->call('onReady', '{}')
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'camera.orbit', 'target' => HoleRig::Hole, 'transition' => 1.2]));
+});
+
+it('plays a level still locked as a quick round on the city instead', function (): void {
+    Native::test(Play::class, data: ['level' => 'hydrant-lanes'])
+        ->assertSet('mode', 'timed')
+        ->assertSet('level', 'sunset-square')
+        ->assertDontSee('Grow to size 3');
+});
+
+it('fails a level when the clock runs out short of its size: no stars, and nothing opens', function (): void {
+    Native::test(Play::class, data: ['level' => 'cone-corner'])
+        ->call('onCollision', fell('cone-0'))
+        ->call('onTimer', tick(59))
+        ->assertSet('over', false)
+        ->call('onTimer', tick(60))
+        ->assertSet('over', true)
+        ->assertSet('cleared', false)
+        ->assertSee('OUT OF TIME')
+        ->assertSet('summary.stars', 0)
+        ->assertSet('summary.opened', false)
+        ->assertSet('summary.percent', 3);
+
+    expect(resolve(ProfileRepository::class)->load()->fresh()?->level_stars)->toBe(['cone-corner' => 0]);
+});
+
+it('clears a level the moment the hole reaches its size, starred by the time left, and opens the next level', function (): void {
+    $screen = Native::test(Play::class, data: ['level' => 'cone-corner'])
+        ->call('onTimer', tick(20));
+    foreach (range(0, 11) as $cone) {
+        $screen->call('onCollision', fell('cone-'.$cone));
+    }
+    foreach (range(0, 2) as $bollard) {
+        $screen->call('onCollision', fell('bollard-'.$bollard));
+    }
+    $screen->assertSet('over', false)
+        ->assertSee('SIZE 1 / 2')
+        ->call('onCollision', fell('bollard-3'))
+        ->assertSet('tier', 2)
+        ->assertSet('over', true)
+        ->assertSet('cleared', true)
+        ->assertSee('CLEAR!')
+        ->assertSet('summary.stars', 3)
+        ->assertSet('summary.percent', 47)
+        ->assertSet('summary.opened', true)
+        ->assertSet('summary.coins', 219)
+        ->assertSet('summary.xp', 970);
+
+    expect(resolve(ProfileRepository::class)->load()->fresh()?->level_stars)->toBe(['cone-corner' => 3])
+        ->and(resolve(Campaign::class)->unlocked('park-ring', ['cone-corner' => 3]))->toBeTrue();
+});
+
+it('gives fewer stars for less time to spare', function (int $elapsed, int $stars): void {
+    resolve(ProfileRepository::class)->recordStars('cone-corner', 1);
+    $screen = Native::test(Play::class, data: ['level' => 'park-ring'])
+        ->call('onTimer', tick($elapsed));
+    foreach (range(0, 11) as $person) {
+        $screen->call('onCollision', fell('person-'.$person));
+    }
+    $screen->assertSet('tier', 2)
+        ->assertSet('over', true)
+        ->assertSet('summary.stars', $stars)
+        ->assertSet('summary.opened', true);
+})->with([
+    'with 35 seconds left' => [15, 3],
+    'with 25 seconds left' => [25, 2],
+    'with 24 seconds left' => [26, 1],
+]);
+
+it('restarts a level in place, the same level again', function (): void {
+    $screen = Native::test(Play::class, data: ['level' => 'cone-corner'])
+        ->call('onReady', '{}')
+        ->call('pause')
+        ->call('restart')
+        ->call('onFade', (string) json_encode(['to' => 1]))
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'scene.reset']))
+        ->assertReplacedWith('/play');
+
+    expect($screen->navigationIntent()?->data)->toBe(['level' => 'cone-corner']);
 });

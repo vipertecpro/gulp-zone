@@ -8,11 +8,15 @@
 <native:game3d name="gulp" :scene="$this->world()" :live="$live" :dim="$dim" @ready="onReady" @tween="onTween" @fade="onFade" class="w-full h-full bg-theme-night">
     <column native:key="results" class="w-full h-full px-[{{ Theme::Gutter }}] pt-[{{ Theme::SpaceLarge }}] pb-[{{ Theme::SpaceLarge }}] gap-[{{ Theme::SpaceLarge }}]">
         <column native:key="results-head" class="w-full items-center gap-[2]">
-            <text native:key="results-title" font="{{ Theme::FontTitle }}" class="text-[46] text-theme-cream">{{ $summary->cleared ? 'CLEARED!' : "TIME'S UP!" }}</text>
+            <text native:key="results-title" font="{{ Theme::FontTitle }}" class="text-[46] {{ $summary->passed() ? 'text-theme-cream' : 'text-theme-amber' }}">{{ $title }}</text>
             <text native:key="results-line" font="{{ Theme::FontText }}" class="text-[15] text-theme-dim">{{ $line }}</text>
         </column>
 
         @include('native.partials.results-stars')
+
+        @if ($outcome !== '')
+            @include('native.partials.results-goal')
+        @endif
 
         <column native:key="results-score-card" class="w-full items-center rounded-[{{ Theme::RadiusCard }}] bg-theme-floor/90 border border-theme-rim/30 py-[{{ Theme::SpaceMedium }}] gap-[2]">
             <text native:key="results-score-label" font="{{ Theme::FontTextStrong }}" class="text-[12] text-theme-dim tracking-wide">SCORE</text>
@@ -42,8 +46,22 @@
         <column native:key="results-space" class="flex-1" />
 
         <column native:key="results-actions" class="w-full gap-[{{ Theme::SpaceMedium }}]">
-            <x-ui.button key="results-again" press="playAgain">PLAY AGAIN</x-ui.button>
-            <x-ui.button key="results-home" press="home" variant="secondary" size="md">HOME</x-ui.button>
+            @if ($summary->mode === App\Game\Mode::Levels)
+                @if ($next !== null)
+                    <x-ui.button key="results-next" press="nextLevel">NEXT LEVEL</x-ui.button>
+                @endif
+                <row native:key="results-level-actions" class="w-full gap-[{{ Theme::SpaceMedium }}]">
+                    <column native:key="results-retry-wrap" class="flex-1">
+                        <x-ui.button key="results-retry" press="playAgain" :variant="$next === null ? 'primary' : 'violet'" size="md">RETRY</x-ui.button>
+                    </column>
+                    <column native:key="results-levels-wrap" class="flex-1">
+                        <x-ui.button key="results-levels" press="home" variant="secondary" size="md">LEVELS</x-ui.button>
+                    </column>
+                </row>
+            @else
+                <x-ui.button key="results-again" press="playAgain">PLAY AGAIN</x-ui.button>
+                <x-ui.button key="results-home" press="home" variant="secondary" size="md">HOME</x-ui.button>
+            @endif
         </column>
     </column>
 

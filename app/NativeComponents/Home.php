@@ -8,8 +8,8 @@ use App\Game\Mode;
 use App\Game\Progression;
 use App\Game\Quality;
 use App\Game\Settings;
+use App\Scenes\CityScene;
 use App\Scenes\HomeScene;
-use App\Scenes\SunsetSquareScene;
 use App\Services\Feedback;
 use App\Services\ProfileRepository;
 use App\Services\SettingsApplier;
@@ -22,7 +22,8 @@ use Vipertecpro\Game3d\Scene;
 
 /**
  * The menu over the orbiting city: coins and level, the wordmark, the
- * mode picker, Play, Skins and Settings. It shows Splash's running world
+ * mode picker, Play (a round, or in Levels the level select), Skins and
+ * Settings. It shows Splash's running world
  * (the same scene) and lifts the night off it as it opens. Play hands the
  * very same world to the round with a fade of the menu: the city never
  * reloads, and Play flies the camera down to the hole. A round comes back
@@ -79,7 +80,7 @@ final class Home extends NativeComponent
     public function onReady(string $payload = ''): void
     {
         $this->leaving = false;
-        $batch = Game3d::scene(SunsetSquareScene::Engine);
+        $batch = Game3d::scene(CityScene::Engine);
         resolve(SettingsApplier::class)->onWorld($this->settings(), $batch)
             ->fade(0.0, Theme::Night, over: config()->float('gulp.home.reveal'))
             ->send();
@@ -95,7 +96,7 @@ final class Home extends NativeComponent
         $this->mode = resolve(ProfileRepository::class)->chooseMode($chosen)->mode->value;
     }
 
-    /** Play: the round for a mode that has one, the "coming next" sheet for the rest. */
+    /** Play: a round of Timed or Solo, Levels mode's path, or the "coming next" sheet for Battle. All keep this running world. */
     public function play(): void
     {
         if ($this->leaving) {
@@ -110,7 +111,7 @@ final class Home extends NativeComponent
         }
         resolve(Feedback::class)->confirm();
         $this->leaving = true;
-        $this->navigate('/play', transition: Transition::Fade);
+        $this->navigate($mode->quickPlay() ? '/play' : '/levels', transition: Transition::Fade);
     }
 
     public function openSkins(): void
@@ -159,7 +160,7 @@ final class Home extends NativeComponent
         }
         $this->quality = $quality;
         $settings = $this->saveSettings();
-        resolve(SettingsApplier::class)->quality($settings, Game3d::scene(SunsetSquareScene::Engine))->send();
+        resolve(SettingsApplier::class)->quality($settings, Game3d::scene(CityScene::Engine))->send();
     }
 
     /** The line on the "coming next" sheet. */
@@ -168,7 +169,7 @@ final class Home extends NativeComponent
         $mode = $this->soon === null ? null : Mode::tryFrom($this->soon);
 
         return $mode instanceof Mode
-            ? $mode->label().' is coming next. Timed and Solo are ready to play now.'
+            ? $mode->label().' is coming next. Levels, Timed and Solo are ready to play now.'
             : 'Hole skins are coming next: Violet Rim, Monster Mouth, Alien Maw and Star Vortex.';
     }
 

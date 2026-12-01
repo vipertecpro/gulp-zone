@@ -17,7 +17,7 @@ use Vipertecpro\Game3d\Scene;
  */
 final readonly class HomeScene
 {
-    public function __construct(private SunsetSquareScene $city) {}
+    public function __construct(private CityScene $city) {}
 
     public function build(): Scene
     {

@@ -10,18 +10,36 @@ use Vipertecpro\Game3d\Facades\Game3d;
 use Vipertecpro\Game3d\Scene;
 
 /**
- * Sunset Square as a game3d scene: the low warm light, the block's ground,
- * roads and plaza, every thing to eat (as stand-ins until the real models
- * land) and the hole, with no camera. HomeScene adds the menus' orbit and
- * is the one world every screen shows; a round turns it into play with
- * batches (RoundStage, HoleRig::grow), and `roundCamera()` is the camera a
- * round flies down to.
+ * A level's city as a game3d scene: the low warm light, the block's ground
+ * (its roads, paths, plazas and lawns), every thing to eat (as stand-ins
+ * until the real models land) and the hole, with no camera. HomeScene adds
+ * the menus' orbit to Sunset Square's and is the one world the menus and
+ * Timed and Solo show; DistrictScene frames another level's for Levels
+ * mode. A round turns either into play with batches (RoundStage,
+ * HoleRig::grow), and `roundCamera()` is the camera a round flies down to.
  */
-final readonly class SunsetSquareScene
+final readonly class CityScene
 {
     public const string Engine = 'gulp';
 
     public const string Stick = 'stick';
+
+    /**
+     * The flat pieces laid as boxes, lowest first: colour, height (their top
+     * over the sand) and roughness.
+     *
+     * @var array<string, array{0: string, 1: float, 2: float}>
+     */
+    private const array Flats = [
+        'road' => ['#5b5266', 0.015, 0.9],
+        'path' => ['#d6c0ae', 0.024, 0.92],
+        'lawn' => ['#9db58a', 0.027, 1.0],
+    ];
+
+    /** Plazas lie over all of those; the road dashes over the roads. */
+    private const float PlazaHeight = 0.03;
+
+    private const float LineHeight = 0.02;
 
     public function __construct(private Level $level, private HoleRig $rig) {}
 
@@ -100,6 +118,12 @@ final readonly class SunsetSquareScene
         ];
     }
 
+    /** The map's longer side, metres: what a camera framing the whole district has to take in. */
+    public function span(): float
+    {
+        return max($this->level->width, $this->level->depth);
+    }
+
     /**
      * Where the hole's middle may go: the map, less its radius.
      *
@@ -113,29 +137,40 @@ final readonly class SunsetSquareScene
         return [[-$x, -$z], [$x, $z]];
     }
 
-    /** The block: sand ground with a body, two crossing roads, the round plaza and its paving ring, all cut where the hole's mouth is. */
+    /**
+     * The block: sand ground with a body, then the level's roads, paths,
+     * plazas, lawns and road dashes, each kind one model sized per piece and
+     * all cut where the hole's mouth is. Each kind sits a little higher than
+     * the one it may lie on (road, path, lawn, plaza), so none flickers.
+     */
     private function ground(Scene $scene, float $halfWidth, float $halfDepth): void
     {
-        $roadWidth = 10.0;
         $cut = HoleRig::Cut;
+        $ground = $this->level->ground;
         $scene->primitive('ground', 'box', size: [$halfWidth * 2 + 20, 1.0, $halfDepth * 2 + 20], color: '#e8cfa4', roughness: 0.95, maskedBy: $cut)
-            ->primitive('road-ns', 'box', size: [$roadWidth, 0.02, $halfDepth * 2], color: '#5b5266', roughness: 0.9, maskedBy: $cut)
-            ->primitive('road-ew', 'box', size: [$halfWidth * 2, 0.02, $roadWidth], color: '#5b5266', roughness: 0.9, maskedBy: $cut)
-            ->primitive('line', 'box', size: [0.18, 0.025, 2.4], color: '#f3ecdf', lit: true, instances: 20, maskedBy: $cut)
-            ->primitive('plaza', 'cylinder', radius: 9.0, height: 0.03, color: '#efc4ad', roughness: 0.9, segments: 64, maskedBy: $cut)
-            ->primitive('lawn', 'box', size: [9.0, 0.03, 9.0], color: '#9db58a', instances: 4, roughness: 1.0, maskedBy: $cut)
             ->entity('ground', model: 'ground', position: [0, -0.5, 0])
-            ->body('ground', motion: 'static', options: ['layer' => Layers::Ground, 'friction' => 0.8])
-            ->entity('road-ns', model: 'road-ns', position: [0, 0.005, 0])
-            ->entity('road-ew', model: 'road-ew', position: [0, 0.005, 0])
-            ->entity('plaza', model: 'plaza', position: [0, 0.015, 0]);
-        foreach ([[1, 1], [-1, 1], [1, -1], [-1, -1]] as $index => [$sx, $sz]) {
-            $scene->entity('lawn-'.$index, model: 'lawn', position: [$sx * 13.5, 0.015, $sz * 13.5]);
+            ->body('ground', motion: 'static', options: ['layer' => Layers::Ground, 'friction' => 0.8]);
+        foreach (self::Flats as $kind => [$color, $height, $roughness]) {
+            $pieces = ['road' => $ground->roads, 'path' => $ground->paths, 'lawn' => $ground->lawns][$kind];
+            if ($pieces === []) {
+                continue;
+            }
+            $scene->primitive($kind, 'box', size: [1.0, $height, 1.0], color: $color, instances: count($pieces), roughness: $roughness, maskedBy: $cut);
+            foreach ($pieces as $index => [$x, $z, $width, $depth]) {
+                $scene->entity("{$kind}-{$index}", model: $kind, position: [$x, $height / 2, $z], scale: [$width, 1.0, $depth]);
+            }
         }
-        $line = 0;
-        foreach ([-24, -19, -14, 14, 19, 24] as $along) {
-            $scene->entity('line-'.$line++, model: 'line', position: [0, 0.0125, $along]);
-            $scene->entity('line-'.$line++, model: 'line', position: [$along, 0.0125, 0], yaw: 90);
+        if ($ground->plazas !== []) {
+            $scene->primitive('plaza', 'cylinder', radius: 1.0, height: self::PlazaHeight, color: '#efc4ad', instances: count($ground->plazas), roughness: 0.9, segments: 64, maskedBy: $cut);
+            foreach ($ground->plazas as $index => [$x, $z, $radius]) {
+                $scene->entity('plaza-'.$index, model: 'plaza', position: [$x, self::PlazaHeight / 2, $z], scale: [$radius, 1.0, $radius]);
+            }
+        }
+        if ($ground->lines !== []) {
+            $scene->primitive('line', 'box', size: [0.18, self::LineHeight, 2.4], color: '#f3ecdf', lit: true, instances: count($ground->lines), maskedBy: $cut);
+            foreach ($ground->lines as $index => [$x, $z, $yaw]) {
+                $scene->entity('line-'.$index, model: 'line', position: [$x, self::LineHeight / 2, $z], yaw: $yaw);
+            }
         }
     }
 }

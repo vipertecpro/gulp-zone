@@ -29,4 +29,15 @@ enum PropKind: string
     case Shop = 'shop';
     case Bus = 'bus';
     case ClockTower = 'clock_tower';
+
+    /** Its name in a sentence (a level's goal: "Eat the bus shelter"). */
+    public function label(): string
+    {
+        return match ($this) {
+            self::FoodCart => 'food cart',
+            self::BusShelter => 'bus shelter',
+            self::ClockTower => 'clock tower',
+            default => $this->value,
+        };
+    }
 }

@@ -21,7 +21,7 @@
         </column>
     @endif
     @if ($multiplier > 1)
-        <row native:key="hud-combo" class="absolute top-[{{ Theme::HudComboTop }}] left-0 items-center" :opacity="Motion::fadeOut($pop['window'], 0.7)">
+        <row native:key="hud-combo" class="absolute top-[{{ $goal !== null ? Theme::HudComboTopGoal : Theme::HudComboTop }}] left-0 items-center" :opacity="Motion::fadeOut($pop['window'], 0.7)">
             <column native:key="hud-combo-rise" :scale="Motion::rise($pop['combo'], 1.35, 0.4)">
                 <row native:key="hud-combo-pill" class="h-[30] px-[10] gap-[4] items-center rounded-full bg-theme-amber" :scale="Motion::settle($pop['combo'], 1.35, 0.4)">
                     <text native:key="hud-combo-times" font="{{ Theme::FontNumber }}" class="text-[20] text-theme-night">×{{ $multiplier }}</text>

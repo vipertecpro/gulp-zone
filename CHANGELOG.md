@@ -67,8 +67,38 @@ follow [Semantic Versioning](https://semver.org).
   - a round's award and best score banked in one save
     (`ProfileRepository::bankRound()`, with its commented sync example), and
     best results kept per mode (`level_results.mode`).
+- Milestone 2, phase C (Levels):
+  - five levels on a path, each a district of its own laid out from the
+    existing kinds (lines, rings and grids in its level file) with its own
+    map and time limit, and one goal: reach a size before the clock runs out
+    (Cone Corner and Park Ring size 2, Hydrant Lanes 3, Old Town Square 4,
+    Sunset Square 5); the time limits are a first pass from autoplay runs;
+  - stars for the seconds left when the size is reached, a fail when the
+    clock runs out first, and the goal and its progress on the HUD;
+  - the level select: a winding path of numbered levels, locked, open,
+    cleared or next up with their best stars, and a goal card before each;
+    each level opens once the one before has a star;
+  - a district loads as a world of its own under night; Sunset Square keeps
+    the menus' running city;
+  - Results after a level: the goal's outcome, the next level unlocking, and
+    Next level, Retry and Levels;
+  - goals of two more kinds (eat a share of the block, eat a landmark) in
+    the rules and the level files, tested but used by no level yet;
+  - tests on every level file: contents and totals as designed, everything
+    inside the map and clear of everything else, a clear start, and enough
+    smaller things to reach the size the goal needs.
 
 ### Changed
+
+- Progression retuned (values in `config/gulp.php`): a round's XP is
+  200 + 10 per percent of the block eaten + 100 per star, its coins
+  50 + 2 per percent + 25 per star, and level n to n + 1 takes
+  300 + 30·n^1.5 XP. Alien Maw unlocks at player level 12; Monster Mouth
+  (500 coins) and Star Vortex (4,000 coins) are bought with coins
+  (`ProfileRepository::buySkin()`, for the Skins screen).
+- Each level file draws its own ground (roads, paths, plazas, lawns and road
+  dashes); Sunset Square's is the same as before, and a few of its things
+  that stood inside others were moved apart.
 
 - Home's Play no longer drops night over the city: the round opens over it.
 - The round's world is HomeScene's for every screen; the hole's control is

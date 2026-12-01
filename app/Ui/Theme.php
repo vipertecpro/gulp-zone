@@ -56,11 +56,22 @@ final class Theme
     /** How far (dp) below the top of the HUD the combo sits: just under the size bar, on the left. */
     public const int HudComboTop = 108;
 
+    /** In Levels the goal's row sits under the size bar, so the combo goes under that. */
+    public const int HudComboTopGoal = 160;
+
     /** The width (dp) of each side of the XP card's top row (the level, the XP won), so LEVEL UP! sits in the middle. */
     public const int XpSide = 110;
 
     /** How far (dp) a round's banners (GO!, TIME'S UP!) sit above the middle, clear of the hole. */
     public const int BannerLift = 180;
+
+    /** The level select's path: a level's column width and its marker's size, dp. */
+    public const int LevelCell = 84;
+
+    public const int LevelNode = 76;
+
+    /** How far (dp) a level's star plate hangs below its marker. */
+    public const int LevelStars = 12;
 
     /** Corner radii, dp. */
     public const int RadiusButton = 22;

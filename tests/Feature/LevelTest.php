@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Game\Combo;
 use App\Game\Level;
 use App\Game\LevelLoader;
+use App\Game\Placement;
 use App\Game\PropKind;
 use App\Game\Round;
 use App\Game\Stars;
@@ -71,4 +72,53 @@ it('refuses a level file with an unknown kind or a bad position', function (): v
     expect(fn (): Level => $loader->fromArray($bad))->toThrow(InvalidArgumentException::class, 'props.cone.at[0]');
 
     expect(fn (): Level => $loader->load('nowhere'))->toThrow(InvalidArgumentException::class, 'No level file');
+});
+
+it('gives Sunset Square its own goal for the end of the Levels path, apart from Timed\'s 90 seconds', function (): void {
+    $level = resolve(Level::class);
+
+    expect($level->seconds)->toBe(90)
+        ->and($level->goal?->sentence())->toBe('Grow to size 5')
+        ->and($level->goal?->seconds)->toBe(250)
+        ->and($level->ground->roads)->toBe([[0.0, 0.0, 10.0, 56.0], [0.0, 0.0, 56.0, 10.0]])
+        ->and($level->ground->lines)->toHaveCount(12);
+});
+
+it('refuses a goal the level cannot give', function (array $goal, string $why): void {
+    $base = json_decode((string) file_get_contents(resource_path('levels/sunset-square.json')), true, flags: JSON_THROW_ON_ERROR);
+    if (! is_array($base)) {
+        throw new RuntimeException('Sunset Square is not an object.');
+    }
+    $base['goal'] = $goal;
+
+    expect(fn (): Level => new LevelLoader(resource_path('levels'), 0.9)->fromArray($base))->toThrow(InvalidArgumentException::class, $why);
+})->with([
+    'a share over the whole' => [['type' => 'eat', 'share' => 0.5, 'seconds' => 60, 'two' => 0.9, 'three' => 1.2], 'asks for something'],
+    'stars asking less than the goal' => [['type' => 'eat', 'share' => 0.5, 'seconds' => 60, 'two' => 0.4, 'three' => 0.9], 'asks for something'],
+    'a size past the largest' => [['type' => 'size', 'size' => 6, 'seconds' => 60, 'two' => 10, 'three' => 20], 'asks for something'],
+    'more seconds to spare than the clock has' => [['type' => 'size', 'size' => 3, 'seconds' => 60, 'two' => 30, 'three' => 70], 'asks for something'],
+    'a landmark the level has not got' => [['type' => 'landmark', 'landmark' => 'rocket', 'seconds' => 60, 'two' => 10, 'three' => 20], 'must be a kind of thing'],
+    'a goal of no kind' => [['type' => 'dance', 'seconds' => 60, 'two' => 10, 'three' => 20], 'eat, size or landmark'],
+]);
+
+it('lays a district out from its base: Sunset Square\'s kinds and sizes, its own shapes', function (): void {
+    $loader = new LevelLoader(resource_path('levels'), 0.9);
+    $level = $loader->load('park-ring');
+
+    expect($level->type(PropKind::Tree)->points)->toBe(1200)
+        ->and($level->ladder->tiers)->toHaveCount(5)
+        ->and($level->placement('tree-0'))->toEqual(new Placement('tree-0', PropKind::Tree, 7.85, 3.25, 0.0))
+        ->and($level->placement('person-0')?->z)->toBe(9.6)
+        ->and($level->ground->plazas)->toBe([[0.0, 0.0, 6.6]])
+        ->and($level->tip)->toContain('Eat the people first');
+});
+
+it('refuses a shape with a bad point', function (): void {
+    $base = json_decode((string) file_get_contents(resource_path('levels/sunset-square.json')), true, flags: JSON_THROW_ON_ERROR);
+    if (! is_array($base)) {
+        throw new RuntimeException('Sunset Square is not an object.');
+    }
+    $base['props'] = ['cone' => ['size' => 0.2, 'points' => 200, 'tier' => 1, 'ring' => [['center' => [0], 'radius' => 2, 'count' => 4]]]];
+
+    expect(fn (): Level => new LevelLoader(resource_path('levels'), 0.9)->fromArray($base))->toThrow(InvalidArgumentException::class, 'center must be 2 numbers');
 });

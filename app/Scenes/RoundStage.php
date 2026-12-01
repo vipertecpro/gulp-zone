@@ -50,15 +50,15 @@ final readonly class RoundStage
 
     public const string Grow = 'hud-grow';
 
-    public function __construct(private SunsetSquareScene $city) {}
+    public function __construct(private CityScene $city) {}
 
     /** The round starts: the camera flies down to the hole, and as it lands the hole wakes, the clock runs and GO! pops. */
     public function begin(Scene $batch, Tier $tier, ModeRules $rules): Scene
     {
         $fly = config()->float('gulp.round.fly');
         $banner = config()->float('gulp.round.banner');
-        $landing = Game3d::scene(SunsetSquareScene::Engine)
-            ->control(HoleRig::Hole, SunsetSquareScene::Stick, options: ['enabled' => true])
+        $landing = Game3d::scene(CityScene::Engine)
+            ->control(HoleRig::Hole, CityScene::Stick, options: ['enabled' => true])
             ->timer(self::Clock, 1.0, repeat: $rules->limit, clock: 'world')
             ->push(Motion::bar(self::Go, $banner, ease: 'outBack'))
             ->push(Motion::bar(self::GoOut, $banner, delay: $banner * 2))
@@ -91,7 +91,7 @@ final readonly class RoundStage
     public function end(Scene $batch): Scene
     {
         return $batch
-            ->control(HoleRig::Hole, SunsetSquareScene::Stick, options: ['enabled' => false])
+            ->control(HoleRig::Hole, CityScene::Stick, options: ['enabled' => false])
             ->stopTimer(self::Clock)
             ->push(Motion::bar(self::End, config()->float('gulp.round.banner'), ease: 'outBack'))
             ->timer(self::Results, config()->float('gulp.round.results_after'), clock: 'seen');

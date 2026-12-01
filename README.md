@@ -35,9 +35,12 @@ now a see-through opening (game3d 2.3.0), so you watch things drop down its
 shaft. Two modes play: Timed (90 seconds) and Solo (clear the block, the clock
 counting up to 3:00). The round has a HUD (clock, score with combo pops, size
 bar), Pause, and Results with stars, count-ups, an XP bar, level-ups, new
-skins revealed and best scores.
+skins revealed and best scores. Levels mode has five levels on a path, each a
+district with its own time limit and a size to reach before it runs out, one to
+three stars for the time to spare, and each level opening once the one before
+is cleared.
 
-Still to come: the Levels and Battle modes, the Skins screen and the skins
+Still to come: the Battle mode, the Skins screen and the skins
 themselves, music, the finished city models and lighting, and a release.
 [docs/build-plan.md](docs/build-plan.md) has the order.
 

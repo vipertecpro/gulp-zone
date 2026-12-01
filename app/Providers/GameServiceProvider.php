@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Game\Autopilot;
+use App\Game\Campaign;
 use App\Game\Level;
 use App\Game\LevelLoader;
 use App\Game\Modes;
 use App\Game\Progression;
 use App\Game\Settings;
+use App\Scenes\CityScene;
 use App\Scenes\HoleRig;
 use App\Scenes\HomeScene;
-use App\Scenes\SunsetSquareScene;
+use App\Scenes\Worlds;
 use App\Services\DeviceFeedback;
 use App\Services\Feedback;
 use App\Services\FeedbackOutput;
@@ -20,7 +22,7 @@ use App\Services\ProfileRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
-/** Binds the level being played, the modes' rules, the classes that build its scenes, the profile, progression and feedback, from config/gulp.php. */
+/** Binds the levels' worlds (the menus' city among them), the modes' rules, Levels mode's path, the profile, progression and feedback, from config/gulp.php. */
 final class GameServiceProvider extends ServiceProvider
 {
     public function register(): void
@@ -29,9 +31,9 @@ final class GameServiceProvider extends ServiceProvider
             config()->string('gulp.levels_path'),
             config()->float('gulp.fit_ratio'),
         ));
-        $this->app->singleton(Level::class, fn (Application $app): Level => $app->make(LevelLoader::class)->load(config()->string('gulp.level')));
-        $this->app->singleton(HoleRig::class, fn (Application $app): HoleRig => new HoleRig(
-            $app->make(Level::class)->ladder,
+        $this->app->singleton(Worlds::class, fn (Application $app): Worlds => new Worlds(
+            $app->make(LevelLoader::class),
+            config()->string('gulp.level'),
             [
                 'mouth_margin' => config()->float('gulp.hole.mouth_margin'),
                 'lip_share' => config()->float('gulp.hole.lip_share'),
@@ -45,23 +47,28 @@ final class GameServiceProvider extends ServiceProvider
                 'wall' => config()->float('gulp.hole.wall'),
             ],
         ));
+        // The menus' city, which Timed and Solo play: Worlds' world for config `level`.
+        $this->app->singleton(Level::class, fn (Application $app): Level => $app->make(Worlds::class)->level(config()->string('gulp.level')));
+        $this->app->singleton(HoleRig::class, fn (Application $app): HoleRig => $app->make(Worlds::class)->rig(config()->string('gulp.level')));
+        $this->app->singleton(CityScene::class, fn (Application $app): CityScene => $app->make(Worlds::class)->city(config()->string('gulp.level')));
+        $this->app->singleton(Autopilot::class, fn (Application $app): Autopilot => new Autopilot($app->make(Level::class)));
+        $this->app->singleton(HomeScene::class, fn (Application $app): HomeScene => new HomeScene($app->make(CityScene::class)));
         $this->app->singleton(Modes::class, fn (): Modes => new Modes(
             config()->integer('gulp.modes.solo.limit'),
             config()->integer('gulp.modes.solo.clear_bonus'),
         ));
-        $this->app->singleton(Autopilot::class, fn (Application $app): Autopilot => new Autopilot($app->make(Level::class)));
-        $this->app->singleton(SunsetSquareScene::class, fn (Application $app): SunsetSquareScene => new SunsetSquareScene(
-            $app->make(Level::class),
-            $app->make(HoleRig::class),
-        ));
-        $this->app->singleton(HomeScene::class, fn (Application $app): HomeScene => new HomeScene($app->make(SunsetSquareScene::class)));
+        $this->app->singleton(Campaign::class, fn (): Campaign => new Campaign($this->campaign()));
         $this->app->singleton(ProfileRepository::class);
         $this->app->singleton(Progression::class, fn (): Progression => new Progression(
-            config()->integer('gulp.progression.score_per_coin'),
-            $this->starBonus(),
-            config()->integer('gulp.progression.xp_base'),
-            config()->float('gulp.progression.xp_exponent'),
-            $this->unlocks(),
+            xp: $this->formula('xp'),
+            coins: $this->formula('coins'),
+            curve: [
+                'base' => config()->integer('gulp.progression.curve.base'),
+                'scale' => config()->integer('gulp.progression.curve.scale'),
+                'exponent' => config()->float('gulp.progression.curve.exponent'),
+            ],
+            unlocks: $this->unlocks(),
+            prices: $this->prices(),
         ));
         $this->app->bind(FeedbackOutput::class, DeviceFeedback::class);
         $this->app->singleton(Feedback::class, fn (Application $app): Feedback => new Feedback(
@@ -73,15 +80,36 @@ final class GameServiceProvider extends ServiceProvider
         ));
     }
 
-    /** @return list<int> coins for 0 to 3 stars */
-    private function starBonus(): array
+    /** @return array{base: int, per_percent: int, per_star: int} a round's XP or coins */
+    private function formula(string $what): array
     {
-        $bonus = [];
-        foreach (array_keys(config()->array('gulp.progression.star_bonus')) as $stars) {
-            $bonus[] = config()->integer("gulp.progression.star_bonus.{$stars}");
+        return [
+            'base' => config()->integer("gulp.progression.{$what}.base"),
+            'per_percent' => config()->integer("gulp.progression.{$what}.per_percent"),
+            'per_star' => config()->integer("gulp.progression.{$what}.per_star"),
+        ];
+    }
+
+    /** @return array<string, int> skin id => coins */
+    private function prices(): array
+    {
+        $prices = [];
+        foreach (array_keys(config()->array('gulp.progression.prices')) as $skin) {
+            $prices[(string) $skin] = config()->integer("gulp.progression.prices.{$skin}");
         }
 
-        return $bonus;
+        return $prices;
+    }
+
+    /** @return non-empty-list<string> level ids, first to last */
+    private function campaign(): array
+    {
+        $levels = [];
+        foreach (array_keys(config()->array('gulp.campaign')) as $index) {
+            $levels[] = config()->string("gulp.campaign.{$index}");
+        }
+
+        return $levels !== [] ? $levels : [config()->string('gulp.level')];
     }
 
     /** @return array<int, string> level => skin id */

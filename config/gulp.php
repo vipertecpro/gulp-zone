@@ -8,10 +8,20 @@ declare(strict_types=1);
 */
 
 return [
-    // The level a new round plays: a file in levels_path, without `.json`.
+    // The city Timed and Solo play (and Home shows): a file in levels_path, without `.json`.
     'level' => env('GULP_LEVEL', 'sunset-square'),
 
     'levels_path' => resource_path('levels'),
+
+    // Levels mode: the path's levels in order, each a file in levels_path with its own
+    // district, time limit and size goal. Each opens once the one before has a star.
+    'campaign' => [
+        'cone-corner',
+        'park-ring',
+        'hydrant-lanes',
+        'old-town-square',
+        'sunset-square',
+    ],
 
     // The hole plays itself: the demo round (later the home screen's attract mode).
     'autoplay' => (bool) env('GULP_AUTOPLAY', false),
@@ -44,6 +54,20 @@ return [
         'hurry' => 10,
         // From the end of a round (the clock out, or the city cleared) to Results, seconds.
         'results_after' => 1.6,
+    ],
+
+    'level_select' => [
+        // How dark the city goes behind the path (the element's `dim`, 0 to 1).
+        'dim' => 0.45,
+        // The next level's marker pops in, seconds after the path shows, and for how long.
+        'pop_at' => 0.35,
+        'pop' => 0.5,
+    ],
+
+    // A district on Levels mode's path opens seen from above its middle, then the camera
+    // flies down to the hole: its distance and height, as shares of the map's longer side.
+    'district' => [
+        'camera' => ['distance' => 0.75, 'height' => 0.6, 'fov' => 52.0],
     ],
 
     'results' => [
@@ -125,17 +149,22 @@ return [
     'skins' => ['violet-rim', 'monster-mouth', 'alien-maw', 'star-vortex'],
 
     'progression' => [
-        // Coins for a result: the score divided by this, plus the bonus for its stars (0 to 3).
-        'score_per_coin' => 10,
-        'star_bonus' => [0, 10, 25, 50],
-        // XP to go from level n to n + 1: base · n^exponent.
-        'xp_base' => 100,
-        'xp_exponent' => 1.5,
-        // Skins a level unlocks when it is reached.
+        // A round's XP: base, plus per_percent for each whole percent of the block's base
+        // points eaten, plus per_star for each star. About 850 for a good round, 310 for a first.
+        'xp' => ['base' => 200, 'per_percent' => 10, 'per_star' => 100],
+        // A round's coins, the same way (about 190 for a good round).
+        'coins' => ['base' => 50, 'per_percent' => 2, 'per_star' => 25],
+        // XP to go from level n to n + 1: base + scale · n^exponent (level 12 takes about
+        // ten good rounds, level 40 about 150).
+        'curve' => ['base' => 300, 'scale' => 30, 'exponent' => 1.5],
+        // Skins a player level unlocks when it is reached.
         'unlocks' => [
-            3 => 'monster-mouth',
-            6 => 'alien-maw',
-            10 => 'star-vortex',
+            12 => 'alien-maw',
+        ],
+        // Skins bought with coins on the Skins screen. Violet Rim is owned from the start.
+        'prices' => [
+            'monster-mouth' => 500,
+            'star-vortex' => 4000,
         ],
     ],
 
