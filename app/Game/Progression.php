@@ -83,6 +83,13 @@ final readonly class Progression
      */
     public function unlocksBetween(int $from, int $to): array
     {
+        // Production (docs/ONLINE.md): the phone owns what this returns through
+        // ProfileRepository::award(), and online sync sends it up in the profile's `skins`
+        // list. The server joins skins from every phone, so an unlock earned offline is never
+        // lost. A server that wants to check a claim runs this same rule (it is plain PHP):
+        //
+        //     $earned = $progression->unlocksBetween($progression->level($serverXp), $progression->level($claimedXp));
+        //     abort_unless(array_diff($claimedNewSkins, $earned) === [], 422);
         $unlocked = array_filter($this->unlocks, fn (int $level): bool => $level > $from && $level <= $to, ARRAY_FILTER_USE_KEY);
         ksort($unlocked);
 
@@ -92,6 +99,16 @@ final readonly class Progression
     /** What a round with this score and stars gives a player who had `$xp`. */
     public function award(int $xp, int $score, int $stars): Award
     {
+        // Production (docs/ONLINE.md): nothing here touches the network. The phone banks the
+        // result with ProfileRepository::award(), which saves it and hands it to the sync
+        // driver. An award is only as honest as the phone that worked it out, so a server that
+        // keeps a leaderboard would take each round's score and stars and run this same class:
+        //
+        //     $expected = $progression->award($serverXp, $round['score'], $round['stars']);
+        //     abort_if($claimed['coins'] - $serverCoins > $expected->coins, 422);
+        //
+        // Stars feed the coin bonus here; the best stars per level are kept by
+        // ProfileRepository::recordStars() and merged on the server as each level's best.
         $gained = $this->xpFor($score);
         $before = $this->level($xp);
         $after = $this->level($xp + $gained);

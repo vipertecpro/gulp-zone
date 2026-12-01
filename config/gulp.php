@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 /*
-| Gulp Zone's tuning. Starting values from the design, to tune on a phone.
-| Level layouts and prop values live in resources/levels/*.json.
+| Gulp Zone's tuning and switches. Starting values from the design, to tune
+| on a phone. Level layouts and prop values live in resources/levels/*.json.
 */
 
 return [
-    // The level a new round plays.
+    // The level a new round plays: a file in levels_path, without `.json`.
     'level' => env('GULP_LEVEL', 'sunset-square'),
 
     'levels_path' => resource_path('levels'),
@@ -48,6 +48,27 @@ return [
         // The stick: view widths of drag for full speed.
         'stick_radius' => 0.08,
         'stick_accel' => 40.0,
+    ],
+
+    /*
+    | Online sync: OFF unless GULP_SYNC_DRIVER says `http`. The game is free and
+    | offline, and `local` keeps the profile in the phone's SQLite database
+    | only. `http` needs App\Sync\HttpSyncDriver uncommented and a server of
+    | your own: docs/ONLINE.md. Tokens never go here or in .env: the phone keeps
+    | its player's token in SecureStorage under `token_key`.
+    */
+    'sync' => [
+        'driver' => env('GULP_SYNC_DRIVER', 'local'),
+        // The server's base URL, e.g. https://api.example.com (no trailing slash).
+        'api_url' => env('GULP_API_URL', ''),
+        // Seconds to wait for the connection, then for the whole answer.
+        'connect_timeout' => (int) env('GULP_SYNC_CONNECT_TIMEOUT', 5),
+        'timeout' => (int) env('GULP_SYNC_TIMEOUT', 10),
+        // How often a failed sync is tried, and the first wait in seconds (doubled each retry).
+        'retries' => (int) env('GULP_SYNC_RETRIES', 5),
+        'backoff' => (int) env('GULP_SYNC_BACKOFF', 10),
+        // The SecureStorage key the token is kept under (a name, not a secret).
+        'token_key' => 'gulp.sync.token',
     ],
 
     // A new player's profile (the one saved row in `profiles`).

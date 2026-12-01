@@ -130,6 +130,41 @@ Free tools to prepare models: [Blender](https://www.blender.org),
 [gltfpack](https://github.com/zeux/meshoptimizer) and
 [KTX-Software](https://github.com/KhronosGroup/KTX-Software).
 
+## Going to production / connecting a server
+
+The game is a free, offline Android app: everything the player earns stays in
+the phone's SQLite database, and nothing is sent anywhere. To ship your own
+build:
+
+1. Set `NATIVEPHP_APP_ID` to your own reverse-domain id in `.env`, keep
+   `NATIVEPHP_APP_VERSION=DEBUG` while developing, and run
+   `php artisan native:release patch` (or `minor`, `major`) to set a real
+   version when you cut a release.
+2. Make a signing key once with `php artisan native:credentials android`. It
+   lands under `nativephp/` and its passwords in `.env`; neither reaches git
+   or the app bundle (`cleanup_env_keys`).
+3. Build the Play Store bundle with
+   `php artisan native:package android --build-type=bundle`, which also raises
+   the build number. Test that release build on a real phone first.
+4. The bundle leaves out the Mac's files (`cleanup_exclude_files` in
+   `config/nativephp.php`): agent files, docs, `composer.dev.*`, test and
+   code-check configs. Check it with
+   `unzip -Z1 nativephp/android/app/src/main/assets/laravel_bundle.zip`.
+
+To keep players' progress on a server of your own, turn on the optional sync.
+The phone side is written and shipped commented out; [docs/ONLINE.md](docs/ONLINE.md)
+has a sample Laravel server (routes, controllers, migrations, Sanctum tokens),
+the JSON payload, where to host it, the steps to switch it on, and the privacy
+duties that come with it. In short:
+
+1. run the sample server over HTTPS;
+2. install NativePHP's secure storage plugin, which keeps the player's token
+   in the phone's keystore (never in `.env` or the bundle);
+3. uncomment `app/Sync/HttpSyncDriver.php`, `app/Sync/SyncProfile.php` and the
+   `http` line in `app/Providers/SyncServiceProvider.php`;
+4. set `GULP_SYNC_DRIVER=http` and `GULP_API_URL` in `.env`;
+5. add a privacy policy and deletion on request before any data leaves a phone.
+
 ## Testing and quality
 
 ```bash

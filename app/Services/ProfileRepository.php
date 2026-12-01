@@ -9,6 +9,8 @@ use App\Game\Mode;
 use App\Game\Quality;
 use App\Game\Settings;
 use App\Models\Profile;
+use App\Sync\LocalSyncDriver;
+use App\Sync\SyncDriver;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,13 +18,17 @@ use Illuminate\Support\Facades\DB;
  * config/gulp.php `profile`. The row is kept once loaded, so every tap's
  * settings check is not another query.
  *
- * The phone's SQLite database is the profile's home: `profiles`, with the
- * best result on each level in `level_results` and the skins owned in
- * `skin_unlocks`. Every save raises the profile's `version`.
+ * The phone's SQLite database is the profile's home. Every save raises its
+ * `version` and hands it to the SyncDriver, and the first load asks the
+ * driver for a newer copy. The default LocalSyncDriver does neither: nothing
+ * leaves the phone. The commented "Production" blocks show what each call
+ * does once online sync is switched on (docs/ONLINE.md).
  */
 final class ProfileRepository
 {
     private ?Profile $profile = null;
+
+    public function __construct(private readonly SyncDriver $sync = new LocalSyncDriver) {}
 
     public function load(): Profile
     {
@@ -31,15 +37,47 @@ final class ProfileRepository
         }
 
         $profile = Profile::query()->oldest('id')->first() ?? $this->create();
+        $this->sync->pull($profile);
+
+        // Production (GULP_SYNC_DRIVER=http, docs/ONLINE.md): pull() queues App\Sync\SyncProfile
+        // and returns at once, so the first frame never waits on the network. On the queue's
+        // own thread the job sends this copy with the bearer token from the phone's keystore
+        // and takes back the server's merged one:
+        //
+        //     $merged = Http::baseUrl(config()->string('gulp.sync.api_url'))
+        //         ->withToken((string) SecureStorage::get(config()->string('gulp.sync.token_key')))
+        //         ->acceptJson()
+        //         ->timeout(config()->integer('gulp.sync.timeout'))
+        //         ->put('/api/profile', ['version' => $profile->version, 'coins' => $profile->coins, ...])
+        //         ->throw()
+        //         ->json('profile');
+        //
+        // When the server's version is higher (the player's other phone saved later), its copy
+        // replaces these rows, and screens read it the next time they load the profile. With no
+        // connection the job waits in the queue and retries with backoff.
 
         return $this->profile = $profile;
     }
 
-    /** Save the profile: its version goes up. */
+    /** Save the profile: its version goes up and the sync driver gets the new copy. */
     public function save(Profile $profile): Profile
     {
         $profile->version++;
         $profile->save();
+        $this->sync->push($profile);
+
+        // Production (GULP_SYNC_DRIVER=http, docs/ONLINE.md): push() queues App\Sync\SyncProfile,
+        // one at a time, so a burst of saves sends the newest copy once. The job PUTs the whole
+        // profile (coins, XP, settings, level results, skins) with this version:
+        //
+        //     Http::baseUrl(config()->string('gulp.sync.api_url'))
+        //         ->withToken((string) SecureStorage::get(config()->string('gulp.sync.token_key')))
+        //         ->put('/api/profile', ['version' => $profile->version, 'updated_at' => ..., ...]);
+        //
+        // The token comes from SecureStorage, never from .env or the bundle. A conflict (another
+        // phone saved in between) is settled on the server: the later write wins field by field,
+        // skins are joined and each level keeps its best. A failed send stays queued and is
+        // retried with backoff (gulp.sync.retries, gulp.sync.backoff).
 
         return $this->profile = $profile;
     }
@@ -56,6 +94,20 @@ final class ProfileRepository
         $profile->music = $settings->music;
         $profile->haptics = $settings->haptics;
         $profile->quality = $settings->quality;
+
+        // Production (GULP_SYNC_DRIVER=http, docs/ONLINE.md): the switches travel in the
+        // profile's `settings` object, so a new phone signed in to the same player starts with
+        // them. save() queues the job, which sends:
+        //
+        //     Http::withToken((string) SecureStorage::get(config()->string('gulp.sync.token_key')))
+        //         ->put(config()->string('gulp.sync.api_url').'/api/profile', [
+        //             'version' => $profile->version,
+        //             'settings' => ['sound' => $settings->sound, 'music' => $settings->music,
+        //                 'haptics' => $settings->haptics, 'quality' => $settings->quality->value],
+        //         ]);
+        //
+        // Settings are last write wins on the server, by updated_at. Offline, the queued job
+        // retries with backoff until the server has them.
 
         return $this->save($profile);
     }
@@ -75,6 +127,18 @@ final class ProfileRepository
         $profile->coins += $award->coins;
         $profile->xp += $award->xp;
 
+        // Production (GULP_SYNC_DRIVER=http, docs/ONLINE.md): coins, XP and the new skins go up
+        // in one versioned PUT from the queued job:
+        //
+        //     Http::withToken((string) SecureStorage::get(config()->string('gulp.sync.token_key')))
+        //         ->put(config()->string('gulp.sync.api_url').'/api/profile', [
+        //             'version' => $profile->version, 'coins' => $profile->coins, 'xp' => $profile->xp,
+        //             'skins' => [['skin_id' => 'monster-mouth', 'unlocked_at' => '…'], ...],
+        //         ]);
+        //
+        // The server joins skins and keeps the later coins and XP (last write wins); a phone
+        // that was offline for a week sends it all when the queue's retry finally gets through.
+
         return DB::transaction(function () use ($profile, $award): Profile {
             foreach ($award->unlocks as $skin) {
                 $this->own($profile, $skin);
@@ -92,6 +156,18 @@ final class ProfileRepository
             return $profile;
         }
 
+        // Production (GULP_SYNC_DRIVER=http, docs/ONLINE.md): the unlock is a row in
+        // skin_unlocks, sent in the profile's `skins` list by the queued job:
+        //
+        //     Http::withToken((string) SecureStorage::get(config()->string('gulp.sync.token_key')))
+        //         ->put(config()->string('gulp.sync.api_url').'/api/profile', [
+        //             'version' => $profile->version,
+        //             'skins' => [['skin_id' => $skin, 'unlocked_at' => now()->toIso8601String()]],
+        //         ]);
+        //
+        // The server's merge is a union: a skin owned on any phone is owned on all of them and
+        // is never taken away by an older copy. Offline, the job retries with backoff.
+
         return DB::transaction(function () use ($profile, $skin): Profile {
             $this->own($profile, $skin);
 
@@ -106,6 +182,19 @@ final class ProfileRepository
         $best = $profile->levelResults()->firstOrNew(['level_id' => $level], ['best_stars' => 0, 'best_score' => 0]);
         $best->best_stars = max($stars, $best->best_stars);
         $best->best_score = max($score, $best->best_score);
+
+        // Production (GULP_SYNC_DRIVER=http, docs/ONLINE.md): the result goes up in the
+        // profile's `levels` list from the queued job:
+        //
+        //     Http::withToken((string) SecureStorage::get(config()->string('gulp.sync.token_key')))
+        //         ->put(config()->string('gulp.sync.api_url').'/api/profile', [
+        //             'version' => $profile->version,
+        //             'levels' => [['level_id' => $level, 'best_stars' => $best->best_stars,
+        //                 'best_score' => $best->best_score]],
+        //         ]);
+        //
+        // The server keeps the best of each level from every phone, so an older copy never
+        // lowers a record. Offline, the job retries with backoff.
 
         return DB::transaction(function () use ($profile, $best): Profile {
             $best->save();
