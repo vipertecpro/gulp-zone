@@ -17,7 +17,7 @@ fixed it. The game only ever uses a released plugin version.
 | G-02 | Change a body in place (`body.set`: layer, gravity, damping, friction, bounce, shape), keeping its pose and speed; usable from contact rules | feature | minor | yes: props switch to falling, and the hole grows without rebuilding its collider | none | released | 2.2.0 | emulator, 1 Dec 2026 |
 | G-03 | Ring and compound body shapes for the apron round the opening and the shaft walls. A ring `drop` slopes the lip into the opening (a funnel): without it, a person tipped flat lay bridged across a small hole instead of sliding in | feature | minor | yes | none | released | 2.2.0 | emulator, 1 Dec 2026 |
 | G-04 | A kinematic body that follows its entity when `control`, `tween` or `attach` moves it (opt-in `follow`). Today `control` does not move a kinematic body at all | feature | minor | yes: the rim and shaft must move with the hole | none | released | 2.2.0 | emulator, 1 Dec 2026 |
-| G-05 | Stencil cut-out: a shape that opens a see-through hole in the models drawn after it, so sinking props are seen going down into the shaft instead of vanishing through the ground plane | feature | minor | yes, for the look | props vanish at ground level | planned | 2.3.0 | |
+| G-05 | Stencil cut-out: a shape that opens a see-through hole in the models drawn after it, so sinking props are seen going down into the shaft instead of vanishing through the ground plane | feature | minor | yes, for the look | props vanish at ground level | released | 2.3.0 | emulator, 1 Dec 2026: the mouth is `mask: 1`, every ground piece `maskedBy: 1`, an `insideOut` shaft and a masked rim disc held by the hole; props seen sinking at sizes 1 and 2, the one scale tween growing mouth, shaft and rim together |
 | G-06 | Ease the sun's direction, the sky colour and the ambient light over time (sunset to night) | feature | minor | no | step the sky in three stages; `look` eases the grading | planned | | |
 | G-07 | Fade an opaque model's opacity per entity, for buildings between the camera and the hole | feature | minor | no | swap the blocker to a see-through material | planned | | |
 | G-08 | Camera occlusion: fade or cut away what hides the camera's target | feature | minor | no | a raycast from the camera to the hole on a timer, then G-07 | planned | | |
@@ -26,9 +26,12 @@ fixed it. The game only ever uses a released plugin version.
 | G-11 | Own the Android window background: NativePHP writes themes.xml with no `windowBackground`, so on a phone in light mode a cold start shows a white starting window (Android 12+ system splash, default icon) before the app's first frame. game3d's build hook could set `windowBackground` and `windowSplashScreenBackground` (and the splash icon) from config, so a game is its own colour from the tap | feature | minor | no | `public/splash.png` in the night colour covers from the app's first frame; the system's white window before it stays | planned | | |
 | G-12 | `:live` reads the Live's bindings when the element's attributes are applied, so a `Live::value()` made after the element opens (in its children, a Blade component) is dropped without a word and the HUD stays at its first value. Read the bindings when the tree is published, or warn | bug | patch | no | make every binding in `render()` before the view (App\Ui\Logo::bindings) | planned | | |
 | G-13 | Until the engine's first frame the 3D view is black (about 3 s on the emulator while the first scene compiles); the element's background class does not show through. Draw a given colour (the element's background, or a `clear` attribute) from the moment the view exists | feature | minor | no | Splash covers the view with a night layer (`:safe="false"`) until it hands over | planned | | |
- Docs: `layer` on a body is only a tag for contact rules today. It is not a collision filter, and every moving body touches every other | docs | - | no | - | released | 2.2.0 | docs |
+| G-14 | A clock bound to live values: `Live::digits()` takes a scale but no offset and has no minutes-and-seconds form, and a repeating timer's `timer.<id>.left` is only the seconds to its next tick, so a HUD can't show 1:30 counting down (or 0:42 counting up) without PHP. Add `timer.<id>.remaining` (and `.elapsed`) across all repeats, and a `clock` form for digits (minutes, then two-digit seconds) | feature | minor | no | PHP re-draws the clock on each one-second tick; only its last-seconds pulse is bound (to `timer.<id>.left`) | planned | | |
+| G-15 | A primitive has one flat colour. A shaft that darkens with depth (or any gradient) needs vertex colours or a top-to-bottom `gradient` on `primitive` | feature | minor | no | the shaft is one deep violet-black, drawn flat, with a glowing rim ring | planned | | |
+| G-16 | A tween bar (`tween.<id>.progress`) reads 0 before it first runs and 1 after it ends, so a pop that rests at both ends needs two nested elements (one scale rising, one falling). A `yoyo` tween (0 to 1 and back) or a `pulse.<id>` value would bind a pop to one element | feature | minor | no | App\Ui\Motion::rise() and settle() on two nested elements | planned | | |
+| D-01 | Docs: `layer` on a body is only a tag for contact rules today. It is not a collision filter, and every moving body touches every other | docs | - | no | - | released | 2.2.0 | docs |
 | D-02 | Docs: `emit` drops past 30 events of one name a second. A burst of swallows needs a reporting body's `collision` events instead | docs | - | no | swallows reported by a sensor body | released | 2.2.0 | docs |
-| D-03 | Docs: like `fade`, the `look` outlasts a scene: a scene whose `look` leaves out `vignette` keeps the last scene's vignette (Home's dimmed edges showed in the round). Say so beside `look`, as it is said for `fade` | docs | - | no | the round's scene sets `vignette: false` | planned | | |
+| D-03 | Docs: like `fade`, the `look` outlasts a scene: a scene whose `look` leaves out `vignette` keeps the last scene's vignette (Home's dimmed edges showed in the round). Say so beside `look`, as it is said for `fade` | docs | - | no | the round eases it out (`easeLook(vignette: false)`) as the camera flies down | planned | | |
 
 Checked and not a gap (the plugin already does it): name tags over each
 hole (`label` riding an entity), per-play sound pitch (`sound` `pitch` and
@@ -42,6 +45,7 @@ Star Vortex (`effect` `ring` spawn with `swirl`), steering with one finger
 - **2.2.0 (physics for real falls), released 1 Dec 2026:** G-01, G-02, G-03,
   G-04, D-01 and D-02 (game3d#66, tag v2.2.0). The game builds on the
   binary package buyers get.
-- **2.3.0 (see-through openings):** G-05.
-- **Later minors:** G-06 to G-09, batched once the game has shipped
-  without them.
+- **2.3.0 (see-through openings), released 1 Dec 2026:** G-05. The game
+  requires `^2.3`.
+- **Later minors:** G-06 to G-09 and G-11 to G-16, batched once the game
+  has shipped without them.
