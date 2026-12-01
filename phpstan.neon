@@ -1,0 +1,11 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+    paths:
+        - app
+        - config
+        - routes
+        - tests
+    tmpDir: storage/framework/cache/phpstan

@@ -1,0 +1,143 @@
+# Gulp Zone
+
+A 3D hole game for Android, built in PHP with Laravel, NativePHP Mobile and the
+game3d plugin. You are a hole in the streets of Sunset Square: swallow cones and
+people first, then lamps, trees and cars, and finally the shops and the clock
+tower, before nightfall.
+
+> **Running this game needs the game3d plugin for NativePHP, a paid product:
+> [vipertecpro.com/products/game3d-engine](https://vipertecpro.com/products/game3d-engine).**
+> Anyone may use, change and ship this game's code under the MIT licence, but
+> the game cannot be installed or run without a game3d licence, so buy the
+> plugin first. The plugin is licensed separately and is not in this repository.
+
+## Status
+
+Gulp Zone is being built in the open. Milestone 1 is done:
+
+- the hole steered with one finger;
+- things that fit tip over the rim, slide in and sink, under real Jolt
+  physics;
+- things too big for the hole wobble beside it;
+- the hole grows through five sizes, with the camera pulling back at each;
+- one city block, Sunset Square, with 160 things to eat, shown as simple
+  stand-in shapes for now;
+- a 90-second round with score, combo and size bar.
+
+Still to come: the finished city models and lighting, the screens (home, modes,
+results, skins), Battle and Clear modes, hole skins, sound, and a release.
+[docs/build-plan.md](docs/build-plan.md) has the order.
+
+## Requirements
+
+- macOS, Linux or Windows with PHP 8.5, Composer and the Android SDK, as
+  NativePHP Mobile needs.
+- An Android phone with 64-bit Arm and OpenGL ES 3.0 (Android 13 or newer, the
+  NativePHP default), or the Android emulator for checking that things work.
+  There is no iOS build.
+- A game3d licence and its access key.
+
+## Install
+
+1. Buy game3d, then open **My plugins** on your vipertecpro.com dashboard. It
+   shows your access key and the two `composer config` commands that add the
+   private repository and store the key. Run both in this folder.
+2. Install and register the plugins:
+
+   ```bash
+   composer install
+   cp .env.example .env && php artisan key:generate
+   php artisan native:install android
+   php artisan vendor:publish --tag=nativephp-plugins-provider
+   php artisan native:plugin:register nativephp/mobile-ui
+   php artisan native:plugin:register vipertecpro/game3d
+   php artisan game3d:doctor
+   ```
+
+3. Run it on a phone or the emulator:
+
+   ```bash
+   php artisan native:run android
+   ```
+
+Without a licence, `composer install` stops when it asks composer.vipertecpro.com
+for game3d.
+
+## How it is put together
+
+```text
+app/Game/          the rules in plain PHP: tiers, the fit check, combo, score, stars, level files
+app/Scenes/        the game3d scene: the city, stand-in shapes, the hole's physics rig
+app/NativeComponents/Play.php   a round: scores what falls in, grows the hole, counts down
+config/gulpzone.php             tuning (fit ratio, combo window, the hole's colliders)
+resources/levels/  each city as JSON: its size, the hole's five tiers, and every thing in it
+tests/             Pest: the rules, the level file, the scene and the round
+```
+
+## How it uses game3d
+
+- **The fall runs in the engine.** The ground and each thing are Jolt bodies.
+  The hole carries a ring flush with the ground and a shaft below it.
+  - A sensor over the opening moves anything that fits onto a layer that
+    passes through the ground but rests on the ring. With nothing under its
+    middle, it tips over the rim under its own weight.
+  - A second sensor just below ground keeps it falling.
+  - A third, at the bottom of the shaft, reports it to PHP, which scores it.
+- **Growing** reshapes those bodies in place (`setBody()`), so nothing
+  halfway in loses its support.
+- **Steering** is `control` on a drag channel. Following kinematic bodies
+  keep the colliders and sensors on the hole with no lag.
+- **The camera** is an orbit camera on the hole, eased back and up at each
+  size.
+
+These need game3d 2.2 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md) lists
+every plugin change this game has needed so far and the release that brought
+it.
+
+## 3D models and maps
+
+Every model this game ships is free to use, commercially too. Each one is
+credited in [CREDITS.md](CREDITS.md), file by file, in the same commit that
+adds it. Milestone 1 uses no outside models yet: the city is drawn with simple
+shapes made in code.
+
+Building your own game? Free sources to start from:
+
+| Source | What | Licence |
+|---|---|---|
+| [Kenney](https://kenney.nl) | low-poly city kits, cars, characters | CC0 |
+| [KayKit City Builder Bits](https://kaylousberg.itch.io/city-builder-bits) | roads and street props (free tier) | CC0 |
+| [Quaternius](https://quaternius.com) | city buildings, animation library | CC0 |
+| [Poly Pizza](https://poly.pizza) | low-poly models | CC0 or CC-BY, check each |
+| [The Base Mesh](https://thebasemesh.com) | everyday objects | CC0 |
+| [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) | textures, skies, props | CC0 |
+| [OpenStreetMap](https://www.openstreetmap.org) with [OSM2World](https://github.com/tordanik/OSM2World) | real city layouts | ODbL: credit "© OpenStreetMap contributors" |
+
+Read the licence file inside every download, not just the web page. A CC-BY
+model needs its credit: the model, the author, the source and the licence.
+Free tools to prepare models: [Blender](https://www.blender.org),
+[glTF Transform](https://gltf-transform.dev),
+[gltfpack](https://github.com/zeux/meshoptimizer) and
+[KTX-Software](https://github.com/KhronosGroup/KTX-Software).
+
+## Testing and quality
+
+```bash
+composer ci
+```
+
+This runs, in order: `composer validate`, `composer audit`, Pint (the Laravel
+preset), PHPStan through Larastan at level max, Rector (dry run) and Pest. The
+rules in `app/Game` are plain PHP and need no phone. Everything else needs the
+licensed plugin installed.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as
+[SECURITY.md](SECURITY.md) says, not in an issue.
+
+## Licence
+
+The game's code is MIT ([LICENSE](LICENSE)). Models, maps and fonts keep their
+own licences, listed in [CREDITS.md](CREDITS.md). game3d is a separate paid
+product under its own licence.
