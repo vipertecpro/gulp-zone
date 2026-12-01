@@ -20,7 +20,9 @@ return [
     |
     */
 
-    'driver' => env('SESSION_DRIVER', 'database'),
+    // Gulp Zone has no sign-in or web pages and NativePHP screens skip the
+    // session, so off the phone nothing is kept. The phone shell sets `file`.
+    'driver' => env('SESSION_DRIVER', 'array'),
 
     /*
     |--------------------------------------------------------------------------

@@ -8,30 +8,16 @@ use Illuminate\Support\ServiceProvider;
 use Native\Mobile\UI\NativeUIServiceProvider;
 use Vipertecpro\Game3d\Game3dServiceProvider;
 
-class NativeServiceProvider extends ServiceProvider
+/**
+ * The NativePHP plugins compiled into the app: the EDGE elements
+ * (mobile-ui) and the game3d engine. `php artisan native:plugin:register`
+ * edits this list; NativePHP reads it at build time.
+ */
+final class NativeServiceProvider extends ServiceProvider
 {
     /**
-     * Register services.
-     */
-    public function register(): void
-    {
-        //
-    }
-
-    /**
-     * Bootstrap services.
-     */
-    public function boot(): void
-    {
-        //
-    }
-
-    /**
-     * The NativePHP plugins to enable.
-     *
-     * Only plugins listed here will be compiled into your native builds.
-     * This is a security measure to prevent transitive dependencies from
-     * automatically registering plugins without your explicit consent.
+     * Only plugins listed here are compiled into native builds, so a
+     * transitive dependency cannot add one without consent.
      *
      * @return array<int, class-string<ServiceProvider>>
      */
@@ -40,7 +26,6 @@ class NativeServiceProvider extends ServiceProvider
         return [
             NativeUIServiceProvider::class,
             Game3dServiceProvider::class,
-
         ];
     }
 }

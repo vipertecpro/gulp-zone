@@ -4,23 +4,7 @@ declare(strict_types=1);
 
 use App\Game\Settings;
 use App\Services\Feedback;
-use App\Services\FeedbackOutput;
-
-final class RecordedFeedback implements FeedbackOutput
-{
-    /** @var list<string> */
-    public array $calls = [];
-
-    public function play(string $file, float $volume): void
-    {
-        $this->calls[] = "play {$file} {$volume}";
-    }
-
-    public function vibrate(): void
-    {
-        $this->calls[] = 'buzz';
-    }
-}
+use Tests\Fakes\RecordedFeedback;
 
 /**
  * @param  Closure(): float  $clock

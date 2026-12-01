@@ -6,14 +6,15 @@ use App\Game\Award;
 use App\Game\Mode;
 use App\Game\Quality;
 use App\Game\Settings;
-use App\Models\Profile;
 use App\Services\ProfileRepository;
+
+use function Pest\Laravel\assertDatabaseCount;
 
 it('makes the one profile on first use, with the starting skin owned and worn and everything on', function (): void {
     $profile = resolve(ProfileRepository::class)->load();
 
-    expect(Profile::query()->count())->toBe(1)
-        ->and($profile->coins)->toBe(0)
+    assertDatabaseCount('profiles', 1);
+    expect($profile->coins)->toBe(0)
         ->and($profile->xp)->toBe(0)
         ->and($profile->owned_skins)->toBe(['violet-rim'])
         ->and($profile->equipped_skin)->toBe('violet-rim')
@@ -29,8 +30,8 @@ it('keeps one row however often it is loaded, and reads back what was saved', fu
 
     $fresh = new ProfileRepository;
 
-    expect(Profile::query()->count())->toBe(1)
-        ->and($fresh->settings())->toEqual(new Settings(false, true, false, Quality::Low))
+    assertDatabaseCount('profiles', 1);
+    expect($fresh->settings())->toEqual(new Settings(false, true, false, Quality::Low))
         ->and($fresh->load()->mode)->toBe(Mode::Solo);
 });
 

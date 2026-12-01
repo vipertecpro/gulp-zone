@@ -15,7 +15,10 @@ return [
     |
     */
 
-    'default' => env('QUEUE_CONNECTION', 'database'),
+    // Gulp Zone queues nothing while sync is off. On the phone NativePHP sets
+    // `database` (its own jobs tables) and starts its worker only when a job
+    // is pushed; online sync's SyncProfile uses it (docs/ONLINE.md).
+    'default' => env('QUEUE_CONNECTION', 'sync'),
 
     /*
     |--------------------------------------------------------------------------

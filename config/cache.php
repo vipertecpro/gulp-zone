@@ -17,7 +17,9 @@ return [
     |
     */
 
-    'default' => env('CACHE_STORE', 'database'),
+    // Gulp Zone: files, so no cache table (NativePHP's phone shell sets `file`
+    // too, and keeps short-lived native callback entries here).
+    'default' => env('CACHE_STORE', 'file'),
 
     /*
     |--------------------------------------------------------------------------

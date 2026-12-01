@@ -7,10 +7,10 @@
         </row>
         <row native:key="play-size" class="w-full items-center gap-2">
             <text native:key="play-tier" class="text-sm font-bold text-white">Size {{ $tier }}</text>
-            <progress-bar native:key="play-bar" class="flex-1" :value="$this->progress()" color="#8f7bff" track-color="#0b0e26" />
+            <progress-bar native:key="play-bar" class="flex-1" :value="$this->progress()" :color="theme('rim')" :track-color="theme('night')" />
         </row>
         @if ($multiplier > 1)
-            <text native:key="play-combo" class="text-lg font-bold text-[#ffb347]">×{{ $multiplier }}</text>
+            <text native:key="play-combo" class="text-lg font-bold text-theme-amber">×{{ $multiplier }}</text>
         @endif
         @if ($over)
             <text native:key="play-over" class="text-3xl font-bold text-white text-center w-full pt-40">Nightfall</text>

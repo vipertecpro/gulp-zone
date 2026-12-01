@@ -349,7 +349,9 @@ return [
         'composer.dev.json',
         'composer.dev.lock',
         '.ai',
+        '.agents',
         '.claude',
+        '.codex',
         '.github',
         '.mcp.json',
         'boost.json',
@@ -357,10 +359,15 @@ return [
         'CLAUDE.md',
         'art',
         'docs',
-        // Package-manager and test-runner leftovers.
+        // Package-manager, test-runner and code-check leftovers.
         '.npmrc',
         '.phpunit.result.cache',
         '.phpunit.cache',
+        'phpstan.neon',
+        'rector.php',
+        'pint.json',
+        // The `./native` shortcut for native:* commands on the Mac.
+        'native',
         // Models, skies and sounds reach the app through game3d's build hook.
         'resources/game3d',
     ],
