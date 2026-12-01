@@ -12,7 +12,7 @@ use App\Models\Profile;
 
 /**
  * Loads and saves the player's one profile row, making it on first use
- * from config/gulpzone.php `profile`. The row is kept once loaded, so
+ * from config/gulp.php `profile`. The row is kept once loaded, so
  * every tap's settings check is not another query.
  */
 final class ProfileRepository
@@ -25,7 +25,7 @@ final class ProfileRepository
             return $this->profile;
         }
 
-        $skin = config()->string('gulpzone.profile.skin');
+        $skin = config()->string('gulp.profile.skin');
 
         return $this->profile = Profile::query()->oldest('id')->first() ?? Profile::query()->create([
             'coins' => 0,
@@ -35,8 +35,8 @@ final class ProfileRepository
             'sound' => true,
             'music' => true,
             'haptics' => true,
-            'quality' => Quality::from(config()->string('gulpzone.profile.quality')),
-            'mode' => Mode::from(config()->string('gulpzone.profile.mode')),
+            'quality' => Quality::from(config()->string('gulp.profile.quality')),
+            'mode' => Mode::from(config()->string('gulp.profile.mode')),
             'level_stars' => [],
         ]);
     }

@@ -9,12 +9,12 @@ declare(strict_types=1);
 
 return [
     // The level a new round plays.
-    'level' => env('GULPZONE_LEVEL', 'sunset-square'),
+    'level' => env('GULP_LEVEL', 'sunset-square'),
 
     'levels_path' => resource_path('levels'),
 
     // The hole plays itself: the demo round (later the home screen's attract mode).
-    'autoplay' => (bool) env('GULPZONE_AUTOPLAY', false),
+    'autoplay' => (bool) env('GULP_AUTOPLAY', false),
 
     // A thing fits when its footprint is at most this share of the hole's radius.
     'fit_ratio' => 0.9,

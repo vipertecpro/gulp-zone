@@ -26,7 +26,7 @@ COMPOSER=composer.dev.json composer update
 - PHP 8.5. Every file has `declare(strict_types=1)`, and types are given on
   every property, parameter and return.
 - Classes are `final` and value objects `readonly`. Kinds and tiers are
-  enums or value objects. Tuning lives in `config/gulpzone.php` and the
+  enums or value objects. Tuning lives in `config/gulp.php` and the
   level files, never as numbers in the code.
 - The game rules stay free of plugin calls, so they can be tested alone.
 - Docblocks say why, and give array shapes. No comments that repeat the

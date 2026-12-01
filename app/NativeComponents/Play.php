@@ -51,7 +51,7 @@ final class Play extends NativeComponent
 
     public bool $over = false;
 
-    /** Whether the hole plays itself (config gulpzone.autoplay): the demo round. */
+    /** Whether the hole plays itself (config gulp.autoplay): the demo round. */
     public bool $autoplay = false;
 
     public ?string $target = null;
@@ -70,7 +70,7 @@ final class Play extends NativeComponent
     {
         $this->secondsLeft = $this->level()->seconds;
         $this->startedAt = microtime(true);
-        $this->autoplay = config()->boolean('gulpzone.autoplay');
+        $this->autoplay = config()->boolean('gulp.autoplay');
         [$this->atX, $this->atZ] = $this->level()->holeStart;
     }
 
@@ -87,7 +87,7 @@ final class Play extends NativeComponent
     {
         $batch = Game3d::scene(SunsetSquareScene::Engine);
         resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch)
-            ->fade(0.0, Theme::Night, over: config()->float('gulpzone.home.reveal'))
+            ->fade(0.0, Theme::Night, over: config()->float('gulp.home.reveal'))
             ->send();
         if ($this->autoplay && $this->target === null) {
             $this->steer();
@@ -124,7 +124,7 @@ final class Play extends NativeComponent
         if ($reached->number > $this->tier) {
             $this->tier = $reached->number;
             $scene = resolve(SunsetSquareScene::class);
-            $seconds = config()->float('gulpzone.hole.grow_seconds');
+            $seconds = config()->float('gulp.hole.grow_seconds');
             resolve(HoleRig::class)->grow($batch, $reached, $seconds)
                 ->tween('camera-grow', $scene->framing($reached), duration: $seconds, ease: 'out', report: false)
                 ->control(HoleRig::Hole, SunsetSquareScene::Stick, $reached->speed, options: ['bounds' => $scene->bounds($reached)]);
@@ -205,7 +205,7 @@ final class Play extends NativeComponent
     private function round(): Round
     {
         $eaten = array_filter($this->eaten, fn (string $key): bool => ! str_starts_with($key, '@'), ARRAY_FILTER_USE_KEY);
-        $combo = new Combo(config()->float('gulpzone.combo.window'), config()->integer('gulpzone.combo.cap'), $this->multiplier, $this->lastSwallowAt);
+        $combo = new Combo(config()->float('gulp.combo.window'), config()->integer('gulp.combo.cap'), $this->multiplier, $this->lastSwallowAt);
 
         return new Round($combo, $this->basePoints, $this->score, $eaten);
     }

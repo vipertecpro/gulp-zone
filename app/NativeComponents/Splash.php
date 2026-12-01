@@ -51,7 +51,7 @@ final class Splash extends NativeComponent
         $batch = Game3d::scene(SunsetSquareScene::Engine);
         resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch);
         Logo::reveal($batch->fade(0.0, Theme::Night, over: 0.0))
-            ->timer(self::Done, config()->float('gulpzone.splash.hold'), clock: 'seen')
+            ->timer(self::Done, config()->float('gulp.splash.hold'), clock: 'seen')
             ->send();
     }
 

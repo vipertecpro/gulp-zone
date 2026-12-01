@@ -48,7 +48,7 @@ it('counts the round down and stops the hole at nightfall', function (): void {
 });
 
 it('plays itself when autoplay is on: off to the nearest cone, then the next after each swallow', function (): void {
-    config()->set('gulpzone.autoplay', true);
+    config()->set('gulp.autoplay', true);
 
     Native::test(Play::class)
         ->call('onReady', '{}')
@@ -58,7 +58,7 @@ it('plays itself when autoplay is on: off to the nearest cone, then the next aft
 });
 
 it('gives up on a target it has not swallowed in two seconds and picks another', function (): void {
-    config()->set('gulpzone.autoplay', true);
+    config()->set('gulp.autoplay', true);
 
     Native::test(Play::class)
         ->call('onReady', '{}')

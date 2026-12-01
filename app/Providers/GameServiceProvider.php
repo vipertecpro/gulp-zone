@@ -19,29 +19,29 @@ use App\Services\ProfileRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
-/** Binds the level being played, the classes that build its scenes, the profile, progression and feedback, from config/gulpzone.php. */
+/** Binds the level being played, the classes that build its scenes, the profile, progression and feedback, from config/gulp.php. */
 final class GameServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->singleton(LevelLoader::class, fn (): LevelLoader => new LevelLoader(
-            config()->string('gulpzone.levels_path'),
-            config()->float('gulpzone.fit_ratio'),
+            config()->string('gulp.levels_path'),
+            config()->float('gulp.fit_ratio'),
         ));
-        $this->app->singleton(Level::class, fn (Application $app): Level => $app->make(LevelLoader::class)->load(config()->string('gulpzone.level')));
+        $this->app->singleton(Level::class, fn (Application $app): Level => $app->make(LevelLoader::class)->load(config()->string('gulp.level')));
         $this->app->singleton(HoleRig::class, fn (Application $app): HoleRig => new HoleRig(
             $app->make(Level::class)->ladder,
             [
-                'mouth_margin' => config()->float('gulpzone.hole.mouth_margin'),
-                'lip_share' => config()->float('gulpzone.hole.lip_share'),
-                'lip_extra' => config()->float('gulpzone.hole.lip_extra'),
-                'lip_slope' => config()->float('gulpzone.hole.lip_slope'),
-                'rim_friction' => config()->float('gulpzone.hole.rim_friction'),
-                'apron_share' => config()->float('gulpzone.hole.apron_share'),
-                'apron_extra' => config()->float('gulpzone.hole.apron_extra'),
-                'shaft_share' => config()->float('gulpzone.hole.shaft_share'),
-                'shaft_extra' => config()->float('gulpzone.hole.shaft_extra'),
-                'wall' => config()->float('gulpzone.hole.wall'),
+                'mouth_margin' => config()->float('gulp.hole.mouth_margin'),
+                'lip_share' => config()->float('gulp.hole.lip_share'),
+                'lip_extra' => config()->float('gulp.hole.lip_extra'),
+                'lip_slope' => config()->float('gulp.hole.lip_slope'),
+                'rim_friction' => config()->float('gulp.hole.rim_friction'),
+                'apron_share' => config()->float('gulp.hole.apron_share'),
+                'apron_extra' => config()->float('gulp.hole.apron_extra'),
+                'shaft_share' => config()->float('gulp.hole.shaft_share'),
+                'shaft_extra' => config()->float('gulp.hole.shaft_extra'),
+                'wall' => config()->float('gulp.hole.wall'),
             ],
         ));
         $this->app->singleton(Autopilot::class, fn (Application $app): Autopilot => new Autopilot($app->make(Level::class)));
@@ -52,10 +52,10 @@ final class GameServiceProvider extends ServiceProvider
         $this->app->singleton(HomeScene::class, fn (Application $app): HomeScene => new HomeScene($app->make(SunsetSquareScene::class)));
         $this->app->singleton(ProfileRepository::class);
         $this->app->singleton(Progression::class, fn (): Progression => new Progression(
-            config()->integer('gulpzone.progression.score_per_coin'),
+            config()->integer('gulp.progression.score_per_coin'),
             $this->starBonus(),
-            config()->integer('gulpzone.progression.xp_base'),
-            config()->float('gulpzone.progression.xp_exponent'),
+            config()->integer('gulp.progression.xp_base'),
+            config()->float('gulp.progression.xp_exponent'),
             $this->unlocks(),
         ));
         $this->app->bind(FeedbackOutput::class, DeviceFeedback::class);
@@ -64,7 +64,7 @@ final class GameServiceProvider extends ServiceProvider
             fn (): Settings => $app->make(ProfileRepository::class)->settings(),
             fn (): float => microtime(true),
             $this->sounds(),
-            config()->float('gulpzone.feedback.haptic_gap'),
+            config()->float('gulp.feedback.haptic_gap'),
         ));
     }
 
@@ -72,8 +72,8 @@ final class GameServiceProvider extends ServiceProvider
     private function starBonus(): array
     {
         $bonus = [];
-        foreach (array_keys(config()->array('gulpzone.progression.star_bonus')) as $stars) {
-            $bonus[] = config()->integer("gulpzone.progression.star_bonus.{$stars}");
+        foreach (array_keys(config()->array('gulp.progression.star_bonus')) as $stars) {
+            $bonus[] = config()->integer("gulp.progression.star_bonus.{$stars}");
         }
 
         return $bonus;
@@ -83,8 +83,8 @@ final class GameServiceProvider extends ServiceProvider
     private function unlocks(): array
     {
         $unlocks = [];
-        foreach (array_keys(config()->array('gulpzone.progression.unlocks')) as $level) {
-            $unlocks[(int) $level] = config()->string("gulpzone.progression.unlocks.{$level}");
+        foreach (array_keys(config()->array('gulp.progression.unlocks')) as $level) {
+            $unlocks[(int) $level] = config()->string("gulp.progression.unlocks.{$level}");
         }
 
         return $unlocks;
@@ -94,10 +94,10 @@ final class GameServiceProvider extends ServiceProvider
     private function sounds(): array
     {
         $sounds = [];
-        foreach (array_keys(config()->array('gulpzone.feedback.sounds')) as $cue) {
+        foreach (array_keys(config()->array('gulp.feedback.sounds')) as $cue) {
             $sounds[(string) $cue] = [
-                'file' => config()->string("gulpzone.feedback.sounds.{$cue}.file"),
-                'volume' => config()->float("gulpzone.feedback.sounds.{$cue}.volume"),
+                'file' => config()->string("gulp.feedback.sounds.{$cue}.file"),
+                'volume' => config()->float("gulp.feedback.sounds.{$cue}.volume"),
             ];
         }
 

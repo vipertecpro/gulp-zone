@@ -7,7 +7,7 @@ namespace App\Game;
 /**
  * The player's long game, in plain PHP: coins and XP from a round, the
  * level an amount of XP reaches (100·n^1.5 XP to go from level n to the
- * next), and the skins a level-up unlocks. Values from config/gulpzone.php.
+ * next), and the skins a level-up unlocks. Values from config/gulp.php.
  */
 final readonly class Progression
 {

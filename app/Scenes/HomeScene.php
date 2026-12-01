@@ -21,8 +21,8 @@ final readonly class HomeScene
 
     public function build(): Scene
     {
-        $camera = 'gulpzone.home.camera.';
-        $vignette = 'gulpzone.home.vignette.';
+        $camera = 'gulp.home.camera.';
+        $vignette = 'gulp.home.vignette.';
 
         return $this->city
             ->city([

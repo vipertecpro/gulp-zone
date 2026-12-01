@@ -25,15 +25,15 @@ final class Logo
     /** How far (dp) each word travels as it drops in. */
     public const float Drop = 40.0;
 
-    /** Add the reveal's tweens to a batch, timings from config/gulpzone.php `splash`. */
+    /** Add the reveal's tweens to a batch, timings from config/gulp.php `splash`. */
     public static function reveal(Scene $batch): Scene
     {
-        $word = config()->float('gulpzone.splash.word_seconds');
+        $word = config()->float('gulp.splash.word_seconds');
 
         return $batch
-            ->push(self::bar(self::Gulp, $word, config()->float('gulpzone.splash.gulp_delay'), 'outBack'))
-            ->push(self::bar(self::Zone, $word, config()->float('gulpzone.splash.zone_delay'), 'outBack'))
-            ->push(self::bar(self::Glow, config()->float('gulpzone.splash.glow_seconds'), config()->float('gulpzone.splash.glow_delay'), 'inOut'));
+            ->push(self::bar(self::Gulp, $word, config()->float('gulp.splash.gulp_delay'), 'outBack'))
+            ->push(self::bar(self::Zone, $word, config()->float('gulp.splash.zone_delay'), 'outBack'))
+            ->push(self::bar(self::Glow, config()->float('gulp.splash.glow_seconds'), config()->float('gulp.splash.glow_delay'), 'inOut'));
     }
 
     /**

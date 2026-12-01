@@ -71,7 +71,7 @@ for game3d.
 app/Game/          the rules in plain PHP: tiers, the fit check, combo, score, stars, level files
 app/Scenes/        the game3d scene: the city, stand-in shapes, the hole's physics rig
 app/NativeComponents/Play.php   a round: scores what falls in, grows the hole, counts down
-config/gulpzone.php             tuning (fit ratio, combo window, the hole's colliders)
+config/gulp.php                 tuning (fit ratio, combo window, the hole's colliders)
 resources/levels/  each city as JSON: its size, the hole's five tiers, and every thing in it
 tests/             Pest: the rules, the level file, the scene and the round
 ```

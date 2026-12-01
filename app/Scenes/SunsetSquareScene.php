@@ -72,8 +72,8 @@ final readonly class SunsetSquareScene
 
         return $scene
             ->control(HoleRig::Hole, self::Stick, $tier->speed, options: [
-                'accel' => config()->float('gulpzone.hole.stick_accel'),
-                'radius' => config()->float('gulpzone.hole.stick_radius'),
+                'accel' => config()->float('gulp.hole.stick_accel'),
+                'radius' => config()->float('gulp.hole.stick_radius'),
                 'turn' => 0,
                 'camera' => true,
                 'bounds' => $this->bounds($tier),

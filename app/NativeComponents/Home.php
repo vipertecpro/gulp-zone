@@ -73,7 +73,7 @@ final class Home extends NativeComponent
         $this->leaving = false;
         $batch = Game3d::scene(SunsetSquareScene::Engine);
         resolve(SettingsApplier::class)->onWorld($this->settings(), $batch)
-            ->fade(0.0, Theme::Night, over: config()->float('gulpzone.home.reveal'))
+            ->fade(0.0, Theme::Night, over: config()->float('gulp.home.reveal'))
             ->send();
     }
 
@@ -103,7 +103,7 @@ final class Home extends NativeComponent
         resolve(Feedback::class)->confirm();
         $this->leaving = true;
         Game3d::scene(SunsetSquareScene::Engine)
-            ->fade(1.0, Theme::Night, over: config()->float('gulpzone.home.leave'))
+            ->fade(1.0, Theme::Night, over: config()->float('gulp.home.leave'))
             ->send();
     }
 
