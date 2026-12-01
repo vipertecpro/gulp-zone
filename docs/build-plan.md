@@ -15,8 +15,9 @@ in [PLUGIN_ROADMAP.md](../PLUGIN_ROADMAP.md).
   any existing hole game.
 - PHP 8.5: NativePHP Mobile 4.9 runs PHP 8.5.13 on the phone (its
   `nativephp.lock`), so the design page's PHP 8.4 target was raised.
-- Checks: `composer ci` runs Pint, PHPStan (Larastan, level max), Rector
-  (dry run) and Pest. It runs on this Mac through Muryōkūsho. GitHub
+- Checks: `composer ci` runs Pint, PHPStan (Larastan, level max, with the
+  strict and deprecation rules), Rector (dry run), Pest with architecture
+  tests, and type coverage at 100%. It runs on this Mac through Muryōkūsho. GitHub
   Actions can't install the paid plugin, so the repo has no workflow.
 - Functional checks run on the Android emulator. Anything about feel,
   frame rate or look is judged on a real phone.

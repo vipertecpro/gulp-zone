@@ -34,6 +34,11 @@ COMPOSER=composer.dev.json composer update
 - Each new model, texture, sound or font gets its CREDITS.md row in the same
   commit. Only CC0, CC-BY or your own work is accepted.
 - `composer ci` passes before a pull request: Pint, PHPStan at level max
-  with no baseline, Rector, and Pest.
+  with the strict and deprecation rules and no baseline, Rector, Pest (with
+  its architecture tests) and type coverage at 100%.
+- The profile is read and written only through `ProfileRepository`. A new
+  function that awards stars or unlocks skins keeps the commented
+  "Production" block the others have (see docs/ONLINE.md). No secret or
+  token ever goes in `.env`, config or the app bundle.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org).
   CHANGELOG.md follows Keep a Changelog.

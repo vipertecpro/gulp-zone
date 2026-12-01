@@ -26,8 +26,13 @@ Gulp Zone is being built in the open. Milestone 1 is done:
   stand-in shapes for now;
 - a 90-second round with score, combo and size bar.
 
-Still to come: the finished city models and lighting, the screens (home, modes,
-results, skins), Battle and Clear modes, hole skins, sound, and a release.
+Milestone 2 is under way. In so far: a splash screen, a home screen over the
+circling city with a mode picker, settings for sound, music, haptics and
+quality, a sound and a buzz on every tap, and a saved profile (coins, XP,
+stars, skins and settings in SQLite on the phone).
+
+Still to come: the round's HUD and results, the Levels, Solo and Battle modes,
+hole skins, music, the finished city models and lighting, and a release.
 [docs/build-plan.md](docs/build-plan.md) has the order.
 
 ## Requirements
@@ -68,12 +73,15 @@ for game3d.
 ## How it is put together
 
 ```text
-app/Game/          the rules in plain PHP: tiers, the fit check, combo, score, stars, level files
-app/Scenes/        the game3d scene: the city, stand-in shapes, the hole's physics rig
-app/NativeComponents/Play.php   a round: scores what falls in, grows the hole, counts down
-config/gulp.php                 tuning (fit ratio, combo window, the hole's colliders)
-resources/levels/  each city as JSON: its size, the hole's five tiers, and every thing in it
-tests/             Pest: the rules, the level file, the scene and the round
+app/Game/              the rules in plain PHP: tiers, fit, combo, score, stars, progression
+app/Scenes/            the game3d scenes: the city, stand-in shapes, the hole's physics rig
+app/NativeComponents/  the screens: Splash, Home (with Settings) and Play
+app/Services/          the profile (ProfileRepository), feedback, settings
+app/Sync/              optional online sync, off by default (docs/ONLINE.md)
+config/gulp.php        tuning and switches (env prefix GULP_)
+database/migrations/   the profile, level results and skin unlocks, in SQLite on the phone
+resources/levels/      each city as JSON: its size, the hole's five tiers, and every thing in it
+tests/                 Pest: the rules, the screens, the scene, the profile, the arch rules
 ```
 
 ## How it uses game3d
@@ -193,9 +201,13 @@ composer ci
 ```
 
 This runs, in order: `composer validate`, `composer audit`, Pint (the Laravel
-preset), PHPStan through Larastan at level max, Rector (dry run) and Pest. The
-rules in `app/Game` are plain PHP and need no phone. Everything else needs the
-licensed plugin installed.
+preset), PHPStan through Larastan at level max with the strict and deprecation
+rule sets (no baseline, no ignores), Rector (dry run), Pest, and Pest's type
+coverage at 100%. The Pest suite includes architecture tests: strict types in
+every file, final classes in `app/`, no debug output, and game rules in
+`app/Game` that make no framework or plugin calls. The rules in `app/Game` are
+plain PHP and need no phone. Everything else needs the licensed plugin
+installed.
 
 ## Contributing
 
