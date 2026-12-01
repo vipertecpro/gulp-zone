@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\NativeComponents;
+
+use App\Game\Mode;
+use App\Game\Progression;
+use App\Game\Quality;
+use App\Game\Settings;
+use App\Scenes\HomeScene;
+use App\Scenes\SunsetSquareScene;
+use App\Services\Feedback;
+use App\Services\ProfileRepository;
+use App\Services\SettingsApplier;
+use App\Ui\Theme;
+use Illuminate\View\View;
+use Native\Mobile\Edge\NativeComponent;
+use Native\Mobile\Edge\Transition;
+use Vipertecpro\Game3d\Facades\Game3d;
+use Vipertecpro\Game3d\Scene;
+
+/**
+ * The menu over the orbiting city: coins and level, the wordmark, the
+ * mode picker, Play, Skins and Settings. It shows Splash's running world
+ * (the same scene), lifts the night off it as it opens, and lays the
+ * night back down before handing over to Play.
+ */
+final class Home extends NativeComponent
+{
+    public string $mode = 'timed';
+
+    public int $coins = 0;
+
+    public int $level = 1;
+
+    public bool $settingsOpen = false;
+
+    public bool $sound = true;
+
+    public bool $music = true;
+
+    public bool $haptics = true;
+
+    public string $quality = 'auto';
+
+    /** What the "coming next" sheet is about: a mode's value or `skins`; null when it is closed. */
+    public ?string $soon = null;
+
+    /** Play was pressed: the night is falling, and Play opens when it is down. */
+    public bool $leaving = false;
+
+    public function mount(): void
+    {
+        $profile = resolve(ProfileRepository::class)->load();
+        $this->mode = $profile->mode->value;
+        $this->coins = $profile->coins;
+        $this->level = resolve(Progression::class)->level($profile->xp);
+        $this->sound = $profile->sound;
+        $this->music = $profile->music;
+        $this->haptics = $profile->haptics;
+        $this->quality = $profile->quality->value;
+    }
+
+    public function world(): Scene
+    {
+        return resolve(HomeScene::class)->build();
+    }
+
+    /** Home shows the world (Splash's, or its own again after a round): lift the night. Safe to run again. */
+    public function onReady(string $payload = ''): void
+    {
+        $this->leaving = false;
+        $batch = Game3d::scene(SunsetSquareScene::Engine);
+        resolve(SettingsApplier::class)->onWorld($this->settings(), $batch)
+            ->fade(0.0, Theme::Night, over: config()->float('gulpzone.home.reveal'))
+            ->send();
+    }
+
+    public function pickMode(string $mode): void
+    {
+        $chosen = Mode::tryFrom($mode);
+        if (! $chosen instanceof Mode) {
+            return;
+        }
+        resolve(Feedback::class)->tap();
+        $this->mode = resolve(ProfileRepository::class)->chooseMode($chosen)->mode->value;
+    }
+
+    /** Play: the round for a mode that has one, the "coming next" sheet for the rest. */
+    public function play(): void
+    {
+        if ($this->leaving) {
+            return;
+        }
+        $mode = Mode::tryFrom($this->mode) ?? Mode::Timed;
+        if (! $mode->playable()) {
+            resolve(Feedback::class)->tap();
+            $this->soon = $mode->value;
+
+            return;
+        }
+        resolve(Feedback::class)->confirm();
+        $this->leaving = true;
+        Game3d::scene(SunsetSquareScene::Engine)
+            ->fade(1.0, Theme::Night, over: config()->float('gulpzone.home.leave'))
+            ->send();
+    }
+
+    /** The night is down after Play: open the round. */
+    public function onFade(string $payload): void
+    {
+        $data = json_decode($payload, true);
+        $to = is_array($data) ? ($data['to'] ?? null) : null;
+        if (! $this->leaving || ! is_numeric($to) || (float) $to < 1.0) {
+            return;
+        }
+        $this->navigate('/play', transition: Transition::Fade);
+    }
+
+    public function openSkins(): void
+    {
+        resolve(Feedback::class)->tap();
+        $this->soon = 'skins';
+    }
+
+    public function closeSoon(): void
+    {
+        resolve(Feedback::class)->tap();
+        $this->soon = null;
+    }
+
+    public function openSettings(): void
+    {
+        resolve(Feedback::class)->tap();
+        $this->settingsOpen = true;
+    }
+
+    public function closeSettings(): void
+    {
+        resolve(Feedback::class)->confirm();
+        $this->settingsOpen = false;
+    }
+
+    public function updatedSound(): void
+    {
+        $this->saveSettings();
+    }
+
+    public function updatedMusic(): void
+    {
+        $this->saveSettings();
+    }
+
+    public function updatedHaptics(): void
+    {
+        $this->saveSettings();
+    }
+
+    public function setQuality(string $quality): void
+    {
+        if (! Quality::tryFrom($quality) instanceof Quality) {
+            return;
+        }
+        $this->quality = $quality;
+        $settings = $this->saveSettings();
+        resolve(SettingsApplier::class)->quality($settings, Game3d::scene(SunsetSquareScene::Engine))->send();
+    }
+
+    /** The line on the "coming next" sheet. */
+    public function soonText(): string
+    {
+        $mode = $this->soon === null ? null : Mode::tryFrom($this->soon);
+
+        return $mode instanceof Mode
+            ? $mode->label().' is coming next. Timed is ready to play now.'
+            : 'Hole skins are coming next: Violet Rim, Monster Mouth, Alien Maw and Star Vortex.';
+    }
+
+    public function render(): View
+    {
+        return view('native.home', [
+            'modes' => Mode::cases(),
+            'chosen' => Mode::tryFrom($this->mode) ?? Mode::Timed,
+            'qualities' => Quality::cases(),
+        ]);
+    }
+
+    private function settings(): Settings
+    {
+        return new Settings($this->sound, $this->music, $this->haptics, Quality::tryFrom($this->quality) ?? Quality::Auto);
+    }
+
+    /** Save the switches, set the volumes, and answer the tap with the new settings (a sound only if sound is now on). */
+    private function saveSettings(): Settings
+    {
+        $settings = $this->settings();
+        resolve(ProfileRepository::class)->saveSettings($settings);
+        resolve(SettingsApplier::class)->volumes($settings);
+        resolve(Feedback::class)->tap();
+
+        return $settings;
+    }
+}

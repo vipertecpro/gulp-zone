@@ -12,6 +12,9 @@ use App\Game\Round;
 use App\Scenes\HoleRig;
 use App\Scenes\StandIns;
 use App\Scenes\SunsetSquareScene;
+use App\Services\ProfileRepository;
+use App\Services\SettingsApplier;
+use App\Ui\Theme;
 use Illuminate\View\View;
 use Native\Mobile\Edge\NativeComponent;
 use Vipertecpro\Game3d\Facades\Game3d;
@@ -79,9 +82,13 @@ final class Play extends NativeComponent
         return $this->autoplay ? $scene->timer(self::Pilot, 2.0, repeat: 0, clock: 'seen') : $scene;
     }
 
-    /** The world is on screen: a hole that plays itself sets off. */
+    /** The world is on screen: the night Home laid down lifts, the player's settings apply, and a hole that plays itself sets off. */
     public function onReady(string $payload = ''): void
     {
+        $batch = Game3d::scene(SunsetSquareScene::Engine);
+        resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch)
+            ->fade(0.0, Theme::Night, over: config()->float('gulpzone.home.reveal'))
+            ->send();
         if ($this->autoplay && $this->target === null) {
             $this->steer();
         }

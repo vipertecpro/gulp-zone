@@ -431,8 +431,10 @@ return [
         |          'light' - Light/white icons
         |          'dark'  - Dark icons
         |
+        | Gulp Zone is always dark (night #0b0e26), so its icons are light.
+        |
         */
-        'status_bar_style' => 'auto',
+        'status_bar_style' => 'light',
 
         /*
         |--------------------------------------------------------------------------

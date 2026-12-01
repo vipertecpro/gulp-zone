@@ -5,16 +5,25 @@ declare(strict_types=1);
 use App\Game\Level;
 use App\Game\PropKind;
 use App\Scenes\HoleRig;
+use App\Scenes\HomeScene;
 use App\Scenes\Layers;
 use App\Scenes\Shape;
 use App\Scenes\StandIns;
 use App\Scenes\SunsetSquareScene;
 use Vipertecpro\Game3d\Facades\Game3d;
 
-it('builds a scene the engine takes whole: no command set aside', function (): void {
-    $scene = resolve(SunsetSquareScene::class)->build();
+it('builds scenes the engine takes whole: no command set aside', function (): void {
+    expect(resolve(SunsetSquareScene::class)->build()->validate())->toBe([])
+        ->and(resolve(HomeScene::class)->build()->validate())->toBe([]);
+});
 
-    expect($scene->validate())->toBe([]);
+it('circles the plaza behind the menu, edges dimmed, and starts at the automatic quality', function (): void {
+    $commands = collect(resolve(HomeScene::class)->build()->toArray());
+
+    expect($commands->firstWhere('cmd', 'camera.orbit'))->toMatchArray(['point' => [0.0, 0.0, 0.0], 'spin' => 4.0])
+        ->and($commands->where('cmd', 'camera.orbit'))->toHaveCount(1)
+        ->and(data_get($commands->firstWhere('cmd', 'look'), 'vignette.color'))->toBe('#0b0e26')
+        ->and($commands->firstWhere('cmd', 'quality'))->toMatchArray(['preset' => 'auto']);
 });
 
 it('stands every thing in the city with a body on the layer of the tier that fits it', function (): void {
@@ -69,4 +78,10 @@ it('makes every stand-in narrow enough to drop through the hole of the tier that
 
         expect($reach)->toBeLessThanOrEqual($level->ladder->fitRatio * $tier->radius, $kind->value);
     }
+});
+
+it('turns the menu vignette off for the round, as the look outlasts a scene', function (): void {
+    $look = collect(resolve(SunsetSquareScene::class)->build()->toArray())->firstWhere('cmd', 'look');
+
+    expect(data_get($look, 'vignette'))->toBeFalse();
 });

@@ -103,6 +103,14 @@ credited in [CREDITS.md](CREDITS.md), file by file, in the same commit that
 adds it. Milestone 1 uses no outside models yet: the city is drawn with simple
 shapes made in code.
 
+The fonts and sounds the game ships so far:
+
+| Asset | Author | Source | Licence |
+|---|---|---|---|
+| Baloo 2 (titles and numbers) | The Baloo 2 Project Authors (Ek Type) | [Google Fonts](https://fonts.google.com/specimen/Baloo+2) | [SIL OFL 1.1](resources/fonts/Baloo2-OFL.txt) |
+| Inter (text) | The Inter Project Authors | [Google Fonts](https://fonts.google.com/specimen/Inter) | [SIL OFL 1.1](resources/fonts/Inter-OFL.txt) |
+| Interface Sounds (tap, confirm, unlock) | Kenney | [kenney.nl](https://kenney.nl/assets/interface-sounds) | [CC0 1.0](docs/licences/kenney-interface-sounds.txt) |
+
 Building your own game? Free sources to start from:
 
 | Source | What | Licence |

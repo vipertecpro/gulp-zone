@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+use App\NativeComponents\Home;
 use App\NativeComponents\Play;
+use App\NativeComponents\Splash;
 use Illuminate\Support\Facades\Route;
 
 /*
-| Gulp Zone's screens. Milestone 1 opens straight into a round; splash,
-| home, results and the rest arrive in milestone 3.
+| Gulp Zone's screens: Splash opens the app and hands over to Home, which
+| starts a round. Results, Skins and Levels arrive in the next phases.
 */
 
-Route::native('/', Play::class);
+Route::native('/', Splash::class);
+Route::native('/home', Home::class);
+Route::native('/play', Play::class);

@@ -13,7 +13,8 @@ use Vipertecpro\Game3d\Scene;
  * Sunset Square as a game3d scene: the low warm light, the block's ground,
  * roads and plaza, every thing to eat (as stand-ins until the real models
  * land), the hole and its camera. Built once per round; everything that
- * changes during the round goes as batches (HoleRig::grow).
+ * changes during the round goes as batches (HoleRig::grow). `city()` is the
+ * same world with no camera, for the menu screens (HomeScene).
  */
 final readonly class SunsetSquareScene
 {
@@ -23,7 +24,23 @@ final readonly class SunsetSquareScene
 
     public function __construct(private Level $level, private HoleRig $rig) {}
 
+    /** The round: the city, with the camera following the hole. */
     public function build(): Scene
+    {
+        $tier = $this->level->ladder->first();
+
+        return $this->city()
+            ->orbitCamera(HoleRig::Hole, $this->framing($tier) + ['fov' => $this->level->cameraFov, 'angle' => 0]);
+    }
+
+    /**
+     * The city, its light and look, every thing to eat and the hole, with no
+     * camera. The quality starts at `auto`; a player's own choice goes as a
+     * batch once the world is up, so the scene never depends on it.
+     *
+     * @param  array{midPoint?: float, roundness?: float, feather?: float, color?: string}|false  $vignette  edges dimmed (the menu); false turns off one a menu's scene left, as the look outlasts a scene
+     */
+    public function city(array|false $vignette = false): Scene
     {
         $tier = $this->level->ladder->first();
         [$x, $z] = $this->level->holeStart;
@@ -37,8 +54,8 @@ final readonly class SunsetSquareScene
                 ambient: 28000,
                 sun: ['direction' => [0.55, -0.42, 0.72], 'intensity' => 95000, 'shadows' => true, 'shadowFar' => 80],
             )
-            ->look('agx', contrast: 1.06, vibrance: 1.1, whiteBalance: [0.12, 0.0])
-            ->quality('medium')
+            ->look('agx', contrast: 1.06, vibrance: 1.1, whiteBalance: [0.12, 0.0], vignette: $vignette)
+            ->quality('auto')
             ->passThrough(Layers::passThrough(count($this->level->ladder->tiers)));
 
         $this->ground($scene, $halfWidth, $halfDepth);
@@ -60,8 +77,7 @@ final readonly class SunsetSquareScene
                 'turn' => 0,
                 'camera' => true,
                 'bounds' => $this->bounds($tier),
-            ])
-            ->orbitCamera(HoleRig::Hole, $this->framing($tier) + ['fov' => $this->level->cameraFov, 'angle' => 0]);
+            ]);
     }
 
     /**

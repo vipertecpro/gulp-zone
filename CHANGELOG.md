@@ -20,3 +20,15 @@ follow [Semantic Versioning](https://semver.org).
   PHP with Pest tests.
 - `composer ci`: validate, audit, Pint, PHPStan at level max, Rector and
   Pest.
+- Milestone 2, phase A (the app shell):
+  - Splash: night from the first frame the app draws, the GULP ZONE wordmark
+    dropping in (run by the engine) while the city loads, then a fade to Home;
+  - Home: the city circling behind the menu, coins and level, a mode picker
+    (Levels, Timed, Battle, Solo; the choice is saved), Play, Skins and
+    Settings; Play fades into the round;
+  - Settings: sound, music and haptics switches and the quality, saved on the
+    phone and applied at once;
+  - the theme (palette, spacing, Baloo 2 and Inter) and the ui components;
+  - a sound and a buzz on every tap, each with its own switch;
+  - the profile (coins, XP, skins, settings, mode, stars) and the
+    progression rules (coins, XP levels, unlocks) with Pest tests.

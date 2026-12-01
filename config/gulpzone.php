@@ -49,4 +49,68 @@ return [
         'stick_radius' => 0.08,
         'stick_accel' => 40.0,
     ],
+
+    // A new player's profile (the one saved row in `profiles`).
+    'profile' => [
+        'mode' => 'timed',
+        'skin' => 'violet-rim',
+        'quality' => 'auto',
+    ],
+
+    // The hole skins, in the order the Skins screen shows them.
+    'skins' => ['violet-rim', 'monster-mouth', 'alien-maw', 'star-vortex'],
+
+    'progression' => [
+        // Coins for a result: the score divided by this, plus the bonus for its stars (0 to 3).
+        'score_per_coin' => 10,
+        'star_bonus' => [0, 10, 25, 50],
+        // XP to go from level n to n + 1: base · n^exponent.
+        'xp_base' => 100,
+        'xp_exponent' => 1.5,
+        // Skins a level unlocks when it is reached.
+        'unlocks' => [
+            3 => 'monster-mouth',
+            6 => 'alien-maw',
+            10 => 'star-vortex',
+        ],
+    ],
+
+    'feedback' => [
+        // Seconds that must pass between two buzzes.
+        'haptic_gap' => 0.15,
+        // Kenney Interface Sounds (CC0), under resources/game3d/sfx.
+        'sounds' => [
+            'tap' => ['file' => 'sfx/select_001.ogg', 'volume' => 0.7],
+            'confirm' => ['file' => 'sfx/confirmation_001.ogg', 'volume' => 0.8],
+            'unlock' => ['file' => 'sfx/confirmation_004.ogg', 'volume' => 0.9],
+        ],
+    ],
+
+    'splash' => [
+        // The logo's reveal, seconds: each word drops in (staggered), then the glow comes up.
+        'word_seconds' => 0.6,
+        'gulp_delay' => 0.05,
+        'zone_delay' => 0.25,
+        'glow_delay' => 0.55,
+        'glow_seconds' => 0.6,
+        // From the world's first frame to the switch to Home.
+        'hold' => 1.6,
+    ],
+
+    'home' => [
+        // The orbit round the plaza behind the menu.
+        'camera' => [
+            'distance' => 38.0,
+            'height' => 24.0,
+            'spin' => 4.0,
+            'fov' => 52.0,
+            // Aim below the plaza so the city sits under the logo, clear of the buttons.
+            'look' => -6.0,
+        ],
+        // The edges dimmed for the menu's legibility.
+        'vignette' => ['midPoint' => 0.42, 'roundness' => 0.6, 'feather' => 0.55],
+        // Seconds the night lifts over as Home shows, and falls over as Play starts.
+        'reveal' => 0.9,
+        'leave' => 0.35,
+    ],
 ];
