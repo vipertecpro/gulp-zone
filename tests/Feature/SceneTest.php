@@ -45,7 +45,7 @@ it('grows in place: re-shapes the hole and widens the mouth to the new tier', fu
     $sets = collect($batch->toArray())->where('cmd', 'body.set')->keyBy('entity');
 
     expect($batch->validate())->toBe([])
-        ->and(data_get($sets[HoleRig::Hole] ?? null, 'parts.0.inner'))->toBe(0.9)
+        ->and(data_get($sets[HoleRig::Hole] ?? null, 'parts.0.inner'))->toBe(1.1)
         ->and(data_get($sets[HoleRig::Mouth] ?? null, 'onContact.'.Layers::fits(2).'.0.layer'))->toBe(Layers::falling(2))
         ->and(collect($batch->toArray())->where('cmd', 'body')->all())->toBe([]);
 });
