@@ -6,8 +6,12 @@ follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
 ### Added
 
+- A 65-second demo video of the finished game, recorded on the Android
+  emulator and attached to the v0.1.0 release.
 - Milestone 1:
   - the hole steered with one finger;
   - things that fit tip over the rim and sink under Jolt physics, and things

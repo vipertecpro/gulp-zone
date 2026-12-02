@@ -13,7 +13,7 @@
 
 <p align="center"><sub>Every picture here is from the Android emulator, not a phone.</sub></p>
 
-**Demo video:** a 60-second video of the finished game is on its way; its link goes here once it's recorded.
+**Demo video:** [65 seconds of the finished game](https://github.com/vipertecpro/gulp-zone/releases/download/v0.1.0/gulp-zone-demo-emulator-720p.mp4) at real speed, recorded on the Android emulator, from the [v0.1.0 release](https://github.com/vipertecpro/gulp-zone/releases/tag/v0.1.0).
 
 <table>
   <tr>
@@ -74,8 +74,7 @@ a paid product: **[get it at vipertecpro.com/products/game3d-engine](https://vip
   in SQLite. Nothing leaves the phone. An optional server sync is written
   and shipped commented out ([docs/ONLINE.md](docs/ONLINE.md)).
 
-Still to come: the demo video. Battle, against three computer-controlled
-holes, waits for version 2.
+Battle, against three computer-controlled holes, waits for version 2.
 
 ## Requirements
 
