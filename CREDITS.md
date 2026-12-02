@@ -49,6 +49,7 @@ it. Each pack's licence file is kept in docs/licences/.
 | Lilita One | resources/fonts/LilitaOne-Regular.ttf | Juan Montoreano | [Google Fonts](https://fonts.google.com/specimen/Lilita+One), via `php artisan native:font` | SIL OFL 1.1, text in resources/fonts/LilitaOne-OFL.txt | None |
 | Inter, Regular and SemiBold | resources/fonts/Inter-Regular.ttf, Inter-SemiBold.ttf; a copy of Regular in resources/game3d/fonts/Inter-Regular.ttf for the hole's labels (ring and arrow) | The Inter Project Authors | [Google Fonts](https://fonts.google.com/specimen/Inter), via `php artisan native:font` | SIL OFL 1.1, text in resources/fonts/Inter-OFL.txt | None |
 | Interface Sounds 1.0: select_001, confirmation_001, confirmation_004, pluck_001 | resources/game3d/sfx/select_001.ogg, confirmation_001.ogg, confirmation_004.ogg, pluck_001.ogg | Kenney | [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds) | CC0 1.0, text in docs/licences/kenney-interface-sounds.txt | None |
+| Loop Town (the music) | resources/game3d/music/loop-town.ogg | Fupi | [opengameart.org/content/loop-town](https://opengameart.org/content/loop-town) | CC0 1.0, as the page states; the page and the CC0 legal code in docs/licences/opengameart-loop-town.txt | None to the sound (the file is the page's loopcity.ogg); its tags rewritten by a stream copy to carry the title, author, licence and source |
 
 ## Software
 

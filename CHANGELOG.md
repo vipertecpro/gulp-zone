@@ -186,6 +186,11 @@ follow [Semantic Versioning](https://semver.org).
   emulator (`docs/media`, with the social preview drawn by
   `art/social-preview.swift`).
 
+- Music: one CC0 loop (Loop Town by Fupi, from OpenGameArt) through game3d's
+  music player, on the menus and in every round. The Music switch starts and
+  stops it; a round plays it quieter (`gulp.music.volume`) and dips it as the
+  hole grows a size (`mix` `duck`).
+
 ### Changed
 
 - game3d `^2.5.1`: wheels roll however a vehicle moves (PLUGIN_ROADMAP

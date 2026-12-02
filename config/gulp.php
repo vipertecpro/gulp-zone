@@ -251,6 +251,21 @@ return [
         ],
     ],
 
+    'music' => [
+        // game3d's music player plays every track in resources/game3d/<folder>: one loop,
+        // Loop Town by Fupi (OpenGameArt, CC0). It plays on from screen to screen.
+        'folder' => 'music',
+        // Seconds it fades in over as it starts (and each time the loop comes round).
+        'fade' => 1.5,
+        // Its volume, 0 to 1: on the menus, and lower in a round, where the hole's growth and the clock matter more.
+        'volume' => [
+            'menu' => 0.7,
+            'round' => 0.45,
+        ],
+        // As the hole grows a size, the music dips under the moment: dB, then seconds.
+        'grow_duck' => ['db' => -8.0, 'attack' => 0.05, 'hold' => 0.6, 'release' => 0.5],
+    ],
+
     'feedback' => [
         // Seconds that must pass between two buzzes.
         'haptic_gap' => 0.15,

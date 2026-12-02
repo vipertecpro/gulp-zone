@@ -18,7 +18,8 @@ use Vipertecpro\Game3d\Scene;
  * - `begin()`: the orbit stops and the camera flies down behind the hole,
  *   the menu's dimmed edges ease out, and (on landing, in the engine) the
  *   hole's control comes on, the clock starts and GO! pops.
- * - `swallowed()` and `grew()`: the HUD's pops, as Motion bars.
+ * - `swallowed()` and `grew()`: the HUD's pops, as Motion bars; growing
+ *   also dips the music under the moment (`mix` `duck`).
  * - `end()`: the hole stops, the end banner pops, and a seen-clock timer
  *   says when to show Results.
  * - `nightfall()` and `again()`: night over the world, then the world put
@@ -81,10 +82,13 @@ final readonly class RoundStage
         return $comboStepped ? $batch->push(Motion::bar(self::Combo, $pop, ease: 'outBack')) : $batch;
     }
 
-    /** The hole grew a size: the size badge pops. */
+    /** The hole grew a size: the size badge pops, and the music dips under it. */
     public function grew(Scene $batch): Scene
     {
-        return $batch->push(Motion::bar(self::Grow, config()->float('gulp.round.pop') * 2, ease: 'outBack'));
+        $duck = static fn (string $key): float => config()->float('gulp.music.grow_duck.'.$key);
+
+        return $batch->push(Motion::bar(self::Grow, config()->float('gulp.round.pop') * 2, ease: 'outBack'))
+            ->mix(duck: ['db' => $duck('db'), 'attack' => $duck('attack'), 'hold' => $duck('hold'), 'release' => $duck('release')]);
     }
 
     /** The round is over: the hole stops where it is, the end banner pops, and Results follows after `round.results_after`. */

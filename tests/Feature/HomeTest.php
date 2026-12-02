@@ -153,6 +153,23 @@ it('badges Skins once the coins buy a skin, and says what PLAY starts', function
         ->assertSee('Level 1');
 });
 
+it('plays the music loop at the menu volume once the world is up', function (): void {
+    Native::test(Home::class)
+        ->call('onReady', '{}')
+        ->assertNativeCalled('Game3d.Audio', fn (array $params): bool => $params === ['effects' => 1, 'music' => 0.7])
+        ->assertNativeCalled('Game3d.Music', fn (array $params): bool => $params === ['action' => 'play', 'folder' => 'music', 'fade' => 1.5, 'crossfade' => 3]);
+});
+
+it('keeps the music stopped while Music is off', function (): void {
+    $repository = resolve(ProfileRepository::class);
+    $repository->saveSettings($repository->settings()->flipped('music'));
+
+    Native::test(Home::class)
+        ->call('onReady', '{}')
+        ->assertNativeCalled('Game3d.Music', fn (array $params): bool => $params === ['action' => 'stop'])
+        ->assertNativeCalledTimes('Game3d.Music', 1);
+});
+
 it('turns a setting over from its switch, and saves it', function (): void {
     Native::test(Home::class)
         ->call('openSettings')
@@ -185,7 +202,7 @@ it('saves each setting as it changes, and applies sound, music and quality', fun
         ->call('setQuality', 'low')
         ->call('setQuality', 'ultra')
         ->assertSet('quality', 'low')
-        ->assertNativeCalled('Game3d.Audio', fn (array $params): bool => $params === ['effects' => 0, 'music' => 1])
+        ->assertNativeCalled('Game3d.Audio', fn (array $params): bool => $params === ['effects' => 0, 'music' => 0.7])
         ->call('closeSettings')
         ->assertSet('settingsOpen', false);
 

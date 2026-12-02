@@ -140,14 +140,30 @@ it('ignores collisions that are not with the bottom sensor, and ids it does not 
         ->assertSet('basePoints', 0);
 });
 
-it('grows a size once the base points reach it, and pops the size badge', function (): void {
+it('grows a size once the base points reach it, pops the size badge and dips the music', function (): void {
     $screen = Native::test(Play::class);
     foreach (range(0, 9) as $index) {
         $screen->call('onCollision', fell('bench-'.$index));
     }
     $screen->assertSet('basePoints', 7500)
         ->assertSet('tier', 2)
-        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'tween', 'id' => RoundStage::Grow]));
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'tween', 'id' => RoundStage::Grow]))
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'mix', 'duck' => ['db' => -8, 'attack' => 0.05, 'hold' => 0.6, 'release' => 0.5]]));
+});
+
+it('plays the music quieter in a round, and stops and starts it from Pause\'s switch', function (): void {
+    Native::test(Play::class)
+        ->call('onReady', '{}')
+        ->assertNativeCalled('Game3d.Audio', fn (array $params): bool => $params === ['effects' => 1, 'music' => 0.45])
+        ->assertNativeCalled('Game3d.Music', fn (array $params): bool => $params === ['action' => 'play', 'folder' => 'music', 'fade' => 1.5, 'crossfade' => 3])
+        ->call('pause')
+        ->call('toggleSetting', 'music')
+        ->assertNativeCalled('Game3d.Music', fn (array $params): bool => $params === ['action' => 'stop'])
+        ->assertNativeCalled('Game3d.Audio', fn (array $params): bool => $params === ['effects' => 1])
+        ->call('toggleSetting', 'music')
+        ->assertNativeCalledTimes('Game3d.Music', 3);
+
+    expect(resolve(ProfileRepository::class)->load()->fresh()?->music)->toBeTrue();
 });
 
 it('counts a Timed round down, hurries its last seconds, and ends it at zero', function (): void {
@@ -237,7 +253,7 @@ it('turns sound, music and haptics over from Pause\'s switches, saved and applie
         ->assertSee('Sound, on')
         ->call('toggleSetting', 'sound')
         ->assertSee('Sound, off')
-        ->assertNativeCalled('Game3d.Audio', fn (array $params): bool => $params === ['effects' => 0, 'music' => 1])
+        ->assertNativeCalled('Game3d.Audio', fn (array $params): bool => $params === ['effects' => 0, 'music' => 0.45])
         ->call('toggleSetting', 'haptics')
         ->assertSee('Haptics, off');
 

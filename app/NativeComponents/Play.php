@@ -24,6 +24,7 @@ use App\Scenes\HoleRig;
 use App\Scenes\RoundStage;
 use App\Scenes\Worlds;
 use App\Services\Feedback;
+use App\Services\MusicSpot;
 use App\Services\ProfileRepository;
 use App\Services\SettingsApplier;
 use App\Ui\Motion;
@@ -162,7 +163,7 @@ final class Play extends NativeComponent
         $batch = Game3d::scene(CityScene::Engine);
         $profile = resolve(ProfileRepository::class)->load();
         $this->worlds()->rig($this->level)->wear($batch, Skin::tryFrom($profile->equipped_skin) ?? Skin::VioletRim);
-        resolve(SettingsApplier::class)->onWorld($profile->settings(), $batch, $this->worlds()->life($this->level));
+        resolve(SettingsApplier::class)->onWorld($profile->settings(), $batch, $this->worlds()->life($this->level), MusicSpot::Round);
         $this->stage()->begin($batch, $this->level()->ladder->first(), $this->modeRules());
         if ($this->autoplay) {
             // Every two seconds of world time (held by pause), the autopilot checks it is getting somewhere.
@@ -304,7 +305,7 @@ final class Play extends NativeComponent
         $repository = resolve(ProfileRepository::class);
         $settings = $repository->settings()->flipped($switch);
         $repository->saveSettings($settings);
-        resolve(SettingsApplier::class)->volumes($settings);
+        resolve(SettingsApplier::class)->volumes($settings, MusicSpot::Round);
         resolve(Feedback::class)->tap();
     }
 

@@ -67,12 +67,14 @@ a paid product: **[get it at vipertecpro.com/products/game3d-engine](https://vip
   Results with count-ups and the XP bar, a coins-only Skins screen (four
   hole skins; nothing is sold for money) and Settings (sound, music,
   haptics, graphics quality).
+- **Sound:** a tap sound and a haptic on every button, a chime per star, and
+  one music loop through game3d's music player: full on the menus, quieter
+  in a round and dipping as the hole grows. Each has its own switch.
 - **Saved on the phone:** coins, XP, stars, best scores, skins and settings
   in SQLite. Nothing leaves the phone. An optional server sync is written
   and shipped commented out ([docs/ONLINE.md](docs/ONLINE.md)).
 
-Still to come: the demo video, and a music loop (the Music switch is in,
-with nothing to play yet). Battle, against three computer-controlled
+Still to come: the demo video. Battle, against three computer-controlled
 holes, waits for version 2.
 
 ## Requirements
@@ -137,6 +139,7 @@ config/gulp.php        tuning and switches (env prefix GULP_)
 database/migrations/   the profile, level results and skin unlocks, in SQLite on the phone
 resources/levels/      each city as JSON: its size, the hole's tiers, every thing in it, its routes (lab-*: test blocks)
 resources/game3d/city/ the city's models (GLB, meshopt), credited file by file in CREDITS.md
+resources/game3d/music/ the music loop (OGG), played by game3d's music player
 resources/views/       the screens' Blade views and the ui components
 tests/                 Pest: the rules, the screens, the scene, the profile, the arch rules
 docs/                  the online sync guide, the build plan, the asset licences, README media
@@ -229,7 +232,7 @@ code.
 | food-cart.glb, bus-shelter.glb, clock-tower.glb | Gulp Zone | this repository | MIT | our own, made in Blender |
 | hole/funnel.glb (the hole's funnel) | Gulp Zone | this repository | MIT | our own, made in Blender: an inside-out cone with a grey-to-black gradient that each skin tints |
 
-The screens' art, fonts and sounds:
+The screens' art, fonts, sounds and music:
 
 | Asset | Author | Source | Licence | Changes |
 |---|---|---|---|---|
@@ -239,6 +242,7 @@ The screens' art, fonts and sounds:
 | Baloo 2 (titles and numbers) | The Baloo 2 Project Authors (Ek Type) | [Google Fonts](https://fonts.google.com/specimen/Baloo+2) | [SIL OFL 1.1](resources/fonts/Baloo2-OFL.txt) | none |
 | Inter (text, and the hole's ring and arrow labels) | The Inter Project Authors | [Google Fonts](https://fonts.google.com/specimen/Inter) | [SIL OFL 1.1](resources/fonts/Inter-OFL.txt) | none |
 | Interface Sounds (tap, confirm, unlock, star) | Kenney | [kenney.nl](https://kenney.nl/assets/interface-sounds) | [CC0 1.0](docs/licences/kenney-interface-sounds.txt) | none |
+| Loop Town (the music, resources/game3d/music/loop-town.ogg) | Fupi | [OpenGameArt](https://opengameart.org/content/loop-town) | [CC0 1.0](docs/licences/opengameart-loop-town.txt) | none to the sound; licence and source written into its tags |
 
 Building your own game? Free sources to start from:
 
