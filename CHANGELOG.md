@@ -179,8 +179,23 @@ follow [Semantic Versioning](https://semver.org).
   - a tap sound and a haptic on every button, in the safe area on every
     screen.
 
+- The final review: a CI workflow on GitHub Actions (Pint, and PHPStan and
+  Pest on the game rules, with the paid plugin taken out), Dependabot for
+  the workflow's actions, issue and pull request templates, the Contributor
+  Covenant 2.1 as the code of conduct, and README pictures from the
+  emulator (`docs/media`, with the social preview drawn by
+  `art/social-preview.swift`).
+
 ### Changed
 
+- game3d `^2.5.1`: wheels roll however a vehicle moves (PLUGIN_ROADMAP
+  G-23), so the held vehicles no longer carry a spin velocity, and a file
+  with an all-zero accessor keeps its clips (G-25), so the people's model
+  files are glTF Transform's own output again, without the written-in zeros.
+- Results writes the score and coins with thousands separators (16,750), as
+  the other screens do; each comma shows once the count-up reaches it.
+- LICENSE is the plain MIT text; the note on assets and the plugin moved to
+  the README.
 - game3d `^2.5`: the hole's arrow and rim outline are drawn over every
   model (`onTop`), so a shop in front of the hole no longer hides them
   (PLUGIN_ROADMAP G-21). The window that cuts big things away over the hole

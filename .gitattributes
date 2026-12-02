@@ -6,6 +6,25 @@
 *.md diff=markdown
 *.php diff=php
 
+# Binary assets: never diffed or line-ending converted.
+*.glb binary
+*.gif binary
+*.jpg binary
+*.ktx2 binary
+*.mp4 binary
+*.ogg binary
+*.png binary
+*.ttf binary
+*.webp binary
+
+# Written by tools, not by hand.
+/resources/game3d-facts.json linguist-generated
+/AGENTS.md linguist-generated
+/CLAUDE.md linguist-generated
+
+# Left out of `git archive` and Composer dist downloads.
 /.github export-ignore
-CHANGELOG.md export-ignore
-.styleci.yml export-ignore
+/docs/media export-ignore
+/tests export-ignore
+/CHANGELOG.md export-ignore
+/phpstan.game.neon export-ignore

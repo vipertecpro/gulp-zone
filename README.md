@@ -1,70 +1,95 @@
 # Gulp Zone
 
-![Tests](https://img.shields.io/badge/tests-run%20locally-lightgrey) ![PHP](https://img.shields.io/badge/php-%5E8.5-777bb4) ![game3d](https://img.shields.io/badge/game3d-%5E2.3-informational) ![Platforms](https://img.shields.io/badge/platforms-Android-informational) ![License](https://img.shields.io/badge/license-MIT-green)
+[![CI](https://github.com/vipertecpro/gulp-zone/actions/workflows/ci.yml/badge.svg)](https://github.com/vipertecpro/gulp-zone/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
+[![PHP 8.5](https://img.shields.io/badge/php-8.5-777bb4)](https://www.php.net)
+[![Laravel 13](https://img.shields.io/badge/laravel-13-f9322c)](https://laravel.com)
 
-A 3D hole game for Android, built in PHP with Laravel, NativePHP Mobile and the
-game3d plugin. You are a hole in the streets of Sunset Square: swallow cones and
-people first, then lamps, trees and cars, and finally the shops and the clock
-tower, before nightfall.
+**A 3D hole game for Android, written in PHP: swallow a city, from cones and people up to the clock tower.**
 
-> **Running this game needs the game3d plugin for NativePHP, a paid product:
-> [vipertecpro.com/products/game3d-engine](https://vipertecpro.com/products/game3d-engine).**
-> Anyone may use, change and ship this game's code under the MIT licence, but
-> the game cannot be installed or run without a game3d licence, so buy the
-> plugin first. The plugin is licensed separately and is not in this repository.
+<p align="center">
+  <img src="docs/media/hero.gif" width="300" alt="A round of Gulp Zone: the hole swallows people and a lamp, grows to size 2, and its outline shows through a tree">
+</p>
 
-## Status
+<p align="center"><sub>Every picture here is from the Android emulator, not a phone.</sub></p>
 
-Gulp Zone is being built in the open. Milestone 1 is done:
+**Demo video:** a 60-second video of the finished game is on its way; its link goes here once it's recorded.
 
-- the hole steered with one finger;
-- things that fit tip over the rim, slide in and sink, under real Jolt
-  physics;
-- things too big for the hole wobble beside it;
-- the hole grows through five sizes, with the camera pulling back at each;
-- one city block, Sunset Square, with 160 things to eat (simple stand-in
-  shapes then; low-poly models from CC0 kits and our own since phase ART);
-- a 90-second round with score, combo and size bar.
+<table>
+  <tr>
+    <td align="center"><img src="docs/media/home.webp" width="180" alt="Home: the city circling behind the menu, the mode picker and Play"><br><sub>Home</sub></td>
+    <td align="center"><img src="docs/media/levels.webp" width="180" alt="Level select: five levels on a path, the stars won and the next one up"><br><sub>Level select</sub></td>
+    <td align="center"><img src="docs/media/round.webp" width="180" alt="A round: the clock, the score, the size bar and the hole in the street"><br><sub>A round</sub></td>
+    <td align="center"><img src="docs/media/pause.webp" width="180" alt="Pause: sound, music and haptics, then Resume, Restart and Home"><br><sub>Pause</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/media/results.webp" width="180" alt="Results: the stars, the score, the coins earned and the XP bar"><br><sub>Results</sub></td>
+    <td align="center"><img src="docs/media/skins.webp" width="180" alt="Skins: four hole skins, bought with coins earned in play"><br><sub>Skins</sub></td>
+    <td align="center"><img src="docs/media/settings.webp" width="180" alt="Settings: sound, music, haptics and graphics quality"><br><sub>Settings</sub></td>
+    <td></td>
+  </tr>
+</table>
 
-Milestone 2 is under way. In so far: a splash screen, a home screen over the
-circling city with a mode picker, settings for sound, music, haptics and
-quality, a sound and a buzz on every tap, and a saved profile (coins, XP,
-stars, skins and settings in SQLite on the phone). Play turns the menu's city
-into the round with no reload: the camera flies down to the hole, which is
-now a see-through opening (game3d 2.3.0), so you watch things drop down its
-shaft. Two modes play: Timed (90 seconds) and Solo (clear the block, the clock
-counting up to 3:00). The round has a HUD (clock, score with combo pops, size
-bar), Pause, and Results with stars, count-ups, an XP bar, level-ups, new
-skins revealed and best scores. Levels mode has five levels on a path, each a
-district with its own time limit and a size to reach before it runs out, one to
-three stars for the time to spare, and each level opening once the one before
-is cleared. The city lives: people walk the pavements and round the fountains,
-cars and vans drive their lanes, the fountains run, and the hole can take a
-walker or a car mid-move. Every screen shares one chunky style (Lilita One,
-buttons with a lip and a gloss, framed popups, our own pattern and art), and
-the Skins screen sells the four hole skins for coins earned in play (nothing
-is sold for money); the skin worn colours the hole's rim, funnel, shaft and
-glow in the world.
+You are a hole in the streets of Sunset Square. Swallow cones and people
+first, then lamps, trees and cars, and finally the shops and the clock tower,
+growing through five sizes as you go. It's built with Laravel, NativePHP
+Mobile and the game3d plugin, to show what a PHP developer can make with
+them.
 
-Still to come: music, the finished lighting, and a release (Battle waits
-for version 2).
-[docs/build-plan.md](docs/build-plan.md) has the order.
+## Needs the paid game3d plugin
+
+Gulp Zone runs on **game3d**, my 3D engine plugin for NativePHP Mobile. It's
+a paid product: **[get it at vipertecpro.com/products/game3d-engine](https://vipertecpro.com/products/game3d-engine)**.
+
+- This repository's code is free to use, change and ship under the MIT
+  licence.
+- The game can't be installed, built or run without a game3d licence:
+  `composer install` fetches the plugin from a private registry that needs
+  your licence key. The plugin is not in this repository.
+- The game rules in `app/Game` are plain PHP and need no plugin. Their
+  tests run anywhere, GitHub Actions included.
+
+## What's in it
+
+- **Play:** steer the hole with one finger. Things that fit tip over the
+  rim, slide down the funnel and drop out of sight; things too big wobble
+  beside it. Long things, like a lamp knocked flat, go in end first. The
+  hole grows through five sizes, from people up to buildings.
+- **A living city:** people walk the pavements, cars and vans drive their
+  lanes, the fountains run, and the hole can take a walker or a car
+  mid-move. The models are CC0 kit pieces recoloured to the game's palette,
+  plus our own made in Blender.
+- **Modes:** Levels (five districts, each with a size to reach before the
+  clock runs out, up to three stars, each opening once the one before is
+  cleared), Timed (90 seconds) and Solo (clear the block, the clock counting
+  up to 3:00).
+- **Screens:** Home over the circling city, Level select, the HUD, Pause,
+  Results with count-ups and the XP bar, a coins-only Skins screen (four
+  hole skins; nothing is sold for money) and Settings (sound, music,
+  haptics, graphics quality).
+- **Saved on the phone:** coins, XP, stars, best scores, skins and settings
+  in SQLite. Nothing leaves the phone. An optional server sync is written
+  and shipped commented out ([docs/ONLINE.md](docs/ONLINE.md)).
+
+Still to come: the demo video, and a music loop (the Music switch is in,
+with nothing to play yet). Battle, against three computer-controlled
+holes, waits for version 2.
 
 ## Requirements
 
 - macOS, Linux or Windows with PHP 8.5, Composer and the Android SDK, as
   NativePHP Mobile needs.
-- An Android phone with 64-bit Arm and OpenGL ES 3.0 (Android 13 or newer, the
-  NativePHP default), or the Android emulator for checking that things work.
-  There is no iOS build.
+- An Android phone with 64-bit Arm and OpenGL ES 3.0 (Android 13 or newer,
+  the NativePHP default), or the Android emulator for checking that things
+  work. There is no iOS build.
 - A game3d licence and its access key.
 
-## Install
+## Quick start
 
 1. Buy game3d, then open **My plugins** on your vipertecpro.com dashboard. It
    shows your access key and the two `composer config` commands that add the
    private repository and store the key. Run both in this folder.
-2. Install and register the plugins:
+2. Install the game and register the plugins:
 
    ```bash
    composer install
@@ -76,28 +101,45 @@ for version 2).
    php artisan game3d:doctor
    ```
 
-3. Run it on a phone or the emulator:
-
-   ```bash
-   php artisan native:run android
-   ```
+3. Run it on a phone or the emulator, as the next section shows.
 
 Without a licence, `composer install` stops when it asks composer.vipertecpro.com
 for game3d.
 
+## Android build steps
+
+- **Run it** on a phone plugged in with USB debugging on, or on a running
+  emulator (`adb devices` lists their ids):
+
+  ```bash
+  php artisan native:run android              # asks which device
+  php artisan native:run android <device-id>
+  ```
+
+  The first build takes a while; later ones take a minute or two.
+- **Watch the city:** set `GULP_AUTOPLAY=true` in `.env` and the hole plays
+  itself. `.env.example` explains every `GULP_` setting.
+- **Check the engine:** `php artisan game3d:doctor`, and
+  `adb logcat -s game3d` for the engine's log.
+- **A release build for Google Play:** see
+  [Going to production](#going-to-production--connecting-a-server).
+
 ## How it is put together
 
 ```text
-app/Game/              the rules in plain PHP: tiers, fit, combo, score, stars, progression
-app/Scenes/            the game3d scenes: the city, its models (PropModels), the hole's physics rig
-app/NativeComponents/  the screens: Splash, Home (with Settings), Play (with Pause) and Results
+app/Game/              the rules in plain PHP: tiers, fit, combo, score, stars, modes, levels, progression
+app/Scenes/            the game3d scenes: the city, its models (PropModels), its life, the hole's physics rig
+app/NativeComponents/  the screens: Splash, Home (with Settings), LevelSelect, Play (with Pause), Results, Skins
+app/Ui/                the chunky style: theme tokens, the wordmark, count-up motion, the XP bar's pips
 app/Services/          the profile (ProfileRepository), feedback, settings
 app/Sync/              optional online sync, off by default (docs/ONLINE.md)
 config/gulp.php        tuning and switches (env prefix GULP_)
 database/migrations/   the profile, level results and skin unlocks, in SQLite on the phone
-resources/levels/      each city as JSON: its size, the hole's five tiers, and every thing in it
+resources/levels/      each city as JSON: its size, the hole's tiers, every thing in it, its routes (lab-*: test blocks)
 resources/game3d/city/ the city's models (GLB, meshopt), credited file by file in CREDITS.md
+resources/views/       the screens' Blade views and the ui components
 tests/                 Pest: the rules, the screens, the scene, the profile, the arch rules
+docs/                  the online sync guide, the build plan, the asset licences, README media
 ```
 
 ## How it uses game3d
@@ -141,9 +183,9 @@ tests/                 Pest: the rules, the screens, the scene, the profile, the
   and Results' count-ups and XP fill are bound to the engine's live values
   (`Live`, tween progress), and `pause` holds the world and the clock.
 
-These need game3d 2.5 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md) lists
-every plugin change this game has needed so far and the release that brought
-it.
+These need game3d 2.5.1 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md)
+lists every plugin change this game has needed and the release that brought
+it: building it drove five releases, 2.2.0 to 2.5.1.
 
 ## 3D models and maps
 
@@ -192,6 +234,7 @@ The screens' art, fonts and sounds:
 | Asset | Author | Source | Licence | Changes |
 |---|---|---|---|---|
 | public/img/pattern.webp, sunburst.webp and skins/*.webp (the menus' pattern, Results' sunburst, the skin pictures) | Gulp Zone | this repository ([art/ui-art.swift](art/ui-art.swift)) | MIT | our own, drawn from code with CoreGraphics |
+| docs/media (the pictures in this README, and the social preview) | Gulp Zone | this repository ([art/social-preview.swift](art/social-preview.swift)) | MIT | captures of the game on the Android emulator; the preview drawn from code |
 | Lilita One (buttons, ribbons, banners) | Juan Montoreano | [Google Fonts](https://fonts.google.com/specimen/Lilita+One) | [SIL OFL 1.1](resources/fonts/LilitaOne-OFL.txt) | none |
 | Baloo 2 (titles and numbers) | The Baloo 2 Project Authors (Ek Type) | [Google Fonts](https://fonts.google.com/specimen/Baloo+2) | [SIL OFL 1.1](resources/fonts/Baloo2-OFL.txt) | none |
 | Inter (text, and the hole's ring and arrow labels) | The Inter Project Authors | [Google Fonts](https://fonts.google.com/specimen/Inter) | [SIL OFL 1.1](resources/fonts/Inter-OFL.txt) | none |
@@ -219,8 +262,8 @@ Free tools to prepare models: [Blender](https://www.blender.org),
 ## Going to production / connecting a server
 
 The game is a free, offline Android app: everything the player earns stays in
-the phone's SQLite database, and nothing is sent anywhere. To ship your own
-build:
+the phone's SQLite database, and nothing is sent anywhere. To build your own
+release for Google Play:
 
 1. Set `NATIVEPHP_APP_ID` to your own reverse-domain id in `.env`, keep
    `NATIVEPHP_APP_VERSION=DEBUG` while developing, and run
@@ -283,17 +326,36 @@ preset), PHPStan through Larastan at level max with the strict and deprecation
 rule sets (no baseline, no ignores), Rector (dry run), Pest, and Pest's type
 coverage at 100%. The Pest suite includes architecture tests: strict types in
 every file, final classes in `app/`, no debug output, and game rules in
-`app/Game` that make no framework or plugin calls. The rules in `app/Game` are
-plain PHP and need no phone. Everything else needs the licensed plugin
-installed.
+`app/Game` that make no framework or plugin calls. It needs the licensed
+plugin installed, and passes before every push.
+
+GitHub Actions can't install the paid plugin, so the
+[CI workflow](.github/workflows/ci.yml) takes it out of `composer.json`,
+installs the rest, and checks what doesn't need it: Pint over every file,
+and PHPStan (level max, strict rules, `phpstan.game.neon`) and Pest on the
+game rules in `app/Game` and their unit tests. The CI badge covers those
+checks only; the full suite above runs locally.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as
-[SECURITY.md](SECURITY.md) says, not in an issue.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md). Report security problems as
+[SECURITY.md](SECURITY.md) says, not in an issue. Changes are listed in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 
-The game's code is MIT ([LICENSE](LICENSE)). Models, maps and fonts keep their
-own licences, listed in [CREDITS.md](CREDITS.md). game3d is a separate paid
-product under its own licence.
+The game's code is MIT ([LICENSE](LICENSE)).
+
+- Models, maps, textures, sounds and fonts keep their own licences, listed
+  file by file in [CREDITS.md](CREDITS.md) (CC0, SIL OFL 1.1, or MIT for our
+  own).
+- game3d, the plugin the game runs on, is a separate commercial product
+  under its own licence, and is not part of this repository.
+
+Why MIT for a game that needs a paid plugin? The plugin's private registry
+is already the gate: without a licence `composer install` stops, so an open
+licence on this code gives none of the plugin away. A source-available
+licence would make the repo less useful as a showcase: the point is that
+you can read it, copy its patterns (the hole's physics rig, the level
+files, the profile and sync code) and use them in your own game.
