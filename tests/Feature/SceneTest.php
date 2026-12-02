@@ -149,7 +149,7 @@ it('cuts the whole lip out of every piece of ground, and nothing else', function
 
     expect($primitives['hole-opening'] ?? null)->toMatchArray(['shape' => 'cylinder', 'mask' => HoleRig::Cut, 'height' => 0.01, 'radius' => $rig->lip()])
         ->and(round($rig->lip() * $tier->radius, 3))->toBe(data_get($rig->holeParts($tier), '0.radius'))
-        ->and($masked)->toBe(['ground', 'hole-glow', 'lawn', 'line', 'plaza', 'road'])
+        ->and($masked)->toBe(['ground', 'hole-glow', 'lawn', 'line', 'path', 'plaza', 'road', 'zebra'])
         ->and($primitives->filter(fn (array $primitive): bool => isset($primitive['mask']))->keys()->all())->toBe(['hole-opening', HoleMarks::Window])
         ->and($primitives[HoleMarks::Window]['mask'] ?? null)->toBe(HoleMarks::WindowGroup);
 });

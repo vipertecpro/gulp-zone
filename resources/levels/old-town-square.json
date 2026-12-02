@@ -1,16 +1,17 @@
 {
     "id": "old-town-square",
     "name": "Old Town Square",
-    "about": "A paved square inside a loop of road: the clock tower stands at its head with tourists before it and planters at its sides, the fountain plays in the middle with strollers and benches round it, people walk the streets either side, shops face them, cars are parked along the north road and traffic runs up and down the south road.",
+    "about": "A paved square inside a loop of road: the clock tower stands at its head with tourists before it and planters at its sides, the fountain plays in the middle with benches round it, people walk through the square and the streets either side and cross the south road on its zebras, shops face them, cars are parked along the north road and traffic drives through both ways on the south road.",
     "base": "sunset-square",
     "map": [48, 48],
     "hole": {"start": [0, 21]},
     "goal": {"type": "size", "size": 4, "seconds": 270, "two": 30, "three": 90},
     "ground": {
-        "roads": [[0, 14.5, 48, 5], [0, -20.5, 48, 5], [-14.5, -3, 5, 30], [14.5, -3, 5, 30]],
+        "roads": [[0, 14.5, 108, 5], [0, -20.5, 108, 5], [-14.5, -3, 5, 30], [14.5, -3, 5, 30]],
         "paths": [[0, -3, 24, 26], [0, 20.5, 6, 7]],
         "lawns": [[-13.5, 20.5, 21, 7], [13.5, 20.5, 21, 7]],
         "plazas": [[0, 2, 7]],
+        "zebras": [[-15.1, -20.5, 2.4, 5], [15.1, -20.5, 2.4, 5]],
         "lines": {
             "line": [
                 {"from": [-20, 14.5], "to": [-8, 14.5], "count": 3, "yaw": 90},
@@ -60,16 +61,18 @@
             ]
         },
         "mailbox": {
-            "at": [[-6.5, 11.2], [6.5, 11.2], [-12.6, -16.6], [12.6, -16.6]]
+            "at": [[-6.5, 11.2], [6.5, 11.2], [-12.6, -17.3], [12.6, -17.3]]
         },
         "food_cart": {
             "at": [[-7, -0.5], [7, -0.5], [0, 14.5, 90]]
         }
     },
     "routes": [
-        {"id": "fountain-stroll", "movers": {"person": 10}, "speed": 0.9, "ring": {"center": [0, 2], "radius": 3.6, "sides": 12, "start": 0}},
-        {"id": "west-street", "movers": {"person": 5}, "speed": 1.1, "loop": [[-15.7, 9], [-15.7, -13], [-14.5, -13], [-14.5, 9]]},
-        {"id": "east-street", "movers": {"person": 5}, "speed": 1.1, "loop": [[15.7, -10], [15.7, 6], [14.5, 6], [14.5, -10]]},
-        {"id": "south-road", "movers": {"car": 6}, "speed": 4.5, "shuttle": {"from": [-20, -20.5], "to": [20, -20.5], "apart": 2.5, "bends": 4}}
+        {"id": "west-street", "movers": {"person": 5}, "speed": 1.1, "path": [[-15.1, -28], [-15.1, 10.8], [-28, 10.8]]},
+        {"id": "east-street", "movers": {"person": 5}, "speed": 1.05, "path": [[28, 10.8], [15.1, 10.8], [15.1, -28]]},
+        {"id": "south-walk", "movers": {"person": 4}, "speed": 1.2, "path": [[-28, -16.0], [28, -16.0]]},
+        {"id": "square-walk", "movers": {"person": 6}, "speed": 0.9, "path": [[-28, 2.5], [-8, 2.5], [-4.33, 4.5], [-2.55, 4.55], [0, 5.6], [2.55, 4.55], [4.33, 4.5], [8, 1], [12, -2], [28, -2]]},
+        {"id": "south-east", "movers": {"car": 3}, "speed": 4.5, "path": [[-30, -19.25], [30, -19.25]]},
+        {"id": "south-west", "movers": {"car": 3}, "speed": 4.5, "path": [[30, -21.75], [-30, -21.75]]}
     ]
 }

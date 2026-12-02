@@ -21,9 +21,9 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/media/home.webp" width="180" alt="Home: the city circling behind the menu, the mode picker and Play"><br><sub>Home</sub></td>
+    <td align="center"><img src="docs/media/home.webp" width="180" alt="Home: the 96 m city with its ring of roads circling behind the menu, the mode picker and Play"><br><sub>Home</sub></td>
     <td align="center"><img src="docs/media/levels.webp" width="180" alt="Level select: five levels on a path that ends in a trophy, and the next one up"><br><sub>Level select</sub></td>
-    <td align="center"><img src="docs/media/round.webp" width="180" alt="A round: the clock, the score, the size bar and the hole in the street"><br><sub>A round</sub></td>
+    <td align="center"><img src="docs/media/round.webp" width="180" alt="A round: the clock, the score, the size bar and the hole on the pedestrian street, people walking through"><br><sub>A round</sub></td>
     <td align="center"><img src="docs/media/pause.webp" width="180" alt="Pause: sound, music and haptics, then Resume, Restart and Home"><br><sub>Pause</sub></td>
   </tr>
   <tr>
@@ -59,9 +59,11 @@ a paid product: **[get it at vipertecpro.com/products/game3d-engine](https://vip
   rim, slide down the funnel and drop out of sight; things too big wobble
   beside it. Long things, like a lamp knocked flat, go in end first. The
   hole grows through five sizes, from people up to buildings.
-- **A living city:** people walk the pavements, cars and vans drive their
-  lanes, the fountains run, and the hole can take a walker or a car
-  mid-move. The models are CC0 kit pieces recoloured to the game's palette,
+- **A living city:** people walk through on the pavements and cross on the
+  zebras, cars, vans, the bus and ridden scooters drive through both ways
+  and wait at the signals, the fountains run, and the hole can take a walker or a car
+  mid-move. Nobody goes round in circles: everyone comes in from off the
+  map and leaves off it. The models are CC0 kit pieces recoloured to the game's palette,
   plus our own made in Blender.
 - **Modes:** Levels (five districts, each with a size to reach before the
   clock runs out, up to three stars, each opening once the one before is

@@ -233,11 +233,12 @@ final readonly class HoleRig
                 $fall = ['cmd' => 'body.set', 'entity' => '@other', 'layer' => Layers::falling($each->number), 'friction' => $this->tuning['fall_friction']];
                 $onContact[$fits] = [$fall];
                 // Someone walking or something driving is taken off its route mid-move (game3d 2.4 `motion`):
-                // dynamic now, it keeps the speed it had and falls in like the rest, a person playing its fall,
-                // a vehicle let go of its carrier.
+                // dynamic now, it keeps the speed it had and falls in like the rest, let go of its carrier,
+                // a person playing its fall.
                 $taken = $fall + ['motion' => 'dynamic'];
-                $onContact[$walking] = [$taken, ['cmd' => 'animate', 'entity' => '@other', 'clip' => CityLife::Fall, 'loop' => false]];
-                $onContact[$driving] = [$taken, ['cmd' => 'attach', 'entity' => '@other', 'enabled' => false]];
+                $letGo = ['cmd' => 'attach', 'entity' => '@other', 'enabled' => false];
+                $onContact[$walking] = [$taken, $letGo, ['cmd' => 'animate', 'entity' => '@other', 'clip' => CityLife::Fall, 'loop' => false]];
+                $onContact[$driving] = [$taken, $letGo];
             } else {
                 // Too big: it wobbles toward the hole and settles back; one on the move keeps going.
                 $wobble = [['cmd' => 'punch', 'entity' => '@other', 'rotation' => [6, 0, 6], 'duration' => 0.6, 'vibrato' => 3]];
@@ -271,7 +272,8 @@ final readonly class HoleRig
     private function bottom(Tier $tier): array
     {
         $remove = [['cmd' => 'entity.remove', 'id' => '@other']];
-        $onContact = [Layers::Sunk => $remove];
+        // A scooter's rider goes with its scooter: let go at the bottom as the scooter is taken away, it is taken too.
+        $onContact = [Layers::Sunk => $remove, Layers::Rider => $remove];
         foreach ($this->ladder->tiers as $each) {
             $onContact[Layers::falling($each->number)] = $remove;
         }

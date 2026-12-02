@@ -9,6 +9,8 @@ use App\Game\LevelLoader;
 use App\Game\Placement;
 use App\Game\PropKind;
 use App\Game\Route;
+use App\Game\Traffic;
+use App\Game\TrafficRules;
 use App\Scenes\PropModels;
 use App\Scenes\Worlds;
 
@@ -38,9 +40,9 @@ function design(): array
             'contents' => ['bollard' => 16, 'hydrant' => 6, 'cone' => 12, 'person' => 20, 'lamp' => 10, 'scooter' => 6, 'tree' => 10, 'car' => 4]],
         'old-town-square' => ['number' => 4, 'name' => 'Old Town Square', 'map' => [48, 48], 'seconds' => 270, 'size' => 4, 'two' => 30, 'three' => 90,
             'contents' => ['clock_tower' => 1, 'shop' => 5, 'fountain' => 1, 'car' => 12, 'tree' => 12, 'bench' => 10, 'lamp' => 12, 'planter' => 8, 'person' => 30, 'mailbox' => 4, 'food_cart' => 3]],
-        'sunset-square' => ['number' => 5, 'name' => 'Sunset Square', 'map' => [56, 56], 'seconds' => 280, 'size' => 5, 'two' => 45, 'three' => 100,
-            'contents' => ['cone' => 12, 'bollard' => 16, 'hydrant' => 6, 'person' => 30, 'bin' => 8, 'mailbox' => 4, 'planter' => 8, 'lamp' => 15, 'scooter' => 6, 'bench' => 10,
-                'tree' => 16, 'food_cart' => 3, 'bus_shelter' => 1, 'car' => 12, 'fountain' => 1, 'van' => 3, 'shop' => 7, 'bus' => 1, 'clock_tower' => 1]],
+        'sunset-square' => ['number' => 5, 'name' => 'Sunset Square', 'map' => [96, 96], 'seconds' => 280, 'size' => 5, 'two' => 45, 'three' => 100,
+            'contents' => ['cone' => 12, 'bollard' => 16, 'hydrant' => 6, 'person' => 30, 'bin' => 8, 'mailbox' => 4, 'planter' => 8, 'lamp' => 31, 'scooter' => 6, 'bench' => 10,
+                'tree' => 36, 'food_cart' => 3, 'bus_shelter' => 1, 'car' => 12, 'fountain' => 1, 'van' => 3, 'shop' => 15, 'bus' => 1, 'clock_tower' => 1]],
     ];
 }
 
@@ -231,10 +233,10 @@ it('builds every district from the existing kinds, sized and scored as Sunset Sq
     expect($level->ladder)->toEqual($city->ladder);
 })->with(array_keys(design()));
 
-it('keeps every thing inside the map, whole', function (string $id): void {
+it('keeps every thing standing inside the map, whole', function (string $id): void {
     $level = resolve(Worlds::class)->level($id);
 
-    foreach ($level->placements as $placement) {
+    foreach (standing($level) as $placement) {
         foreach (outline($placement) as [$x, $z]) {
             expect(abs($x))->toBeLessThanOrEqual($level->width / 2, $placement->id)
                 ->and(abs($z))->toBeLessThanOrEqual($level->depth / 2, $placement->id);
@@ -243,7 +245,7 @@ it('keeps every thing inside the map, whole', function (string $id): void {
 })->with(array_keys(design()));
 
 it('stands nothing in anything else, with a hand\'s breadth between them', function (string $id): void {
-    $placements = resolve(Worlds::class)->level($id)->placements;
+    $placements = standing(resolve(Worlds::class)->level($id));
     $outlines = array_map(fn (Placement $placement): array => outline($placement, 0.1), $placements);
     $clashes = [];
     foreach ($placements as $index => $placement) {
@@ -261,7 +263,7 @@ it('leaves the hole room to start: nothing within a metre and a half of its mout
     $level = resolve(Worlds::class)->level($id);
     [$x, $z] = $level->holeStart;
 
-    foreach ($level->placements as $placement) {
+    foreach (standing($level) as $placement) {
         $nearest = min(INF, ...array_map(fn (array $corner): float => hypot($corner[0] - $x, $corner[1] - $z), outline($placement)));
         expect($nearest)->toBeGreaterThan($level->ladder->first()->radius + 1.5, $placement->id);
     }
@@ -290,31 +292,41 @@ it('builds each level\'s world whole: no command set aside, and a district opens
 })->with(array_keys(design()));
 
 it('lays out the same city every time a file is read', function (string $id): void {
-    $first = new LevelLoader(resource_path('levels'), 0.9)->load($id);
-    $again = new LevelLoader(resource_path('levels'), 0.9)->load($id);
+    $first = new LevelLoader(resource_path('levels'), 0.9, resolve(TrafficRules::class))->load($id);
+    $again = new LevelLoader(resource_path('levels'), 0.9, resolve(TrafficRules::class))->load($id);
 
     expect($again->placements)->toEqual($first->placements)
-        ->and($again->ground)->toEqual($first->ground);
+        ->and($again->ground)->toEqual($first->ground)
+        ->and($again->traffic)->toEqual($first->traffic);
 })->with(array_keys(design()));
 
 /**
- * Where a route's movers are as they go round, every `$step` metres along
- * the line they follow (its corners cut as the engine cuts them), each
- * facing the way it goes: at a corner both the way in and the way out, as
- * it turns there.
+ * The things standing in a city: everything but its movers, which the
+ * route tests below check.
+ *
+ * @return list<Placement>
+ */
+function standing(Level $level): array
+{
+    return array_values(array_filter($level->placements, fn (Placement $placement): bool => $placement->route === null));
+}
+
+/**
+ * Where a route's movers are as they go through, every `$step` metres along
+ * it, each facing the way it goes: at a corner both the way in and the way
+ * out, as it turns there.
  *
  * @return list<array{0: float, 1: float, 2: float}>
  */
-function route_poses(Route $route, string $level, float $step = 0.25): array
+function route_poses(Route $route, float $step = 0.25): array
 {
-    $path = $route->path(resolve(Worlds::class)->life($level)->reach($route));
     $poses = [];
-    foreach ($path as $index => $from) {
-        $to = $path[($index + 1) % count($path)];
-        $length = hypot($to[0] - $from[0], $to[1] - $from[1]);
-        $yaw = Route::heading($from, $to);
-        $poses[] = [$from[0], $from[1], Route::heading($path[($index + count($path) - 1) % count($path)], $from)];
-        for ($along = 0.0; $along < $length; $along += $step) {
+    for ($leg = 0; $leg < $route->legs(); $leg++) {
+        ['from' => $from, 'to' => $to, 'length' => $length, 'heading' => $yaw] = $route->leg($leg);
+        if ($leg > 0) {
+            $poses[] = [$from[0], $from[1], $route->leg($leg - 1)['heading']];
+        }
+        for ($along = 0.0; $along <= $length; $along += $step) {
             $poses[] = [$from[0] + ($to[0] - $from[0]) * $along / $length, $from[1] + ($to[1] - $from[1]) * $along / $length, $yaw];
         }
     }
@@ -334,7 +346,7 @@ function pose_outline(PropKind $kind, array $pose, float $margin = 0.0): array
 }
 
 /**
- * The kinds that go round a route, once each.
+ * The kinds that go through on a route, once each.
  *
  * @return list<PropKind>
  */
@@ -345,12 +357,12 @@ function route_kinds(Route $route): array
 
 it('keeps every route clear of what stands in the city, with a hand\'s breadth to spare', function (string $id): void {
     $level = resolve(Worlds::class)->level($id);
-    $standing = array_values(array_filter($level->placements, fn (Placement $placement): bool => $placement->route === null));
+    $standing = standing($level);
     $outlines = array_map(fn (Placement $placement): array => outline($placement), $standing);
     $clashes = [];
     foreach ($level->routes as $route) {
         foreach (route_kinds($route) as $kind) {
-            foreach (route_poses($route, $id) as $pose) {
+            foreach (route_poses($route) as $pose) {
                 $mover = pose_outline($kind, $pose, 0.1);
                 foreach ($standing as $index => $placement) {
                     if (hypot($placement->x - $pose[0], $placement->z - $pose[1]) < 12.0 && overlapping($mover, $outlines[$index])) {
@@ -364,83 +376,89 @@ it('keeps every route clear of what stands in the city, with a hand\'s breadth t
     expect(array_keys($clashes))->toBe([]);
 })->with(array_keys(design()));
 
-it('keeps every route inside the map and clear of the hole\'s start', function (string $id): void {
+it('brings every route in from off the map and out off it again, clear of the hole\'s start', function (string $id): void {
     $level = resolve(Worlds::class)->level($id);
     [$holeX, $holeZ] = $level->holeStart;
     $clear = $level->ladder->first()->radius + 1.5;
     foreach ($level->routes as $route) {
+        foreach ([$route->points[0], $route->points[$route->legs()]] as [$x, $z]) {
+            expect(abs($x) >= $level->width / 2 + LevelLoader::OffMap || abs($z) >= $level->depth / 2 + LevelLoader::OffMap)->toBeTrue($route->id);
+        }
         foreach (route_kinds($route) as $kind) {
-            foreach (route_poses($route, $id) as $pose) {
+            foreach (route_poses($route) as $pose) {
                 foreach (pose_outline($kind, $pose) as [$x, $z]) {
-                    expect(abs($x))->toBeLessThanOrEqual($level->width / 2, $route->id)
-                        ->and(abs($z))->toBeLessThanOrEqual($level->depth / 2, $route->id)
-                        ->and(hypot($x - $holeX, $z - $holeZ))->toBeGreaterThan($clear, $route->id);
+                    expect(hypot($x - $holeX, $z - $holeZ))->toBeGreaterThan($clear, $route->id);
                 }
             }
         }
     }
 })->with(array_keys(design()));
 
-it('keeps the routes apart, so no mover meets one on another route', function (string $id): void {
+it('times everyone so no mover ever touches another, the whole repeat through', function (string $id): void {
     $level = resolve(Worlds::class)->level($id);
-    $swept = [];
-    foreach ($level->routes as $route) {
-        foreach (route_kinds($route) as $kind) {
-            foreach (route_poses($route, $id, 0.5) as $pose) {
-                $swept[$route->id][] = [$pose, pose_outline($kind, $pose, 0.05)];
+    $rules = resolve(TrafficRules::class);
+    $repeat = $level->traffic->repeat ?? 0.0;
+    // Each mover as a line along its heading, with half its width round it.
+    $bodies = [];
+    foreach ($level->movers() as $mover) {
+        [$width, $length] = $rules->footprint($mover->kind);
+        $timeline = $level->timeline($mover->id);
+        for ($tick = 0; $tick * 0.1 < $repeat; $tick++) {
+            $at = $timeline->at($tick * 0.1);
+            if ($at['hidden']) {
+                continue;
             }
+            $half = max(0.0, $length - $width) / 2;
+            $along = [sin(deg2rad($at['yaw'])) * $half, cos(deg2rad($at['yaw'])) * $half];
+            $bodies[$tick][] = [$mover->id, [$at['x'] - $along[0], $at['z'] - $along[1]], [$at['x'] + $along[0], $at['z'] + $along[1]], $width / 2];
         }
     }
-    $meetings = [];
-    $ids = array_keys($swept);
-    foreach ($ids as $first => $one) {
-        foreach (array_slice($ids, $first + 1) as $other) {
-            foreach ($swept[$one] as [$pose, $outline]) {
-                foreach ($swept[$other] as [$near, $shape]) {
-                    if (hypot($pose[0] - $near[0], $pose[1] - $near[1]) < 12.0 && overlapping($outline, $shape)) {
-                        $meetings["{$one} and {$other}"] = true;
-                    }
-                }
-            }
-        }
-    }
-
-    expect(array_keys($meetings))->toBe([]);
-})->with(array_keys(design()));
-
-it('spaces the movers on a route so they never touch as they go round', function (string $id): void {
-    $level = resolve(Worlds::class)->level($id);
     $touching = [];
-    foreach ($level->routes as $route) {
-        $path = $route->path(resolve(Worlds::class)->life($id)->reach($route));
-        $loop = new Route($route->id, $route->movers, $path, $route->speed);
-        $count = count($route->movers);
-        for ($share = 0.0; $share < 1.0; $share += 0.02) {
-            $outlines = [];
-            foreach ($route->movers as $index => $kind) {
-                $at = $loop->at($loop->length() * ($share + $index / $count));
-                $outlines[] = pose_outline($kind, [$at['x'], $at['z'], $at['yaw']], 0.05);
-            }
-            foreach ($outlines as $index => $outline) {
-                if ($count > 1 && overlapping($outline, $outlines[($index + 1) % $count])) {
-                    $touching[$route->id] = true;
+    foreach ($bodies as $tick => $seen) {
+        foreach ($seen as $index => [$one, $a0, $a1, $aRadius]) {
+            foreach (array_slice($seen, $index + 1) as [$other, $b0, $b1, $bRadius]) {
+                if (abs($a0[0] - $b0[0]) > 14.0 || abs($a0[1] - $b0[1]) > 14.0) {
+                    continue;
+                }
+                $gap = min(Route::toSegment($a0, $b0, $b1), Route::toSegment($a1, $b0, $b1), Route::toSegment($b0, $a0, $a1), Route::toSegment($b1, $a0, $a1));
+                if ($gap < $aRadius + $bRadius + 0.1) {
+                    $touching["{$one} and {$other}"] = $tick * 0.1;
                 }
             }
         }
     }
 
-    expect(array_keys($touching))->toBe([]);
+    expect($touching)->toBe([]);
+})->with(array_keys(design()));
+
+it('crosses every road on a zebra', function (string $id): void {
+    $level = resolve(Worlds::class)->level($id);
+    $rules = resolve(TrafficRules::class);
+    foreach ($level->routes as $route) {
+        if (! $route->walked()) {
+            continue;
+        }
+        foreach (Traffic::crossings($route, $level->routes, $level->signals, $rules) as [$from, $to]) {
+            $middle = $route->at(($from + $to) / 2);
+            $onZebra = false;
+            foreach ($level->ground->zebras as [$x, $z, $width, $depth]) {
+                $onZebra = $onZebra || (abs($middle['x'] - $x) <= $width / 2 && abs($middle['z'] - $z) <= $depth / 2);
+            }
+
+            expect($onZebra)->toBeTrue("{$route->id} at ".round($middle['x'], 1).', '.round($middle['z'], 1));
+        }
+    }
 })->with(array_keys(design()));
 
 it('walks no more people than the budget in any city', function (string $id): void {
     expect(count(resolve(Worlds::class)->level($id)->walkers()))->toBeLessThanOrEqual(config()->integer('gulp.life.walkers.most'));
 })->with(array_keys(design()));
 
-it('brings every district but the first two to life: people walking, and traffic where there are roads', function (): void {
+it('brings every district to life: people walking through, and traffic where there are roads to drive', function (): void {
     $worlds = resolve(Worlds::class);
     $walkers = array_map(fn (string $id): int => count($worlds->level($id)->walkers()), array_keys(design()));
     $traffic = array_map(fn (string $id): int => count($worlds->level($id)->movers()) - count($worlds->level($id)->walkers()), array_keys(design()));
 
-    expect(array_filter($walkers, fn (int $count): bool => $count > 0))->toHaveCount(5)
-        ->and($traffic)->toBe([0, 0, 2, 6, 9]);
+    expect($walkers)->toBe([3, 12, 8, 20, 24])
+        ->and($traffic)->toBe([0, 0, 2, 6, 18]);
 });

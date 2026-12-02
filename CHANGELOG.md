@@ -13,6 +13,26 @@ follow [Semantic Versioning](https://semver.org).
   - The icon is drawn to its edge in one edge colour, and config/game3d.php
     has game3d paint the layer behind it the same, not NativePHP's white.
 
+- Through traffic, in place of people and vehicles going round in circles:
+  - everyone comes in from off the map and leaves off it again, then goes
+    back out of sight to wait for its next time through;
+  - cars, vans, the bus and scooters (each with a rider standing on it)
+    drive straight through in their lanes, both ways,
+    and keep to fixed-time signals: one that can't clear a junction or a
+    zebra on its green slows to a stop, waits and pulls away;
+  - people walk the pavements and cross on zebras while the lanes wait,
+    each way at its own speed, timed so they never have to stop;
+  - App\Game\Traffic works out every mover's timing once as a level loads
+    (cached on the phone), and an engine clock hands each 30 s tick's moves
+    to the carriers, so nothing drifts, however long Home is left;
+  - Pest tests follow every mover through the whole 120 s repeat in every
+    level and check no two ever touch, and that every road is crossed on a
+    zebra.
+- Sunset Square is 96 m across instead of 56: the old square in the middle
+  with its streets now pedestrian, a ring of two-lane roads round it with
+  four junctions and green waves, and shops, trees and lamps beyond.
+- Zebra crossings drawn on the ground.
+
 ### Changed
 
 - Every popup (Settings, Pause, a level's card, a new skin) is one design:
@@ -31,6 +51,13 @@ follow [Semantic Versioning](https://semver.org).
   (play, pause, settings saved across a restart); launcher and splash
   images as WebP; the Android theme in the game's violet.
 - The game requires game3d `^2.6.1`.
+- Swallowed walkers let go of their carriers as vehicles do; the hole's
+  physics is unchanged.
+- The small things and the people have draw distances (`far`), the ground's
+  pieces are drawn one batch a kind, and movers waiting out of sight are
+  parked far below the city, for the bigger map's frame time.
+- Low quality stops whole walking ways until its budget of walkers is left,
+  their people standing spread along them, off the roads.
 
 ### Fixed
 

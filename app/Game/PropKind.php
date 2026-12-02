@@ -36,10 +36,10 @@ enum PropKind: string
         return $this === self::Person;
     }
 
-    /** Cars, vans and the bus drive its roads. */
+    /** Cars, vans, scooters and the bus drive its roads. */
     public function drives(): bool
     {
-        return in_array($this, [self::Car, self::Van, self::Bus], true);
+        return in_array($this, [self::Car, self::Van, self::Bus, self::Scooter], true);
     }
 
     /** Whether it can go round a route at all: everything else stands where it is put. */

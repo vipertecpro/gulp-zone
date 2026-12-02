@@ -40,58 +40,89 @@ function first_mover(PropKind $kind): Placement
     return $mover;
 }
 
-it('sets every mover off round its route: a person tweened itself, a vehicle held by a carrier under the ground', function (): void {
+it('puts every mover on a carrier with no body, under the ground where its timing starts it', function (): void {
     $commands = home_commands();
     $level = resolve(Level::class);
+    $depth = config()->float('gulp.life.carrier_depth');
+    $hidden = config()->float('gulp.life.hidden_depth');
     $walker = first_mover(PropKind::Person);
     $car = first_mover(PropKind::Car);
-    $carrier = CityLife::carrier($car->id);
-    $walk = $level->route($walker->route ?? '');
-    $depth = config()->float('gulp.life.carrier_depth');
 
     expect($commands->where('cmd', 'body')->firstWhere('entity', $walker->id))->toMatchArray(['motion' => 'kinematic', 'follow' => true, 'layer' => Layers::walking(1)])
-        ->and($commands->where('cmd', 'tween')->firstWhere('entity', $walker->id))->toMatchArray([
-            'id' => $walker->id, 'to' => ['position' => [$walk->points[1][0], 0.0, $walk->points[1][1]]], 'ease' => 'linear', 'report' => false,
-        ])
-        ->and($commands->where('cmd', 'attach')->firstWhere('entity', $walker->id))->toBeNull()
         ->and($commands->where('cmd', 'body')->firstWhere('entity', $car->id))->toMatchArray(['motion' => 'kinematic', 'follow' => true, 'layer' => Layers::driving(4)])
-        ->and($commands->where('cmd', 'entity')->firstWhere('id', $carrier))->toMatchArray(['model' => CityLife::Mark, 'position' => [$car->x, -$depth, $car->z]])
-        ->and($commands->where('cmd', 'body')->firstWhere('entity', $carrier))->toMatchArray(['motion' => 'kinematic', 'follow' => true, 'layer' => Layers::Carrier])
-        ->and($commands->where('cmd', 'attach')->firstWhere('entity', $car->id))->toMatchArray(['to' => $carrier])
-        ->and($commands->where('cmd', 'tween')->firstWhere('entity', $carrier))->toMatchArray(['id' => $carrier, 'ease' => 'linear', 'report' => false])
         ->and($commands->where('cmd', 'primitive')->firstWhere('id', CityLife::Mark))->toMatchArray(['shared' => true]);
     foreach ($level->movers() as $mover) {
-        expect($commands->where('cmd', 'tween')->firstWhere('entity', $mover->kind->walks() ? $mover->id : CityLife::carrier($mover->id)))->not->toBeNull();
+        $start = $level->timeline($mover->id)->at(0.0);
+        $carrier = CityLife::carrier($mover->id);
+
+        expect($commands->where('cmd', 'entity')->firstWhere('id', $carrier))->toMatchArray([
+            'model' => CityLife::Mark,
+            'position' => [round($start['x'], 3), $start['hidden'] ? -$hidden : -$depth, round($start['z'], 3)],
+        ])
+            ->and($commands->where('cmd', 'attach')->firstWhere('entity', $mover->id))->toMatchArray(['to' => $carrier])
+            ->and($commands->where('cmd', 'body')->firstWhere('entity', $carrier))->toBeNull();
     }
 });
 
-it('turns every mover at each corner of its route on to the next, at the route\'s speed', function (): void {
+it('runs a clock far under the ground whose sensor at each track\'s end hands out the next tick and sets it off again', function (): void {
     $commands = home_commands();
     $level = resolve(Level::class);
     $life = resolve(Worlds::class)->life($level->id);
-    foreach ($level->routes as $route) {
-        $corners = $route->corners($life->reach($route), config()->float($route->walked() ? 'gulp.life.turn.walk' : 'gulp.life.turn.drive'));
-        $turned = $route->walked() ? Layers::walking(1) : Layers::Carrier;
-        foreach ($corners as $index => $corner) {
-            $sensor = $commands->where('cmd', 'body')->firstWhere('entity', CityLife::corner($route->id, $index));
+    $tick = config()->float('gulp.life.tick');
+    $ticks = (int) round(config()->float('gulp.life.repeat') / $tick);
 
-            expect($sensor)->toMatchArray(['motion' => 'kinematic', 'sensor' => true, 'layer' => Layers::Corner, 'radius' => config()->float('gulp.life.corner')])
-                ->and(data_get($sensor, "onContact.{$turned}.0"))->toMatchArray(['cmd' => 'tween', 'id' => '@other', 'entity' => '@other', 'duration' => $corner['seconds'], 'ease' => 'linear', 'report' => false])
-                ->and(data_get($sensor, "onContact.{$turned}.0.to.position"))->toBe([$corner['to'][0], $route->walked() ? 0.0 : -config()->float('gulp.life.carrier_depth'), $corner['to'][1]])
-                ->and(data_get($sensor, "onContact.{$turned}.1"))->toMatchArray(['cmd' => 'tween', 'entity' => '@other', 'to' => ['yaw' => $corner['yaw']], 'duration' => $corner['turn']]);
-        }
+    expect($life->ticks())->toBe($ticks)
+        ->and($commands->where('cmd', 'body')->firstWhere('entity', CityLife::Clock))->toMatchArray(['motion' => 'kinematic', 'follow' => true, 'layer' => Layers::Clock]);
+    for ($index = 0; $index < $ticks; $index++) {
+        $sensor = $commands->where('cmd', 'body')->firstWhere('entity', CityLife::tickSensor($index));
+        $rule = data_get($sensor, 'onContact.'.Layers::Clock);
+        expect($rule)->toBeArray();
+        $rule = is_array($rule) ? array_values($rule) : [];
+
+        expect($sensor)->toMatchArray(['motion' => 'kinematic', 'sensor' => true, 'layer' => Layers::Tick])
+            // Back to the next track's start at once, then a tick less its run of six steps: a whole number of steps.
+            ->and($rule[0])->toMatchArray(['cmd' => 'tween', 'entity' => CityLife::Clock, 'duration' => 0.0])
+            ->and($rule[1])->toMatchArray(['cmd' => 'tween', 'id' => CityLife::Clock, 'entity' => CityLife::Clock, 'duration' => 0.1, 'delay' => round(($tick * 60 - 5.5) / 60, 6), 'ease' => 'linear'])
+            ->and(array_slice($rule, 2))->toBe($life->tick(($index + 1) % $ticks));
     }
 });
 
-it('walks the people with their clip at their pace, out of step, and rigs the vehicles\' wheels to roll as they are carried', function (): void {
+it('hands out every move and turn of every mover once a repeat, each waiting its time from its tick\'s start', function (string $id): void {
+    $level = resolve(Worlds::class)->level($id);
+    $life = resolve(Worlds::class)->life($id);
+    $tick = config()->float('gulp.life.tick');
+    $handed = collect(range(0, $life->ticks() - 1))->flatMap(fn (int $index): array => $life->tick($index));
+    $moves = array_sum(array_map(fn (Placement $mover): int => count($level->timeline($mover->id)->motions) + count($level->timeline($mover->id)->turns), $level->movers()));
+
+    expect($handed)->toHaveCount($moves)
+        ->and($handed->pluck('id')->unique()->all())->toBe([''])
+        ->and($handed->pluck('report')->unique()->all())->toBe([false])
+        ->and($handed->min('delay'))->toBeGreaterThanOrEqual(0.0)
+        ->and($handed->max('delay'))->toBeLessThan($tick)
+        ->and($handed->pluck('entity')->every(fn (mixed $entity): bool => is_string($entity) && str_starts_with($entity, 'carrier-')))->toBeTrue();
+})->with(['sunset-square', 'cone-corner', 'park-ring', 'hydrant-lanes', 'old-town-square', 'lab-life']);
+
+it('starts the city as its timing has it: the first tick and whatever is under way go with the scene', function (): void {
+    $commands = home_commands();
+    $life = resolve(Worlds::class)->life(resolve(Level::class)->id);
+    $tweens = $commands->where('cmd', 'tween')->values()->all();
+
+    expect($life->tick(0))->not->toBeEmpty();
+    foreach ([...$life->started(), ...$life->tick(0)] as $command) {
+        expect($tweens)->toContain($command);
+    }
+});
+
+it('walks the people with their clip at their timed pace, out of step, and rigs the vehicles\' wheels to roll as they are carried', function (): void {
     $commands = home_commands();
     $level = resolve(Level::class);
     $walks = $commands->where('cmd', 'animate')->where('clip', CityLife::Walk);
+    $walker = first_mover(PropKind::Person);
     $car = first_mover(PropKind::Car);
 
     expect($walks)->toHaveCount(count($level->walkers()))
         ->and($walks->pluck('time')->unique()->count())->toBeGreaterThan(1)
-        ->and($walks->first())->toMatchArray(['loop' => true, 'speed' => round($level->route(first_mover(PropKind::Person)->route ?? '')->speed / config()->float('gulp.life.walk_pace'), 3)])
+        ->and($walks->firstWhere('entity', $walker->id))->toMatchArray(['loop' => true, 'speed' => round($level->timeline($walker->id)->speed / config()->float('gulp.life.walk_pace'), 3)])
         ->and($commands->where('cmd', 'model')->firstWhere('id', 'car-sedan'))->toMatchArray(['rig' => (object) ['wheels' => 'wheel']])
         ->and($commands->where('cmd', 'model')->firstWhere('id', 'bus'))->toMatchArray(['rig' => (object) ['wheels' => 'wheel']])
         ->and($commands->where('cmd', 'entity')->firstWhere('id', $car->id))->not->toHaveKey('velocity');
@@ -101,23 +132,45 @@ it('lets the mouth take a mover mid-move: dynamic, let go of its carrier, fallin
     $level = resolve(Level::class);
     $batch = resolve(HoleRig::class)->grow(Game3d::scene('gulp'), $level->ladder->tiers[3], 0.6);
     $mouth = collect($batch->toArray())->where('cmd', 'body.set')->firstWhere('entity', HoleRig::Mouth);
+    $letGo = ['cmd' => 'attach', 'entity' => '@other', 'enabled' => false];
 
     expect(data_get($mouth, 'onContact.'.Layers::walking(1)))->toBe([
         ['cmd' => 'body.set', 'entity' => '@other', 'layer' => Layers::falling(1), 'friction' => config()->float('gulp.hole.fall_friction'), 'motion' => 'dynamic'],
+        $letGo,
         ['cmd' => 'animate', 'entity' => '@other', 'clip' => CityLife::Fall, 'loop' => false],
     ])
         ->and(data_get($mouth, 'onContact.'.Layers::driving(4).'.0'))->toMatchArray(['cmd' => 'body.set', 'motion' => 'dynamic', 'layer' => Layers::falling(4)])
-        ->and(data_get($mouth, 'onContact.'.Layers::driving(4).'.1'))->toBe(['cmd' => 'attach', 'entity' => '@other', 'enabled' => false])
+        ->and(data_get($mouth, 'onContact.'.Layers::driving(4).'.1'))->toBe($letGo)
         ->and(data_get($mouth, 'onContact.'.Layers::driving(4)))->toHaveCount(2)
         ->and(data_get($mouth, 'onContact.'.Layers::driving(5).'.0.cmd'))->toBe('punch');
 });
 
-it('keeps the corners to what they turn (people and carriers), and the carriers out of everything else', function (): void {
+it('keeps the clock and its sensors to each other, out of everything else', function (): void {
     $pairs = Layers::passThrough(5);
 
-    expect($pairs)->toContain([Layers::Carrier, Layers::Ground], [Layers::Carrier, Layers::Mouth], [Layers::Carrier, Layers::falling(1)], [Layers::Corner, Layers::fits(1)], [Layers::Hole, Layers::driving(4)])
-        ->and(in_array([Layers::Carrier, Layers::Corner], $pairs, true))->toBeFalse()
-        ->and(in_array([Layers::Corner, Layers::walking(1)], $pairs, true))->toBeFalse();
+    expect($pairs)->toContain([Layers::Clock, Layers::Ground], [Layers::Clock, Layers::Mouth], [Layers::Clock, Layers::walking(1)], [Layers::Tick, Layers::driving(4)], [Layers::Tick, Layers::fits(1)], [Layers::Hole, Layers::driving(4)], [Layers::Rider, Layers::Mouth], [Layers::Rider, Layers::falling(2)])
+        ->and(in_array([Layers::Clock, Layers::Tick], $pairs, true))->toBeFalse()
+        ->and(in_array([Layers::Rider, Layers::Bottom], $pairs, true))->toBeFalse();
+});
+
+it('puts a rider on every scooter that drives: a person standing on its deck, held by it, whom the shaft\'s bottom takes away', function (): void {
+    $commands = home_commands();
+    $level = resolve(Level::class);
+    $riding = PropModels::riding($level);
+    $people = count($level->placementsOf(PropKind::Person));
+    $bottom = collect(resolve(HoleRig::class)->build(Game3d::scene('gulp'), $level->ladder->first(), 0.0, 0.0)->toArray())->where('cmd', 'body')->firstWhere('entity', HoleRig::Bottom);
+    $instances = $commands->where('cmd', 'model')->filter(fn (array $model): bool => is_string($model['id'] ?? null) && str_starts_with($model['id'], 'person'))->sum('instances');
+
+    expect($riding)->toHaveCount(2)
+        ->and($instances)->toBe($people + count($riding))
+        ->and(data_get($bottom, 'onContact.'.Layers::Rider))->toBe([['cmd' => 'entity.remove', 'id' => '@other']]);
+    foreach ($riding as $scooter) {
+        $rider = CityLife::rider($scooter->id);
+
+        expect($commands->where('cmd', 'attach')->firstWhere('entity', $rider))->toMatchArray(['to' => $scooter->id])
+            ->and($commands->where('cmd', 'body')->firstWhere('entity', $rider))->toMatchArray(['motion' => 'kinematic', 'follow' => true, 'sensor' => true, 'layer' => Layers::Rider])
+            ->and($commands->where('cmd', 'animate')->firstWhere('entity', $rider))->toMatchArray(['clip' => CityLife::Idle, 'loop' => true]);
+    }
 });
 
 it('runs the fountain: a spray riding the top of it, so it goes down the hole with it', function (): void {
@@ -126,18 +179,33 @@ it('runs the fountain: a spray riding the top of it, so it goes down the hole wi
     expect($spray)->toMatchArray(['entity' => 'fountain-0', 'follow' => true, 'offset' => [0.0, PropModels::of(PropKind::Fountain)->height(0), 0.0], 'count' => config()->integer('gulp.life.fountain.count')]);
 });
 
-it('stops all but the low budget of walkers on low quality, and leaves the city walking on any other', function (): void {
+it('stops whole walking ways on low quality until no more than its budget walk, their people standing along them off the roads', function (): void {
     $life = resolve(Worlds::class)->life(config()->string('gulp.level'));
-    $walkers = resolve(Level::class)->walkers();
+    $level = resolve(Level::class);
     $low = config()->integer('gulp.life.walkers.low');
     $applier = resolve(SettingsApplier::class);
     $thinned = collect($applier->quality(new Settings(quality: Quality::Low), Game3d::scene('gulp'), $life)->toArray());
     $medium = collect($applier->quality(new Settings(quality: Quality::Medium), Game3d::scene('gulp'), $life)->toArray());
+    $stands = $life->stands();
+    $stopped = array_keys($stands);
+    $routes = array_unique(array_map(fn (string $id): ?string => $level->placement($id)?->route, $stopped));
 
     expect($thinned->firstWhere('cmd', 'quality'))->toMatchArray(['preset' => 'low'])
-        ->and($thinned->where('cmd', 'tween')->pluck('id')->all())->toBe(array_map(fn (Placement $walker): string => $walker->id, array_slice($walkers, $low)))
-        ->and($thinned->where('cmd', 'tween')->pluck('to')->unique()->all())->toBe([[]])
+        ->and(count($level->walkers()) - count($stopped))->toBeLessThanOrEqual($low)
+        ->and($thinned->where('cmd', 'attach')->pluck('entity')->all())->toBe($stopped)
+        ->and($thinned->where('cmd', 'attach')->pluck('enabled')->unique()->all())->toBe([false])
+        ->and($thinned->where('cmd', 'tween')->pluck('entity')->all())->toBe($stopped)
         ->and($thinned->where('cmd', 'animate')->pluck('clip')->unique()->all())->toBe([CityLife::Idle])
-        ->and($medium->where('cmd', 'tween'))->toBeEmpty()
-        ->and(count($walkers))->toBeGreaterThan($low);
+        ->and($medium->where('cmd', 'attach'))->toBeEmpty();
+    // Whole ways stop: no one still walks a way whose people stand along it.
+    foreach ($level->walkers() as $walker) {
+        expect(in_array($walker->route, $routes, true))->toBe(isset($stands[$walker->id]), $walker->id);
+    }
+    foreach ($stands as $id => [$x, $z]) {
+        expect(abs($x))->toBeLessThan($level->width / 2)
+            ->and(abs($z))->toBeLessThan($level->depth / 2);
+        foreach ($level->ground->roads as [$roadX, $roadZ, $width, $depth]) {
+            expect(abs($x - $roadX) >= $width / 2 || abs($z - $roadZ) >= $depth / 2)->toBeTrue($id);
+        }
+    }
 });

@@ -59,9 +59,28 @@ final class PropModels
     }
 
     /**
+     * The scooters that drive through the level: each carries a rider.
+     *
+     * @return list<Placement>
+     */
+    public static function riding(Level $level): array
+    {
+        return array_values(array_filter($level->movers(), fn (Placement $mover): bool => $mover->kind === PropKind::Scooter));
+    }
+
+    /** How far from the camera a kind is drawn, metres (`gulp.models.far`); null: always. */
+    public static function far(PropKind $kind): ?float
+    {
+        $far = config()->array('gulp.models.far')[$kind->value] ?? null;
+
+        return is_int($far) || is_float($far) ? (float) $far : null;
+    }
+
+    /**
      * Declare every model the level's things need: each variant with as
      * many instances as things show it, drawn as one when unpainted, with
-     * its lighter version from `gulp.models.lod_distance`. The kinds only
+     * its lighter version from `gulp.models.lod_distance` and its draw
+     * distance from `gulp.models.far`. The kinds only
      * the last size swallows (a shop, the bus, the clock tower) are masked
      * by `$window`, the hole's window, so they never hide it.
      */
@@ -69,14 +88,15 @@ final class PropModels
     {
         $last = $level->ladder->last()->number;
         foreach (PropKind::cases() as $kind) {
-            $placements = $level->placementsOf($kind);
-            if ($placements === []) {
+            // People also ride the scooters that drive (CityLife), after the people in the city.
+            $count = count($level->placementsOf($kind)) + ($kind === PropKind::Person ? count(self::riding($level)) : 0);
+            if ($count === 0) {
                 continue;
             }
             $biggest = ($level->ladder->smallestFitting($level->type($kind)->size)->number ?? $last) >= $last;
             $model = self::of($kind);
             $shown = [];
-            foreach (array_keys($placements) as $index) {
+            foreach (range(0, $count - 1) as $index) {
                 $variant = $model->variant($index);
                 $shown[$variant] = ($shown[$variant] ?? 0) + 1;
             }
@@ -87,6 +107,7 @@ final class PropModels
                     $model->file($variant),
                     instances: $instances,
                     rig: $model->wheels === null ? null : ['wheels' => $model->wheels],
+                    far: self::far($kind),
                     shared: $model->paints === [],
                     lods: $lighter === null ? null : [['file' => $lighter, 'distance' => config()->float('gulp.models.lod_distance')]],
                     maskedBy: $biggest ? $window : null,

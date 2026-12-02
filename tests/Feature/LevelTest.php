@@ -9,14 +9,16 @@ use App\Game\Placement;
 use App\Game\PropKind;
 use App\Game\Round;
 use App\Game\Stars;
+use App\Game\TrafficRules;
 
-it('loads Sunset Square with the 160 things and 142,400 base points the design lists', function (): void {
+it('loads Sunset Square, grown to 96 m with a ring of roads: 204 things and 212,000 base points', function (): void {
     $level = resolve(Level::class);
 
     expect($level->id)->toBe('sunset-square')
         ->and($level->seconds)->toBe(90)
-        ->and($level->placements)->toHaveCount(160)
-        ->and($level->totalBasePoints())->toBe(142400)
+        ->and([$level->width, $level->depth])->toBe([96.0, 96.0])
+        ->and($level->placements)->toHaveCount(204)
+        ->and($level->totalBasePoints())->toBe(212000)
         ->and($level->ladder->tiers)->toHaveCount(5)
         ->and($level->placementsOf(PropKind::Person))->toHaveCount(30)
         ->and($level->placementsOf(PropKind::ClockTower))->toHaveCount(1);
@@ -30,10 +32,10 @@ it('gives every kind the tier the fit rule says, so no level file can promise wh
     }
 });
 
-it('keeps every thing inside the map', function (): void {
+it('keeps every thing standing inside the map', function (): void {
     $level = resolve(Level::class);
 
-    foreach ($level->placements as $placement) {
+    foreach (array_filter($level->placements, fn (Placement $placement): bool => $placement->route === null) as $placement) {
         expect(abs($placement->x))->toBeLessThanOrEqual($level->width / 2)
             ->and(abs($placement->z))->toBeLessThanOrEqual($level->depth / 2);
     }
@@ -43,12 +45,12 @@ it('gives stars for shares of the city and the third for the clock tower', funct
     $level = resolve(Level::class);
     $shop = $level->type(PropKind::Shop);
     $round = new Round(new Combo(1.2, 5));
-    foreach (range(1, 10) as $_) {
+    foreach (range(1, 15) as $_) {
         $round = $round->swallow($shop, 0)->round;
     }
     expect(Stars::earned($level, $round))->toBe(1);
 
-    foreach (range(1, 10) as $_) {
+    foreach (range(1, 15) as $_) {
         $round = $round->swallow($shop, 0)->round;
     }
     expect(Stars::earned($level, $round))->toBe(2)
@@ -57,7 +59,7 @@ it('gives stars for shares of the city and the third for the clock tower', funct
 });
 
 it('refuses a level file with an unknown kind or a bad position', function (): void {
-    $loader = new LevelLoader(resource_path('levels'), 0.9);
+    $loader = new LevelLoader(resource_path('levels'), 0.9, resolve(TrafficRules::class));
     $base = json_decode((string) file_get_contents(resource_path('levels/sunset-square.json')), true, flags: JSON_THROW_ON_ERROR);
     if (! is_array($base) || ! is_array($base['props'] ?? null) || ! is_array($base['props']['cone'] ?? null)) {
         throw new RuntimeException('Sunset Square has no cones to break.');
@@ -80,8 +82,9 @@ it('gives Sunset Square its own goal for the end of the Levels path, apart from 
     expect($level->seconds)->toBe(90)
         ->and($level->goal?->sentence())->toBe('Grow to size 5')
         ->and($level->goal?->seconds)->toBe(280)
-        ->and($level->ground->roads)->toBe([[0.0, 0.0, 10.0, 56.0], [0.0, 0.0, 56.0, 10.0]])
-        ->and($level->ground->lines)->toHaveCount(12);
+        ->and($level->ground->roads)->toBe([[35.0, 0.0, 8.0, 156.0], [-35.0, 0.0, 8.0, 156.0], [0.0, 35.0, 156.0, 8.0], [0.0, -35.0, 156.0, 8.0]])
+        ->and($level->ground->zebras)->toHaveCount(14)
+        ->and($level->signals->waves)->toHaveCount(6);
 });
 
 it('refuses a goal the level cannot give', function (array $goal, string $why): void {
@@ -91,7 +94,7 @@ it('refuses a goal the level cannot give', function (array $goal, string $why): 
     }
     $base['goal'] = $goal;
 
-    expect(fn (): Level => new LevelLoader(resource_path('levels'), 0.9)->fromArray($base))->toThrow(InvalidArgumentException::class, $why);
+    expect(fn (): Level => new LevelLoader(resource_path('levels'), 0.9, resolve(TrafficRules::class))->fromArray($base))->toThrow(InvalidArgumentException::class, $why);
 })->with([
     'a share over the whole' => [['type' => 'eat', 'share' => 0.5, 'seconds' => 60, 'two' => 0.9, 'three' => 1.2], 'asks for something'],
     'stars asking less than the goal' => [['type' => 'eat', 'share' => 0.5, 'seconds' => 60, 'two' => 0.4, 'three' => 0.9], 'asks for something'],
@@ -102,7 +105,7 @@ it('refuses a goal the level cannot give', function (array $goal, string $why): 
 ]);
 
 it('lays a district out from its base: Sunset Square\'s kinds and sizes, its own shapes', function (): void {
-    $loader = new LevelLoader(resource_path('levels'), 0.9);
+    $loader = new LevelLoader(resource_path('levels'), 0.9, resolve(TrafficRules::class));
     $level = $loader->load('park-ring');
 
     expect($level->type(PropKind::Tree)->points)->toBe(1200)
@@ -120,17 +123,18 @@ it('refuses a shape with a bad point', function (): void {
     }
     $base['props'] = ['cone' => ['size' => 0.2, 'points' => 200, 'tier' => 1, 'ring' => [['center' => [0], 'radius' => 2, 'count' => 4]]]];
 
-    expect(fn (): Level => new LevelLoader(resource_path('levels'), 0.9)->fromArray($base))->toThrow(InvalidArgumentException::class, 'center must be 2 numbers');
+    expect(fn (): Level => new LevelLoader(resource_path('levels'), 0.9, resolve(TrafficRules::class))->fromArray($base))->toThrow(InvalidArgumentException::class, 'center must be 2 numbers');
 });
 
-it('lays out a level\'s routes: their movers set off round them, ids running on after the ones standing', function (): void {
+it('lays out a level\'s routes: their movers start where their timing has them, ids running on after the ones standing', function (): void {
     $level = resolve(Level::class);
-    $stroll = $level->route('fountain-stroll');
-    $movers = array_values(array_filter($level->movers(), fn (Placement $placement): bool => $placement->route === 'fountain-stroll'));
+    $plaza = $level->route('plaza-south');
+    $movers = array_values(array_filter($level->movers(), fn (Placement $placement): bool => $placement->route === 'plaza-south'));
+    $start = $level->timeline($movers[0]->id)->at(0.0);
 
-    expect($movers)->toHaveCount(count($stroll->movers))
+    expect($movers)->toHaveCount(count($plaza->movers))
         ->and($movers[0]->id)->toBe('person-6')
-        ->and([$movers[0]->x, $movers[0]->z])->toBe([$stroll->start(0)['x'], $stroll->start(0)['z']])
+        ->and([$movers[0]->x, $movers[0]->z])->toBe([round($start['x'], 3), round($start['z'], 3)])
         ->and(count($level->placementsOf(PropKind::Person)))->toBe(30)
         ->and($level->walkers())->toHaveCount(24);
 });
@@ -140,13 +144,14 @@ it('refuses a route that cannot be laid out', function (array $route, string $wh
     if (! is_array($base)) {
         throw new RuntimeException('Sunset Square is not an object.');
     }
-    $base['routes'] = [$route, ['id' => 'twin', 'movers' => ['person' => 1], 'speed' => 1, 'loop' => [[0, 0], [1, 0]]]];
+    $base['routes'] = [$route, ['id' => 'twin', 'movers' => ['person' => 1], 'speed' => 1, 'path' => [[-60, 44], [60, 44]]]];
 
-    expect(fn (): Level => new LevelLoader(resource_path('levels'), 0.9)->fromArray($base))->toThrow(InvalidArgumentException::class, $why);
+    expect(fn (): Level => new LevelLoader(resource_path('levels'), 0.9, resolve(TrafficRules::class))->fromArray($base))->toThrow(InvalidArgumentException::class, $why);
 })->with([
-    'a kind no one knows' => [['id' => 'a', 'movers' => ['rocket' => 1], 'speed' => 1, 'loop' => [[0, 0], [1, 0]]], "unknown kind 'rocket'"],
-    'no movers' => [['id' => 'a', 'movers' => ['person' => 0], 'speed' => 1, 'loop' => [[0, 0], [1, 0]]], 'above 0'],
-    'no corners' => [['id' => 'a', 'movers' => ['person' => 1], 'speed' => 1], 'a loop, a ring or a shuttle'],
-    'a bench on the move' => [['id' => 'a', 'movers' => ['bench' => 1], 'speed' => 1, 'loop' => [[0, 0], [1, 0]]], 'does not move'],
-    'two routes with one id' => [['id' => 'twin', 'movers' => ['person' => 1], 'speed' => 1, 'loop' => [[0, 0], [1, 0]]], 'share the id twin'],
+    'a kind no one knows' => [['id' => 'a', 'movers' => ['rocket' => 1], 'speed' => 1, 'path' => [[-60, 0], [60, 0]]], "unknown kind 'rocket'"],
+    'no movers' => [['id' => 'a', 'movers' => ['person' => 0], 'speed' => 1, 'path' => [[-60, 0], [60, 0]]], 'above 0'],
+    'no path' => [['id' => 'a', 'movers' => ['person' => 1], 'speed' => 1], 'needs its path'],
+    'a start in sight' => [['id' => 'a', 'movers' => ['person' => 1], 'speed' => 1, 'path' => [[0, 0], [60, 0]]], 'off the map'],
+    'a bench on the move' => [['id' => 'a', 'movers' => ['bench' => 1], 'speed' => 1, 'path' => [[-60, 0], [60, 0]]], 'does not move'],
+    'two routes with one id' => [['id' => 'twin', 'movers' => ['person' => 1], 'speed' => 1, 'path' => [[-60, 0], [60, 0]]], 'share the id twin'],
 ]);
