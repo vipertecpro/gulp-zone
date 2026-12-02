@@ -83,25 +83,21 @@ it('turns every mover at each corner of its route on to the next, at the route\'
     }
 });
 
-it('walks the people with their clip at their pace, out of step, and rolls the vehicles\' wheels', function (): void {
+it('walks the people with their clip at their pace, out of step, and rigs the vehicles\' wheels to roll as they are carried', function (): void {
     $commands = home_commands();
     $level = resolve(Level::class);
     $walks = $commands->where('cmd', 'animate')->where('clip', CityLife::Walk);
     $car = first_mover(PropKind::Car);
-    $model = PropModels::of(PropKind::Car);
-    $speed = $level->route($car->route ?? '')->speed;
-    $index = array_search($car, $level->placementsOf(PropKind::Car), true);
-    $variant = $model->variant(is_int($index) ? $index : 0);
 
     expect($walks)->toHaveCount(count($level->walkers()))
         ->and($walks->pluck('time')->unique()->count())->toBeGreaterThan(1)
         ->and($walks->first())->toMatchArray(['loop' => true, 'speed' => round($level->route(first_mover(PropKind::Person)->route ?? '')->speed / config()->float('gulp.life.walk_pace'), 3)])
         ->and($commands->where('cmd', 'model')->firstWhere('id', 'car-sedan'))->toMatchArray(['rig' => (object) ['wheels' => 'wheel']])
         ->and($commands->where('cmd', 'model')->firstWhere('id', 'bus'))->toMatchArray(['rig' => (object) ['wheels' => 'wheel']])
-        ->and($commands->where('cmd', 'entity')->firstWhere('id', $car->id)['velocity'] ?? null)->toBe([0.0, 0.0, round($speed / $model->scale($variant), 3)]);
+        ->and($commands->where('cmd', 'entity')->firstWhere('id', $car->id))->not->toHaveKey('velocity');
 });
 
-it('lets the mouth take a mover mid-move: dynamic, let go of its carrier, falling, a person in its fall and a vehicle\'s wheels stopped', function (): void {
+it('lets the mouth take a mover mid-move: dynamic, let go of its carrier, falling, a person in its fall', function (): void {
     $level = resolve(Level::class);
     $batch = resolve(HoleRig::class)->grow(Game3d::scene('gulp'), $level->ladder->tiers[3], 0.6);
     $mouth = collect($batch->toArray())->where('cmd', 'body.set')->firstWhere('entity', HoleRig::Mouth);
@@ -112,7 +108,7 @@ it('lets the mouth take a mover mid-move: dynamic, let go of its carrier, fallin
     ])
         ->and(data_get($mouth, 'onContact.'.Layers::driving(4).'.0'))->toMatchArray(['cmd' => 'body.set', 'motion' => 'dynamic', 'layer' => Layers::falling(4)])
         ->and(data_get($mouth, 'onContact.'.Layers::driving(4).'.1'))->toBe(['cmd' => 'attach', 'entity' => '@other', 'enabled' => false])
-        ->and(data_get($mouth, 'onContact.'.Layers::driving(4).'.2'))->toBe(['cmd' => 'entity', 'id' => '@other', 'velocity' => [0.0, 0.0, 0.0]])
+        ->and(data_get($mouth, 'onContact.'.Layers::driving(4)))->toHaveCount(2)
         ->and(data_get($mouth, 'onContact.'.Layers::driving(5).'.0.cmd'))->toBe('punch');
 });
 

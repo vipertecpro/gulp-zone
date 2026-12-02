@@ -1186,7 +1186,7 @@
             ]
         },
         "city/person-a.glb": {
-            "sha1": "949fbb1f9f183f3b2a670dab2b603304eb368869",
+            "sha1": "ef237d236b89e612f882b13c7262c67ad6b37912",
             "min": [
                 -0.2453,
                 0.0,
@@ -1295,7 +1295,7 @@
             ]
         },
         "city/person-b.glb": {
-            "sha1": "e1bb4653d04071f495646e152fb1d4a22a9256f8",
+            "sha1": "be2a72a08f27d96420ff9847277c16ec38ce0477",
             "min": [
                 -0.2453,
                 0.0,
@@ -1404,7 +1404,7 @@
             ]
         },
         "city/person-c.glb": {
-            "sha1": "f6e988b76f1c2fee7bf1d6259bf272cbee472d97",
+            "sha1": "fd7358bcf78b7c52cf96d2fe79fd6e22e61cc04c",
             "min": [
                 -0.2453,
                 0.0,
@@ -1513,7 +1513,7 @@
             ]
         },
         "city/person-d.glb": {
-            "sha1": "803446669959153f980855a8950ce2a281558e07",
+            "sha1": "396e80d00c80ffe5e79f257822796ec4fe6c85b0",
             "min": [
                 -0.2503,
                 0.0,

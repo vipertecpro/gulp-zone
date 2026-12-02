@@ -104,12 +104,10 @@ final class PropModels
      * back rather than its base.
      *
      * One that goes round a route (`$moving`) gets a kinematic body that
-     * follows it wherever it is moved (CityLife), and a vehicle driving at
-     * `$driving` m/s is given that speed along +z, scaled to its model: it is
-     * held by its carrier, so the speed never moves it, but game3d's `rig`
-     * rolls its wheels by it (PLUGIN_ROADMAP G-23).
+     * follows it wherever it is moved (CityLife). A vehicle's wheels roll by
+     * game3d's `rig` however its carrier moves it (game3d 2.5.1).
      */
-    public static function place(Scene $scene, Placement $placement, int $index, string $layer, bool $moving = false, ?float $driving = null): Scene
+    public static function place(Scene $scene, Placement $placement, int $index, string $layer, bool $moving = false): Scene
     {
         $model = self::of($placement->kind);
         $variant = $model->variant($index);
@@ -121,7 +119,6 @@ final class PropModels
             position: [$placement->x, $placement->tilt === 0.0 ? $model->lift($variant) : $model->back($variant), $placement->z],
             yaw: $placement->tilt === 0.0 ? $yaw : null,
             paint: $model->paint($index),
-            velocity: $driving === null ? null : [0.0, 0.0, round($driving / $scale, 3)],
             scale: $scale === 1.0 ? null : $scale,
             rotation: $placement->tilt === 0.0 ? null : [$placement->tilt, $yaw, 0.0],
         );

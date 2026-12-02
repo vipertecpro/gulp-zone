@@ -77,7 +77,7 @@ final readonly class CityScene
             $type = $this->level->type($placement->kind);
             $fitting = $this->level->ladder->smallestFitting($type->size) ?? $this->level->ladder->last();
             $index = $counts[$placement->kind->value] = ($counts[$placement->kind->value] ?? -1) + 1;
-            PropModels::place($scene, $placement, $index, $this->life->layer($placement, $fitting->number), $placement->route !== null, $this->life->driving($placement));
+            PropModels::place($scene, $placement, $index, $this->life->layer($placement, $fitting->number), $placement->route !== null);
         }
         $this->life->build($scene);
 

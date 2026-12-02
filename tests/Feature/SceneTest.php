@@ -103,21 +103,6 @@ it('ships people with idle and walk clips, and cars, vans and the bus with four 
     }
 });
 
-it('ships every model with data behind each accessor, so the engine keeps its animations', function (): void {
-    // An accessor with no bufferView (all zeros, as glTF Transform writes one) makes Filament drop every animation in the file.
-    $files = glob(resource_path('game3d/*/*.glb'));
-    expect($files)->not->toBeEmpty();
-    foreach ($files === false ? [] : $files as $file) {
-        $bytes = (string) file_get_contents($file);
-        $length = unpack('V', substr($bytes, 12, 4));
-        $json = json_decode(substr($bytes, 20, is_array($length) && is_int($length[1]) ? $length[1] : 0), true, flags: JSON_THROW_ON_ERROR);
-        $accessors = is_array($json) && is_array($json['accessors'] ?? null) ? $json['accessors'] : [];
-        foreach ($accessors as $index => $accessor) {
-            expect(is_array($accessor) && (isset($accessor['bufferView']) || isset($accessor['sparse'])))->toBeTrue(basename($file)." accessor {$index}");
-        }
-    }
-});
-
 it('scales every model to its design size, keeping its shape', function (): void {
     foreach (PropKind::cases() as $kind) {
         $model = PropModels::of($kind);

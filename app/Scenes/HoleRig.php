@@ -234,10 +234,10 @@ final readonly class HoleRig
                 $onContact[$fits] = [$fall];
                 // Someone walking or something driving is taken off its route mid-move (game3d 2.4 `motion`):
                 // dynamic now, it keeps the speed it had and falls in like the rest, a person playing its fall,
-                // a vehicle let go of its carrier, its wheels stopped.
+                // a vehicle let go of its carrier.
                 $taken = $fall + ['motion' => 'dynamic'];
                 $onContact[$walking] = [$taken, ['cmd' => 'animate', 'entity' => '@other', 'clip' => CityLife::Fall, 'loop' => false]];
-                $onContact[$driving] = [$taken, ['cmd' => 'attach', 'entity' => '@other', 'enabled' => false], ['cmd' => 'entity', 'id' => '@other', 'velocity' => [0.0, 0.0, 0.0]]];
+                $onContact[$driving] = [$taken, ['cmd' => 'attach', 'entity' => '@other', 'enabled' => false]];
             } else {
                 // Too big: it wobbles toward the hole and settles back; one on the move keeps going.
                 $wobble = [['cmd' => 'punch', 'entity' => '@other', 'rotation' => [6, 0, 6], 'duration' => 0.6, 'vibrato' => 3]];

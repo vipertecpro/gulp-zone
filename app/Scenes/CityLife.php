@@ -27,8 +27,8 @@ use Vipertecpro\Game3d\Scene;
  * - A person is tweened itself and plays its walk clip as it goes. A car,
  *   van or bus is held by a carrier, a speck under the ground on layer
  *   `carrier`, which the corners turn instead: a long body would reach a
- *   corner's sensor too early. Its wheels roll by game3d's `rig`
- *   (PropModels::place gives it the speed to roll by).
+ *   corner's sensor too early. Its wheels roll by game3d's `rig` as the
+ *   carrier moves it.
  * - The hole's mouth (HoleRig) turns a mover it can swallow dynamic (a
  *   vehicle let go of its carrier) and drops it in mid-move; one too big
  *   wobbles and carries on.
@@ -68,12 +68,6 @@ final readonly class CityLife
         }
 
         return $placement->kind->walks() ? Layers::walking($tier) : Layers::driving($tier);
-    }
-
-    /** How fast a vehicle drives its route, m/s (null for a person, or anything standing): what its wheels roll by. */
-    public function driving(Placement $placement): ?float
-    {
-        return $placement->route !== null && $placement->kind->drives() ? $this->level->route($placement->route)->speed : null;
     }
 
     /**
