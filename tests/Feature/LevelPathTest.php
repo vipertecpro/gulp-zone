@@ -434,11 +434,13 @@ it('times everyone so no mover ever touches another, the whole repeat through', 
 it('crosses every road on a zebra', function (string $id): void {
     $level = resolve(Worlds::class)->level($id);
     $rules = resolve(TrafficRules::class);
+    $crossings = 0;
     foreach ($level->routes as $route) {
         if (! $route->walked()) {
             continue;
         }
         foreach (Traffic::crossings($route, $level->routes, $level->signals, $rules) as [$from, $to]) {
+            $crossings++;
             $middle = $route->at(($from + $to) / 2);
             $onZebra = false;
             foreach ($level->ground->zebras as [$x, $z, $width, $depth]) {
@@ -447,6 +449,10 @@ it('crosses every road on a zebra', function (string $id): void {
 
             expect($onZebra)->toBeTrue("{$route->id} at ".round($middle['x'], 1).', '.round($middle['z'], 1));
         }
+    }
+
+    if ($crossings === 0) {
+        expect(array_filter($level->routes, fn ($route): bool => ! $route->walked()))->toBe([], "{$id}: no one crosses a road, so nothing drives");
     }
 })->with(array_keys(design()));
 
