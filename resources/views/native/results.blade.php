@@ -88,6 +88,6 @@
     </column>
 
     <modal native:key="results-reveal-modal" :visible="$revealing" @dismiss="closeReveal" transition="fade" a11y-label="New skin">
-        <x-ui.popup key="reveal" title="NEW SKIN!" body="native.partials.results-reveal" :with="['skins' => $skins, 'reveal' => $reveal, 'summary' => $summary]" />
+        <x-ui.popup key="reveal" title="NEW SKIN!" close="closeReveal" :bottom="$bottomBar" body="native.partials.results-reveal" :with="['skins' => $skins, 'reveal' => $reveal, 'summary' => $summary]" />
     </modal>
 </native:game3d>

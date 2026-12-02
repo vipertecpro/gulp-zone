@@ -23,7 +23,7 @@
             </row>
         </row>
 
-        <column native:key="levels-path" class="w-full flex-1 justify-center">
+        <column native:key="levels-path" class="w-full flex-1 justify-center px-[{{ Theme::SpaceMedium }}]">
             @foreach ($rows as $index => $row)
                 @include('native.partials.levels-row', ['index' => $index, 'row' => $row])
             @endforeach
@@ -38,7 +38,7 @@
 
     <modal native:key="levels-card-modal" :visible="$card !== null" @dismiss="closeCard" transition="fade" a11y-label="Level goal">
         @if ($card !== null && $level !== null && $goal !== null)
-            <x-ui.popup key="card" :title="'LEVEL '.$card->number" close="closeCard" body="native.partials.levels-card" :with="['card' => $card, 'level' => $level, 'goal' => $goal]" />
+            <x-ui.popup key="card" :title="'LEVEL '.$card->number" close="closeCard" :bottom="$bottomBar" body="native.partials.levels-card" :with="['card' => $card, 'level' => $level, 'goal' => $goal]" />
         @endif
     </modal>
 </native:game3d>

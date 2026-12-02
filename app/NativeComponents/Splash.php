@@ -6,34 +6,30 @@ namespace App\NativeComponents;
 
 use App\Scenes\CityScene;
 use App\Scenes\HomeScene;
-use App\Scenes\Worlds;
-use App\Services\ProfileRepository;
-use App\Services\SettingsApplier;
-use App\Ui\Logo;
-use App\Ui\Theme;
 use Illuminate\View\View;
+use Native\Mobile\Attributes\On;
 use Native\Mobile\Edge\NativeComponent;
 use Native\Mobile\Edge\Transition;
+use Vipertecpro\Game3d\Events\SafeArea;
 use Vipertecpro\Game3d\Facades\Game3d;
-use Vipertecpro\Game3d\Live;
 use Vipertecpro\Game3d\Scene;
 
 /**
- * The first screen: night from the first frame, the GULP ZONE wordmark
- * dropping in (App\Ui\Logo, run by the engine), while Home's world loads
- * behind the night. Once the world is up and the logo has played, Home
- * takes over the same running world with a fade.
- *
- * The world's own night (its scene's `fade`) holds while it loads; once it
- * is up the screen's night layer alone covers it, so the engine draws and
- * the logo's live values move. At the hand-over the night goes back over
- * the world, Home's menu fades in over it, and Home lifts it off the city.
+ * The first screen: night from the first frame, and the GULP ZONE wordmark
+ * dropping in as soon as the screen is laid out (the element's SafeArea
+ * event, its first), run by the phone's own animation so it plays while the
+ * engine loads Home's world behind the night (App\Ui\Logo). Once the world
+ * is up and the wordmark has shown `gulp.splash.min_seconds`, Home takes
+ * over the same running world with a fade and lifts the night off the city.
  */
 final class Splash extends NativeComponent
 {
     public const string Done = 'splash-done';
 
-    public bool $revealing = false;
+    public bool $shown = false;
+
+    /** When the wordmark started to show (microtime), or 0.0 before. */
+    public float $shownAt = 0.0;
 
     public bool $leaving = false;
 
@@ -42,38 +38,65 @@ final class Splash extends NativeComponent
         return resolve(HomeScene::class)->build();
     }
 
-    /** The world is whole (it stays under the night): apply the player's settings, play the logo, and set the clock for Home. */
-    public function onReady(string $payload = ''): void
+    /**
+     * The view is laid out: drop the wordmark in.
+     *
+     * @param  array<string, float|int>  $insets
+     * @param  list<array<string, float|int>>  $cutouts
+     */
+    #[On(SafeArea::class)]
+    public function onSafeArea(float $width = 0.0, float $height = 0.0, array $insets = [], array $cutouts = []): void
     {
-        if ($this->revealing) {
+        if ($this->shown) {
             return;
         }
-        $this->revealing = true;
-        $batch = Game3d::scene(CityScene::Engine);
-        resolve(SettingsApplier::class)->onWorld(resolve(ProfileRepository::class)->settings(), $batch, resolve(Worlds::class)->life(resolve(Worlds::class)->home));
-        Logo::reveal($batch->fade(0.0, Theme::Night, over: 0.0))
-            ->timer(self::Done, config()->float('gulp.splash.hold'), clock: 'seen')
-            ->send();
+
+        $this->shown = true;
+        $this->shownAt = microtime(true);
+    }
+
+    /** The world is whole (still under the night): go to Home now, or once the wordmark has shown long enough. */
+    public function onReady(string $payload = ''): void
+    {
+        if ($this->leaving) {
+            return;
+        }
+
+        if (! $this->shown) {
+            $this->onSafeArea();
+        }
+
+        $left = config()->float('gulp.splash.min_seconds') - (microtime(true) - $this->shownAt);
+        if ($left > 0.05) {
+            Game3d::scene(CityScene::Engine)->timer(self::Done, $left, clock: 'seen')->send();
+
+            return;
+        }
+
+        $this->home();
     }
 
     public function onTimer(string $payload): void
     {
         $data = json_decode($payload, true);
-        if (! is_array($data) || ($data['id'] ?? null) !== self::Done || $this->leaving) {
-            return;
+        if (is_array($data) && ($data['id'] ?? null) === self::Done) {
+            $this->home();
         }
-        $this->leaving = true;
-        // Night over the world again before Home shows it: the 3D view is a surface of its own and
-        // does not fade with the screens, so Home's HUD fades in over night and Home lifts it.
-        Game3d::scene(CityScene::Engine)->fade(1.0, Theme::Night, over: 0.0)->send();
-        $this->replace('/home', transition: Transition::Fade);
     }
 
     public function render(): View
     {
-        // The bindings are made before the element opens: it reads the Live's list then.
-        $live = Live::make();
+        return view('native.splash', ['shown' => $this->shown]);
+    }
 
-        return view('native.splash', ['live' => $live, 'logo' => Logo::bindings($live)]);
+    /** Home takes over the running world, once. */
+    private function home(): void
+    {
+        if ($this->leaving) {
+            return;
+        }
+
+        $this->leaving = true;
+        $this->replace('/home', transition: Transition::Fade);
     }
 }

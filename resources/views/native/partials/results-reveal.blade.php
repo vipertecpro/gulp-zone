@@ -13,4 +13,4 @@
     @endforeach
 </row>
 <text native:key="reveal-line" font="{{ Theme::FontText }}" class="w-full text-[14] text-theme-dim text-center">Unlocked on your way to level {{ $summary->levelAfter }}. Wear it from Skins.</text>
-<x-ui.button key="reveal-ok" press="closeReveal" variant="violet" size="md">NICE!</x-ui.button>
+<x-ui.button key="reveal-ok" press="closeReveal">NICE!</x-ui.button>

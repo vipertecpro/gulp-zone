@@ -12,6 +12,7 @@ use App\Game\ModeRules;
 use App\Game\Progression;
 use App\Game\RoundSummary;
 use App\Game\Skin;
+use App\NativeComponents\Concerns\KnowsTheBars;
 use App\Scenes\CityScene;
 use App\Scenes\Worlds;
 use App\Services\Feedback;
@@ -47,6 +48,8 @@ use Vipertecpro\Game3d\Scene;
  */
 final class Results extends NativeComponent
 {
+    use KnowsTheBars;
+
     public const string Star = 'results-star-';
 
     public const string StarSounds = 'results-stars';

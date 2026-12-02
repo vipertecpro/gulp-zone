@@ -3,7 +3,7 @@
     scrims keep the top bar and the menu legible over the city; the menu is
     an absolute layer after them, so it draws on top. Top: the player's level
     (with the way to the next) and coins, and Settings. Then the wordmark,
-    Levels and Skins down the left, the mode picker and PLAY.
+    Levels on the left and Skins on the right, the mode picker and PLAY.
 --}}
 @use('App\Ui\Theme')
 <native:game3d name="gulp" :scene="$this->world()" :safe="false" @ready="onReady" class="w-full h-full bg-theme-night">
@@ -36,16 +36,16 @@
         <column native:key="home-space" class="flex-1" />
 
         <column native:key="home-menu" class="w-full px-[{{ Theme::Gutter }}] pb-[28] gap-[{{ Theme::SpaceLarge }}]">
-            <column native:key="home-side" class="w-full gap-[{{ Theme::SpaceMedium }}] items-start">
+            <row native:key="home-side" class="w-full items-end justify-between">
                 <x-ui.icon-button key="home-levels" press="openLevels" icon="map" label="Levels" caption="Levels" :size="56" />
                 <x-ui.icon-button key="home-skins" press="openSkins" :image="$skin->picture()" label="Skins" caption="Skins" :size="56" :badge="$badge ? '!' : null" />
-            </column>
+            </row>
             @include('native.partials.mode-picker', ['modes' => $modes, 'chosen' => $chosen])
             <x-ui.button key="home-play" press="play" :hero="true" :sub="$playLine" label="Play {{ $playLine }}">PLAY</x-ui.button>
         </column>
     </column>
 
     <modal native:key="home-settings-modal" :visible="$settingsOpen" @dismiss="closeSettings" transition="fade" a11y-label="Settings">
-        <x-ui.popup key="settings" title="SETTINGS" close="closeSettings" body="native.partials.settings" :with="['sound' => $sound, 'music' => $music, 'haptics' => $haptics, 'quality' => $quality, 'qualities' => $qualities, 'version' => $version]" />
+        <x-ui.popup key="settings" title="SETTINGS" close="closeSettings" :bottom="$bottomBar" body="native.partials.settings" :with="['sound' => $sound, 'music' => $music, 'haptics' => $haptics, 'quality' => $quality, 'qualities' => $qualities, 'version' => $version]" />
     </modal>
 </native:game3d>

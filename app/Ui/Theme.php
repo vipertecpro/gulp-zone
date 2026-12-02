@@ -43,13 +43,15 @@ final class Theme
     public const string AlertLip = '#b83350';
 
     /**
-     * A mobile-ui modal's whole background: night-deep at 82% (#RRGGBBAA, as
-     * CSS writes it), so a popup sits on a scrim over the screen behind
-     * instead of a blank page.
+     * How strongly a popup's own scrim dims the screen behind it, % of
+     * night-deep (components/ui/popup). Not the modal's `background`
+     * token: mobile-ui writes its converted theme back into the config,
+     * the cached config then gets converted again, and any colour with an
+     * alpha comes out wrong in an installed app (PLUGIN_ROADMAP, M-06).
      */
-    public const string Scrim = '#070920D1';
+    public const int ScrimOpacity = 60;
 
-    /** Fully clear: what a modal's own close button is drawn in, as our popups draw theirs. */
+    /** Fully clear: a modal's own fill and close button, as our popups draw their own scrim and close button. */
     public const string Clear = '#00000000';
 
     /** The lip under an amber button: what shows when it is pressed down. */
@@ -141,6 +143,14 @@ final class Theme
     public const int Ribbon = 52;
 
     /**
+     * The row a dismissible mobile-ui modal puts above its content (8 dp
+     * padding, a 48 dp close button, 8 dp; the status bar's height on top):
+     * a popup pads its foot by it, and by the bottom bar, to sit centred
+     * between the phone's bars.
+     */
+    public const int ModalTopRow = 64;
+
+    /**
      * Font aliases (config/native-ui.php `fonts`): Lilita One for display
      * (buttons, ribbons, banners, screen titles), Baloo 2 for numbers and the
      * wordmark (ExtraBold for the big ones), Inter for labels and text.
@@ -160,8 +170,8 @@ final class Theme
      * roles its own controls draw with. A modal fills itself with
      * `background` and draws a close button in `on-surface-variant` while it
      * can be dismissed (which is also what lets the phone's back close it):
-     * the scrim, and clear, so our popups show over the screen with their
-     * own close button (PLUGIN_ROADMAP, mobile-ui M-01).
+     * both clear, so our popups show over the screen with their own scrim
+     * and close button (PLUGIN_ROADMAP, mobile-ui M-01 and M-06).
      *
      * @return array<string, string>
      */
@@ -190,7 +200,7 @@ final class Theme
             'on-secondary' => self::Cream,
             'surface' => self::Floor,
             'on-surface' => self::Cream,
-            'background' => self::Scrim,
+            'background' => self::Clear,
             'on-background' => self::Cream,
             'surface-variant' => self::Floor,
             'on-surface-variant' => self::Clear,

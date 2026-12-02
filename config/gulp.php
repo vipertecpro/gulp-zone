@@ -278,14 +278,14 @@ return [
     ],
 
     'splash' => [
-        // The logo's reveal, seconds: each word drops in (staggered), then the glow comes up.
-        'word_seconds' => 0.6,
-        'gulp_delay' => 0.05,
-        'zone_delay' => 0.25,
-        'glow_delay' => 0.55,
-        'glow_seconds' => 0.6,
-        // From the world's first frame to the switch to Home.
-        'hold' => 1.6,
+        // The wordmark drops in as soon as the screen is laid out (App\Ui\Logo):
+        // each word springs into place over drop_ms, staggered, then the glow comes up.
+        'drop_ms' => 600,
+        'gulp_delay_ms' => 50,
+        'zone_delay_ms' => 220,
+        'glow_delay_ms' => 450,
+        // Home takes over once the city has loaded and the wordmark has shown at least this long.
+        'min_seconds' => 1.0,
     ],
 
     'home' => [
@@ -302,7 +302,7 @@ return [
         'vignette' => ['midPoint' => 0.42, 'roundness' => 0.6, 'feather' => 0.55],
         // Seconds the night lifts over as a screen shows the world, and falls over
         // before the world is reset (Play again, Restart, Home from a round).
-        'reveal' => 0.9,
+        'reveal' => 0.5,
         'leave' => 0.35,
     ],
 ];

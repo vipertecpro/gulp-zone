@@ -51,6 +51,6 @@
     @endif
 
     <modal native:key="pause-modal" :visible="$paused" @dismiss="resume" transition="fade" a11y-label="Paused">
-        <x-ui.popup key="pause" title="PAUSED" body="native.partials.pause" :with="['settings' => $settings, 'rules' => $rules, 'clock' => $clock, 'goal' => $goal, 'number' => $number, 'score' => $score]" />
+        <x-ui.popup key="pause" title="PAUSED" close="resume" :bottom="$bottomBar" body="native.partials.pause" :with="['settings' => $settings, 'rules' => $rules, 'clock' => $clock, 'goal' => $goal, 'number' => $number, 'score' => $score]" />
     </modal>
 </native:game3d>

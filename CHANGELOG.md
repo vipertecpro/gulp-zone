@@ -15,7 +15,28 @@ follow [Semantic Versioning](https://semver.org).
 
 ### Changed
 
+- Every popup (Settings, Pause, a level's card, a new skin) is one design:
+  a dimmed backdrop, centred between the phone's bars, the ribbon title and
+  a close button. Pause uses Settings' rows for sound, music and haptics.
+- The splash drops the wordmark in as soon as the screen is laid out, while
+  the city loads, and Home takes over once the city is up and the wordmark
+  has shown a second. The city fades up in 0.5 s (was 0.9). On a OnePlus
+  release-style build, Home shows about 2 seconds after the tap (was 3).
+- The Levels path ends in a trophy, gold once every level is cleared, so
+  both rows are full, and it keeps clear of the screen's edges.
+- Home: Levels on the left, Skins on the right.
+- Release builds: R8 shrinking, resource stripping and obfuscation, with the
+  mapping file and line numbers for crash reports; launcher and splash
+  images as WebP; the Android theme in the game's violet.
 - The game requires game3d `^2.6.1`.
+
+### Fixed
+
+- Popups had no visible backdrop: mobile-ui converts a theme colour with an
+  alpha twice in an installed app (PLUGIN_ROADMAP M-06). Each popup now
+  draws its own scrim.
+- Popups sat about 50 dp below the middle of the screen, under the row
+  mobile-ui keeps for its hidden close button (M-01).
 
 ## [0.1.0] - 2026-12-02
 

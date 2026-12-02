@@ -106,7 +106,7 @@ it('wears a skin the player owns on EQUIP, and dresses the hole in it', function
 it('shows Home\'s world, dimmed, in the player\'s skin, and goes back on the button and the phone\'s', function (string $how): void {
     $screen = Native::test(Skins::class)
         ->call('onReady', '{}')
-        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'fade', 'over' => 0.9])
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'fade', 'over' => config()->float('gulp.home.reveal')])
             && sent($params, ['cmd' => 'material', 'entity' => HoleRig::Funnel, 'set' => ['baseColor' => Skin::VioletRim->funnel()]]));
     $skins = $screen->instance();
     assert($skins instanceof Skins);

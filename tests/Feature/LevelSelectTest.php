@@ -65,7 +65,7 @@ it('shows the stars won and the next level to play', function (): void {
 it('shows the same world as Home, dimmed, and lifts the night as it shows', function (): void {
     $screen = Native::test(LevelSelect::class)
         ->call('onReady', '{}')
-        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'fade', 'over' => 0.9])
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'fade', 'over' => config()->float('gulp.home.reveal')])
             && sent($params, ['cmd' => 'tween', 'id' => LevelSelect::Pop]));
     $path = $screen->instance();
     assert($path instanceof LevelSelect);

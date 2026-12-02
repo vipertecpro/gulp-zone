@@ -281,7 +281,14 @@ release for Google Play:
    or the app bundle (`cleanup_env_keys`).
 3. Build the Play Store bundle with
    `php artisan native:package android --build-type=bundle`, which also raises
-   the build number. Test that release build on a real phone first.
+   the build number. Test that release build on a real phone first. Release
+   builds run R8 (shrink, strip unused resources, obfuscate; `build` in
+   `config/nativephp.php`), and the plugins' Android classes are kept by the
+   rules NativePHP writes on every build.
+   - Judge start-up speed on a release-style build, not a debug one: a
+     `DEBUG` version re-extracts the app and reruns its setup on every launch,
+     about 3 seconds slower. `NATIVEPHP_APP_VERSION=0.1.0 php artisan
+     native:run android --build=profileable` installs one over USB.
 4. The bundle leaves out the Mac's files (`cleanup_exclude_files` in
    `config/nativephp.php`): agent files, docs, `composer.dev.*`, test and
    code-check configs. Check it with

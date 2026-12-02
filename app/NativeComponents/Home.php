@@ -11,6 +11,7 @@ use App\Game\Quality;
 use App\Game\Settings;
 use App\Game\Skin;
 use App\Game\SkinStatus;
+use App\NativeComponents\Concerns\KnowsTheBars;
 use App\Scenes\CityLife;
 use App\Scenes\CityScene;
 use App\Scenes\HomeScene;
@@ -38,6 +39,8 @@ use Vipertecpro\Game3d\Scene;
  */
 final class Home extends NativeComponent
 {
+    use KnowsTheBars;
+
     public string $mode = 'timed';
 
     public int $coins = 0;

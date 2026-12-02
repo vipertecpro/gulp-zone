@@ -462,7 +462,7 @@ return [
         |            compiled with WebP support (falls back to PNG otherwise).
         |
         */
-        'image_format' => env('NATIVEPHP_ANDROID_IMAGE_FORMAT', 'png'),
+        'image_format' => env('NATIVEPHP_ANDROID_IMAGE_FORMAT', 'webp'),
 
         /*
         |--------------------------------------------------------------------------
@@ -485,9 +485,10 @@ return [
         |
         */
         'theme' => [
-            'color_primary' => env('NATIVEPHP_ANDROID_COLOR_PRIMARY', '#04ABA6'),
-            'color_primary_night' => env('NATIVEPHP_ANDROID_COLOR_PRIMARY_NIGHT', '#FFFFFF'),
-            'color_on_primary' => env('NATIVEPHP_ANDROID_COLOR_ON_PRIMARY', '#FFFFFF'),
+            // Gulp Zone's violet rim on its night, light or dark (App\Ui\Theme).
+            'color_primary' => env('NATIVEPHP_ANDROID_COLOR_PRIMARY', '#8F7BFF'),
+            'color_primary_night' => env('NATIVEPHP_ANDROID_COLOR_PRIMARY_NIGHT', '#8F7BFF'),
+            'color_on_primary' => env('NATIVEPHP_ANDROID_COLOR_ON_PRIMARY', '#0B0E26'),
         ],
 
         /*
@@ -501,18 +502,21 @@ return [
         |
         */
         'build' => [
-            // R8/ProGuard Configuration - currently disabled
-            'minify_enabled' => env('NATIVEPHP_ANDROID_MINIFY_ENABLED', false),
-            'shrink_resources' => env('NATIVEPHP_ANDROID_SHRINK_RESOURCES', false),
-            'obfuscate' => env('NATIVEPHP_ANDROID_OBFUSCATE', false),
+            // R8 on release builds: smaller dex and a faster cold start. The plugins'
+            // Android classes (game3d's, reached from its C++ core and the bridge by
+            // name) are kept by the rules NativePHP writes on every build.
+            'minify_enabled' => env('NATIVEPHP_ANDROID_MINIFY_ENABLED', true),
+            'shrink_resources' => env('NATIVEPHP_ANDROID_SHRINK_RESOURCES', true),
+            'obfuscate' => env('NATIVEPHP_ANDROID_OBFUSCATE', true),
 
             // Debug Symbol Configuration - currently enabled
             'debug_symbols' => env('NATIVEPHP_ANDROID_DEBUG_SYMBOLS', 'FULL'),
-            'generate_mapping_files' => env('NATIVEPHP_ANDROID_MAPPING_FILES', false),
+            // The R8 mapping, so Play Console can read an obfuscated crash's stack trace.
+            'generate_mapping_files' => env('NATIVEPHP_ANDROID_MAPPING_FILES', true),
             'mapping_file_path' => env('NATIVEPHP_ANDROID_MAPPING_PATH', 'build/outputs/mapping/release/'),
 
             // ProGuard Rules - currently disabled
-            'keep_line_numbers' => env('NATIVEPHP_ANDROID_KEEP_LINE_NUMBERS', false),
+            'keep_line_numbers' => env('NATIVEPHP_ANDROID_KEEP_LINE_NUMBERS', true),
             'keep_source_file' => env('NATIVEPHP_ANDROID_KEEP_SOURCE_FILE', false),
             'custom_proguard_rules' => env('NATIVEPHP_ANDROID_CUSTOM_PROGUARD_RULES', []),
 
