@@ -15,7 +15,7 @@
   <img src="docs/media/hero.gif" width="300" alt="A round of Gulp Zone: the hole swallows people and a lamp, grows to size 2, and its outline shows through a tree">
 </p>
 
-<p align="center"><sub>The animation is from the Android emulator; the screenshots below are from a OnePlus phone, its status bar cropped off.</sub></p>
+<p align="center"><sub>The animation is from the Android emulator; the screenshots below are from a OnePlus phone, in full screen.</sub></p>
 
 **Demo video:** [65 seconds of the finished game](https://github.com/vipertecpro/gulp-zone/releases/download/v0.1.0/gulp-zone-demo-emulator-720p.mp4) at real speed, recorded on the Android emulator, from the [v0.1.0 release](https://github.com/vipertecpro/gulp-zone/releases/tag/v0.1.0).
 
