@@ -28,6 +28,9 @@ use InvalidArgumentException;
  */
 final readonly class Traffic
 {
+    /** Bumped whenever the planning changes, so a timing kept from before is worked out again. */
+    public const int Version = 1;
+
     /** Seconds between the times in that a walker's way is tried at. */
     private const float Grain = 0.1;
 
@@ -102,7 +105,15 @@ final readonly class Traffic
                 continue;
             }
             $reach = self::halfWidth($walk, $rules) + self::halfWidth($lane, $rules) + $rules->margin;
+            $lanes = $lane->near($walk, $reach);
             foreach ($walk->near($lane, $reach) as $stretch) {
+                // The walker and the lane's traffic must read one signal there, or both would go.
+                $here = $walk->at(($stretch[0] + $stretch[1]) / 2);
+                [$laneFrom, $laneTo] = self::facing($walk, ($stretch[0] + $stretch[1]) / 2, $lane, $lanes);
+                $there = $lane->at(($laneFrom + $laneTo) / 2);
+                if ($signals->offsetAt($here['x'], $here['z']) !== $signals->offsetAt($there['x'], $there['z'])) {
+                    throw new InvalidArgumentException("Route {$walk->id} crosses {$lane->id} between two waves: put a wave point at the crossing.");
+                }
                 $byPhase[1 - $lane->phase()][] = $stretch;
             }
         }
@@ -137,8 +148,8 @@ final readonly class Traffic
         foreach ($walked as $other) {
             $reach = self::halfWidth($walk, $rules) + self::halfWidth($other['route'], $rules) + $rules->margin / 2;
             $theirs = $other['route']->near($walk, $reach);
-            foreach ($walk->near($other['route'], $reach) as $index => [$from, $to]) {
-                [$otherFrom, $otherTo] = $theirs[min($index, count($theirs) - 1)];
+            foreach ($walk->near($other['route'], $reach) as [$from, $to]) {
+                [$otherFrom, $otherTo] = self::facing($walk, ($from + $to) / 2, $other['route'], $theirs);
                 $busy = [];
                 foreach ($other['times'] as $time) {
                     for ($each = 0; $each < $other['laps']; $each++) {
@@ -150,6 +161,30 @@ final readonly class Traffic
         }
 
         return $meetings;
+    }
+
+    /**
+     * Of another way's stretches near this one, the one facing the spot
+     * `$along` metres along this way: the nearest to it.
+     *
+     * @param  non-empty-list<array{0: float, 1: float}>|list<array{0: float, 1: float}>  $stretches
+     * @return array{0: float, 1: float}
+     */
+    private static function facing(Route $way, float $along, Route $other, array $stretches): array
+    {
+        $spot = $way->at($along);
+        $nearest = [0.0, 0.0];
+        $distance = INF;
+        foreach ($stretches as [$from, $to]) {
+            $there = $other->at(($from + $to) / 2);
+            $apart = hypot($there['x'] - $spot['x'], $there['z'] - $spot['z']);
+            if ($apart < $distance) {
+                $distance = $apart;
+                $nearest = [$from, $to];
+            }
+        }
+
+        return $nearest;
     }
 
     /**
@@ -429,14 +464,18 @@ final readonly class Traffic
         $speed = $lane->speed;
         $half = $rules->footprint($kind)[1] / 2 + $rules->margin;
         $places = Route::joined(array_map(fn (array $conflict): array => [max(0.0, $conflict[0] - $half), min($length, $conflict[1] + $half)], $conflicts), 2 * $rules->ease + 1.0);
-        $offsets = array_map(function (array $place) use ($conflicts): float {
+        $offsets = array_map(function (array $place) use ($conflicts, $lane): float {
+            $offsets = [];
             foreach ($conflicts as [$from, $to, $offset]) {
                 if ($to >= $place[0] && $from <= $place[1]) {
-                    return $offset;
+                    $offsets[(string) $offset] = $offset;
                 }
             }
+            if (count($offsets) > 1) {
+                throw new InvalidArgumentException("Route {$lane->id} meets ways of two waves at one stop: move them apart or give them one wave.");
+            }
 
-            return 0.0;
+            return $offsets === [] ? 0.0 : array_first($offsets);
         }, $places);
         $point = function (float $distance) use ($lane): array {
             $at = $lane->at($distance);
@@ -499,6 +538,18 @@ final readonly class Traffic
     }
 
     /**
+     * A time put inside the repeat, [0, repeat), rounded to a tenth of a
+     * millisecond: rounded first, so a time a hair under the repeat's end
+     * starts the next one rather than falling between two ticks.
+     */
+    private static function within(float $time, float $repeat): float
+    {
+        $time = round(fmod(fmod($time, $repeat) + $repeat, $repeat), 4);
+
+        return $time >= $repeat ? 0.0 : $time;
+    }
+
+    /**
      * A timeline with every move and turn put inside the repeat, in order.
      *
      * @param  list<Motion>  $motions
@@ -506,8 +557,8 @@ final readonly class Traffic
      */
     private static function ordered(string $id, string $route, float $repeat, array $motions, array $turns, float $speed): Timeline
     {
-        $motions = array_map(fn (Motion $motion): Motion => new Motion(round(fmod($motion->start, $repeat), 4), round($motion->duration, 4), $motion->from, $motion->to, $motion->ease, $motion->hidden), $motions);
-        $turns = array_map(fn (Turn $turn): Turn => new Turn(round(fmod($turn->start + $repeat, $repeat), 4), round($turn->duration, 4), round($turn->yaw, 2)), $turns);
+        $motions = array_map(fn (Motion $motion): Motion => new Motion(self::within($motion->start, $repeat), round($motion->duration, 4), $motion->from, $motion->to, $motion->ease, $motion->hidden), $motions);
+        $turns = array_map(fn (Turn $turn): Turn => new Turn(self::within($turn->start, $repeat), round($turn->duration, 4), round($turn->yaw, 2)), $turns);
         usort($motions, fn (Motion $a, Motion $b): int => $a->start <=> $b->start);
         usort($turns, fn (Turn $a, Turn $b): int => $a->start <=> $b->start);
 

@@ -60,8 +60,8 @@ a paid product: **[get it at vipertecpro.com/products/game3d-engine](https://vip
   beside it. Long things, like a lamp knocked flat, go in end first. The
   hole grows through five sizes, from people up to buildings.
 - **A living city:** people walk through on the pavements and cross on the
-  zebras, cars, vans and the bus drive through both ways and wait at the
-  signals, the fountains run, and the hole can take a walker or a car
+  zebras, cars, vans, the bus and ridden scooters drive through both ways
+  and wait at the signals, the fountains run, and the hole can take a walker or a car
   mid-move. Nobody goes round in circles: everyone comes in from off the
   map and leaves off it. The models are CC0 kit pieces recoloured to the game's palette,
   plus our own made in Blender.

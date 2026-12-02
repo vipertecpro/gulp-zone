@@ -272,7 +272,8 @@ final readonly class HoleRig
     private function bottom(Tier $tier): array
     {
         $remove = [['cmd' => 'entity.remove', 'id' => '@other']];
-        $onContact = [Layers::Sunk => $remove];
+        // A scooter's rider goes with its scooter: let go at the bottom as the scooter is taken away, it is taken too.
+        $onContact = [Layers::Sunk => $remove, Layers::Rider => $remove];
         foreach ($this->ladder->tiers as $each) {
             $onContact[Layers::falling($each->number)] = $remove;
         }

@@ -16,7 +16,8 @@ follow [Semantic Versioning](https://semver.org).
 - Through traffic, in place of people and vehicles going round in circles:
   - everyone comes in from off the map and leaves off it again, then goes
     back out of sight to wait for its next time through;
-  - cars, vans and the bus drive straight through in their lanes, both ways,
+  - cars, vans, the bus and scooters (each with a rider standing on it)
+    drive straight through in their lanes, both ways,
     and keep to fixed-time signals: one that can't clear a junction or a
     zebra on its green slows to a stop, waits and pulls away;
   - people walk the pavements and cross on zebras while the lanes wait,
@@ -55,8 +56,8 @@ follow [Semantic Versioning](https://semver.org).
 - The small things and the people have draw distances (`far`), the ground's
   pieces are drawn one batch a kind, and movers waiting out of sight are
   parked far below the city, for the bigger map's frame time.
-- Low quality stops the walkers over its budget where they start, off the
-  roads.
+- Low quality stops whole walking ways until its budget of walkers is left,
+  their people standing spread along them, off the roads.
 
 ### Fixed
 

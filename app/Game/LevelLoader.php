@@ -243,7 +243,7 @@ final readonly class LevelLoader
             return [[], [], null];
         }
         $plan = fn (): Traffic => Traffic::plan($routes, $ids, $signals, $this->traffic);
-        $traffic = $this->remember instanceof Closure ? ($this->remember)('gulp-traffic-'.md5(serialize([$routes, $ids, $signals, $this->traffic])), $plan) : $plan();
+        $traffic = $this->remember instanceof Closure ? ($this->remember)('gulp-traffic-'.Traffic::Version.'-'.md5(serialize([$routes, $ids, $signals, $this->traffic])), $plan) : $plan();
         $movers = [];
         foreach ($routes as $route) {
             foreach ($ids[$route->id] as $number => $id) {

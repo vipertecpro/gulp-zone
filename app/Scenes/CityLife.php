@@ -9,6 +9,7 @@ use App\Game\Motion;
 use App\Game\Placement;
 use App\Game\PropKind;
 use App\Game\Quality;
+use App\Game\Route;
 use App\Game\Timeline;
 use App\Game\Turn;
 use Vipertecpro\Game3d\Scene;
@@ -23,7 +24,8 @@ use Vipertecpro\Game3d\Scene;
  *   `driving-N` for the hole's mouth. The carrier's tweens move it: along
  *   its way, slowing to a stop and pulling away at the signals, and at the
  *   far end back under the ground where it came in, to wait out of sight.
- *   A vehicle's wheels roll by game3d's `rig` as it is carried.
+ *   A vehicle's wheels roll by game3d's `rig` as it is carried; a scooter
+ *   carries a rider standing on it.
  * - The clock: one more speck runs a short track far under the ground, a
  *   tick long, and at its end meets a sensor whose rule hands out the next
  *   tick's moves, each tween waiting its `delay` in the engine, and sets the
@@ -33,9 +35,10 @@ use Vipertecpro\Game3d\Scene;
  *   (PLUGIN_ROADMAP G-22). The first tick's moves go with the scene.
  * - The hole's mouth (HoleRig) turns a mover it can swallow dynamic and
  *   lets it go of its carrier, mid-move; one too big wobbles and carries on.
- * - On low quality the walkers past `walkers.low` stop: let go of their
- *   carriers and stood where they start, off the roads, playing idle,
- *   until the world is put back (`scene.reset`) or loaded again.
+ * - On low quality whole walking ways stop until no more than
+ *   `walkers.low` people walk: let go of their carriers, they stand spread
+ *   along their way off the roads, playing idle, until the world is put
+ *   back (`scene.reset`) or loaded again.
  * - A fountain sprays (a particle effect riding it, so it goes down the
  *   hole with it).
  */
@@ -51,6 +54,9 @@ final readonly class CityLife
     public const string Idle = 'idle';
 
     public const string Fall = 'fall';
+
+    /** How high a scooter's deck is, metres: where its rider stands. */
+    private const float Deck = 0.12;
 
     /** The size of the clock's body, metres: a point, as far as its sensors are concerned. */
     private const float Speck = 0.05;
@@ -110,6 +116,9 @@ final readonly class CityLife
             foreach ($movers as $mover) {
                 $this->carry($scene, $mover);
             }
+            foreach (PropModels::riding($this->level) as $number => $scooter) {
+                $this->ride($scene, $scooter, $number);
+            }
             foreach ($this->started() as $command) {
                 $scene->push($command);
             }
@@ -134,10 +143,11 @@ final readonly class CityLife
     }
 
     /**
-     * Low quality: the walkers past `walkers.low` stop, those that start in
-     * sight off the roads first: each let go of its carrier, stood where it
-     * starts and playing its idle. Any other quality leaves the city as it
-     * is: a world put back or loaded again has everyone walking.
+     * Low quality: whole walking ways stop until no more than `walkers.low`
+     * people still walk, the last ways first. Each stopped walker lets go of
+     * its carrier and stands at its spot along its way (stands()), playing
+     * its idle. Any other quality leaves the city as it is: a world put back
+     * or loaded again has everyone walking.
      */
     public function thin(Scene $batch, Quality $quality): Scene
     {
@@ -146,41 +156,83 @@ final readonly class CityLife
         }
         $person = PropModels::of(PropKind::Person);
         $people = $this->level->placementsOf(PropKind::Person);
-        foreach (array_slice($this->standable(), 0, max(0, count($this->level->walkers()) - $this->tuning['walkers']['low'])) as $walker) {
-            $start = $this->level->timeline($walker->id)->at(0.0);
+        foreach ($this->stands() as $id => [$x, $z, $yaw]) {
+            $walker = $this->level->placement($id);
             $index = array_search($walker, $people, true);
-            $batch->push(['cmd' => 'attach', 'entity' => $walker->id, 'enabled' => false])
-                ->tween('', ['position' => [round($start['x'], 3), round($person->lift($person->variant(is_int($index) ? $index : 0)), 3), round($start['z'], 3)], 'yaw' => round($start['yaw'], 2)], $walker->id, 0.0, ease: 'linear', report: false)
-                ->animate($walker->id, self::Idle, loop: false);
+            $batch->push(['cmd' => 'attach', 'entity' => $id, 'enabled' => false])
+                ->tween('', ['position' => [$x, round($person->lift($person->variant(is_int($index) ? $index : 0)), 3), $z], 'yaw' => $yaw], $id, 0.0, ease: 'linear', report: false)
+                ->animate($id, self::Idle, loop: false);
         }
 
         return $batch;
     }
 
     /**
-     * The walkers low quality may stop, in the order it stops them: those
-     * that start in sight on the map and off every road, last ones first.
+     * Where low quality stands the people of the ways it stops, by walker:
+     * spread along their way where it is in sight on the map, off the roads
+     * and clear of the other walking ways, so no one walks into them. A way
+     * with too few such spots keeps walking.
      *
-     * @return list<Placement>
+     * @return array<string, array{0: float, 1: float, 2: float}>
      */
-    public function standable(): array
+    public function stands(): array
     {
-        $roads = $this->level->ground->roads;
-        $fit = array_filter($this->level->walkers(), function (Placement $walker) use ($roads): bool {
-            $start = $this->level->timeline($walker->id)->at(0.0);
-            if ($start['hidden'] || abs($start['x']) > $this->level->width / 2 - 1.0 || abs($start['z']) > $this->level->depth / 2 - 1.0) {
-                return false;
+        $needed = count($this->level->walkers()) - $this->tuning['walkers']['low'];
+        $stands = [];
+        foreach (array_reverse($this->level->routes) as $route) {
+            if (! $route->walked() || count($stands) >= $needed) {
+                continue;
             }
-            foreach ($roads as [$x, $z, $width, $depth]) {
-                if (abs($start['x'] - $x) < $width / 2 + 0.5 && abs($start['z'] - $z) < $depth / 2 + 0.5) {
-                    return false;
+            $walkers = array_values(array_filter($this->level->walkers(), fn (Placement $walker): bool => $walker->route === $route->id));
+            $spots = $this->spots($route);
+            if ($walkers === [] || count($spots) < count($walkers)) {
+                continue;
+            }
+            foreach ($walkers as $index => $walker) {
+                $stands[$walker->id] = $spots[intdiv((2 * $index + 1) * count($spots), 2 * count($walkers))];
+            }
+        }
+
+        return $stands;
+    }
+
+    /**
+     * Spots along a walking way, every half metre, where someone may stand:
+     * on the map a metre in, off every road and a metre and a half from any
+     * other walking way.
+     *
+     * @return list<array{0: float, 1: float, 2: float}>
+     */
+    private function spots(Route $route): array
+    {
+        $spots = [];
+        for ($along = 0.0; $along <= $route->length(); $along += 0.5) {
+            $at = $route->at($along);
+            if (abs($at['x']) > $this->level->width / 2 - 1.0 || abs($at['z']) > $this->level->depth / 2 - 1.0) {
+                continue;
+            }
+            foreach ($this->level->ground->roads as [$x, $z, $width, $depth]) {
+                if (abs($at['x'] - $x) < $width / 2 + 0.6 && abs($at['z'] - $z) < $depth / 2 + 0.6) {
+                    continue 2;
                 }
             }
+            foreach ($this->level->routes as $other) {
+                for ($leg = 0; $other !== $route && $other->walked() && $leg < $other->legs(); $leg++) {
+                    if (Route::toSegment([$at['x'], $at['z']], $other->leg($leg)['from'], $other->leg($leg)['to']) < 1.5) {
+                        continue 3;
+                    }
+                }
+            }
+            $spots[] = [round($at['x'], 3), round($at['z'], 3), round($at['yaw'], 2)];
+        }
 
-            return true;
-        });
+        return $spots;
+    }
 
-        return array_reverse(array_values($fit));
+    /** The rider's id of a scooter that drives. */
+    public static function rider(string $scooter): string
+    {
+        return 'rider-'.$scooter;
     }
 
     /** The carrier's id of a mover. */
@@ -272,6 +324,28 @@ final readonly class CityLife
         $carrier = self::carrier($mover->id);
         $scene->entity($carrier, model: self::Mark, position: [round($start['x'], 3), $this->depth($start['hidden']), round($start['z'], 3)], yaw: round($start['yaw'], 2))
             ->attach($mover->id, $carrier, offset: [0.0, round($model->lift($model->variant(is_int($index) ? $index : 0)) + $this->tuning['carrier_depth'], 3), 0.0]);
+    }
+
+    /**
+     * A person standing on a scooter that drives, held by it and playing its
+     * idle, painted and sized as the people after the city's own. Its body is
+     * a sensor only the shaft's bottom notices: it goes down the hole with
+     * its scooter, and is taken away at the bottom when the scooter is.
+     * A held thing takes its holder's scale, so its own is divided by it.
+     */
+    private function ride(Scene $scene, Placement $scooter, int $number): void
+    {
+        $person = PropModels::of(PropKind::Person);
+        $model = PropModels::of(PropKind::Scooter);
+        $index = count($this->level->placementsOf(PropKind::Person)) + $number;
+        $variant = $person->variant($index);
+        $scooterIndex = array_search($scooter, $this->level->placementsOf(PropKind::Scooter), true);
+        $scale = $model->scale($model->variant(is_int($scooterIndex) ? $scooterIndex : 0));
+        $id = self::rider($scooter->id);
+        $scene->entity($id, model: $person->id($variant), position: [$scooter->x, self::Deck, $scooter->z], paint: $person->paint($index), scale: round($person->scale($variant) / $scale, 4))
+            ->body($id, 'sphere', 'kinematic', ['follow' => true, 'sensor' => true, 'layer' => Layers::Rider, 'radius' => 0.2])
+            ->attach($id, $scooter->id, offset: [0.0, round(self::Deck / $scale, 4), 0.0])
+            ->animate($id, self::Idle, loop: true);
     }
 
     /**

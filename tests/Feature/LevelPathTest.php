@@ -460,5 +460,5 @@ it('brings every district to life: people walking through, and traffic where the
     $traffic = array_map(fn (string $id): int => count($worlds->level($id)->movers()) - count($worlds->level($id)->walkers()), array_keys(design()));
 
     expect($walkers)->toBe([3, 12, 8, 20, 24])
-        ->and($traffic)->toBe([0, 0, 2, 6, 16]);
+        ->and($traffic)->toBe([0, 0, 2, 6, 18]);
 });

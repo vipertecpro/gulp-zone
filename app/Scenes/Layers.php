@@ -19,6 +19,8 @@ namespace App\Scenes;
  *   back.
  * - The city's clock (`clock`) and the sensors at its tracks' ends
  *   (`tick`) see only each other.
+ * - A scooter's rider (`rider`) is noticed only by the shaft's bottom,
+ *   which takes it away once its scooter has gone down the hole.
  */
 final class Layers
 {
@@ -42,6 +44,9 @@ final class Layers
 
     /** The sensor at the end of each of the clock's tracks (CityLife). */
     public const string Tick = 'tick';
+
+    /** A scooter's rider (CityLife): a sensor that only the shaft's bottom notices, to take it away. */
+    public const string Rider = 'rider';
 
     public static function fits(int $tier): string
     {
@@ -99,6 +104,9 @@ final class Layers
             foreach ($apart as $layer) {
                 $pairs[] = [$life, $layer];
             }
+        }
+        foreach ([...array_diff($apart, [self::Bottom]), self::Clock, self::Tick] as $layer) {
+            $pairs[] = [self::Rider, $layer];
         }
 
         return $pairs;
