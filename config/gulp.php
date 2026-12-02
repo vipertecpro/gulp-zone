@@ -30,7 +30,17 @@ return [
 
     // City models (resources/game3d/city): cars and vans are drawn in their lighter
     // version from this far from the camera, metres.
-    'models' => ['lod_distance' => 24.0],
+    'models' => [
+        'lod_distance' => 24.0,
+        // How far from the camera each kind is drawn, metres (game3d `far`): the small things and the people
+        // stop being drawn (and posed) well before the far side of the city, which the menu's dimmed edges and the
+        // round's camera barely show. The big things are always drawn.
+        'far' => [
+            'cone' => 60.0, 'bollard' => 60.0, 'hydrant' => 60.0, 'bin' => 60.0, 'mailbox' => 60.0, 'planter' => 65.0,
+            'person' => 70.0, 'scooter' => 70.0, 'bench' => 70.0, 'lamp' => 85.0, 'food_cart' => 90.0, 'bus_shelter' => 90.0,
+            'tree' => 110.0, 'car' => 110.0, 'van' => 110.0, 'bus' => 110.0,
+        ],
+    ],
 
     // A thing fits when its footprint is at most this share of the hole's radius.
     'fit_ratio' => 0.9,
@@ -156,24 +166,40 @@ return [
         'tip_seconds' => 0.5,
     ],
 
-    // The living city (App\Scenes\CityLife): people walking and traffic driving the routes in
-    // each level file, and the fountain running. All of it moves in the engine.
+    // The living city (App\Scenes\CityLife): people walking and traffic driving through on the
+    // routes in each level file, and the fountain running. All of it moves in the engine, timed
+    // once as a level loads (App\Game\Traffic).
     'life' => [
         // Walkers a city may have, each one animated (a test holds every level file to `most`),
-        // and how many keep walking on low quality: the rest stop and stand where they are.
+        // and how many keep walking on low quality: the rest stand where they started.
         'walkers' => ['most' => 30, 'low' => 12],
         // The walk clip's own pace, m/s: a walker's clip plays at its speed over this, so its
         // feet keep up with the ground. Each walker's stride starts this many seconds after the
         // last one's (wrapping at a second), so a crowd is out of step.
         'walk_pace' => 1.0,
         'stride_offset' => 0.37,
-        // A mover turns to its next leg over at most this many seconds as it reaches a corner.
+        // Every mover's moves repeat after `repeat` seconds (a whole number of signal cycles);
+        // the engine's clock hands out each `tick`'s moves as it starts, so nothing drifts.
+        'repeat' => 120.0,
+        'tick' => 30.0,
+        // Metres kept between a mover and another's way where they cross, and before a stop.
+        'margin' => 0.6,
+        // Metres between vehicles in a lane, bumper to bumper.
+        'gap' => 2.5,
+        // Metres a vehicle slows to a stop over at a red, and pulls away over.
+        'ease' => 6.0,
+        // Seconds a mover waits out of sight at least before it comes in again, and between
+        // walkers coming in on one way.
+        'wait' => 1.0,
+        'spacing' => 2.0,
+        // The share a walking way's speed may change by so its people meet their crossings' greens.
+        'leeway' => 0.2,
+        // A mover turns to its next leg over at most this many seconds at a corner.
         'turn' => ['walk' => 0.35, 'drive' => 0.6],
-        // The reach of the sensor at each corner, metres: a vehicle's carrier turns this far
-        // before a corner, a person this far plus its own reach.
-        'corner' => 0.1,
-        // How far under the ground the movers' carriers run, metres (out of sight).
+        // How far under the ground the movers' carriers run, metres (out of sight), and how deep
+        // a mover waits to come in again: far enough down that no camera ever draws it.
         'carrier_depth' => 0.3,
+        'hidden_depth' => 1000.0,
         // The fountain's spray (a game3d particle effect on top of its column).
         'fountain' => [
             'count' => 80,

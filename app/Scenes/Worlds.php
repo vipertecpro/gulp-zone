@@ -40,7 +40,7 @@ final class Worlds
     /**
      * @param  array{window: float, sight: float, ring_glyph: float, ring_out: float, arrow_gap: float, arrow_size: float}  $marksTuning
      * @param  array{mouth_margin: float, lip_share: float, lip_slope: float, rim_friction: float, fall_friction: float, pull_share: float, pull_extra: float, pull_strength: float, pull_down: float, apron_share: float, apron_extra: float, shaft_share: float, shaft_extra: float, wall: float}  $holeTuning
-     * @param  array{walkers: array{most: int, low: int}, walk_pace: float, stride_offset: float, turn: array{walk: float, drive: float}, corner: float, carrier_depth: float, fountain: array<string, mixed>}  $lifeTuning
+     * @param  array{walkers: array{most: int, low: int}, walk_pace: float, stride_offset: float, carrier_depth: float, hidden_depth: float, tick: float, fountain: array<string, mixed>}  $lifeTuning
      */
     public function __construct(
         private readonly LevelLoader $loader,

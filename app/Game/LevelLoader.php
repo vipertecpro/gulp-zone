@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Game;
 
+use Closure;
 use InvalidArgumentException;
 use JsonException;
 
@@ -20,16 +21,19 @@ use JsonException;
  *   knocked flat), `line` [{from, to, count, yaw?}],
  *   `ring` [{center, radius, count, start?, face?}] and
  *   `grid` [{center, columns, rows, gap, yaw?}] (see Layout).
- * - `ground`: `roads`, `paths` and `lawns` as [x, z, width, depth],
- *   `plazas` as [x, z, radius], and `lines` (road dashes) in the shapes
- *   above.
- * - `routes`: loops people walk and traffic drives for ever, each with an
- *   `id`, its `movers` (`{kind: count}`, set off evenly round it in that
- *   order: people, or cars, vans and the bus), a `speed` (m/s) and its
- *   corners as a `loop` [[x, z], …], a `ring` {center, radius, sides,
- *   start?} or a `shuttle` {from, to, apart, bends} (there and back in two
- *   lanes, see Layout). Its movers are things of their kinds like any
- *   other, ids running on after the ones standing.
+ * - `ground`: `roads`, `paths`, `lawns` and `zebras` (crossings) as
+ *   [x, z, width, depth], `plazas` as [x, z, radius], and `lines` (road
+ *   dashes) in the shapes above.
+ * - `routes`: ways people walk and traffic drives through, each with an
+ *   `id`, its `movers` (`{kind: count}`, coming in in that order: people,
+ *   or cars, vans, scooters and the bus), a `speed` (m/s) and its `path`
+ *   [[x, z], …] from where they come in to where they leave, both at
+ *   least `OffMap` metres off the map (a vehicle's path is one straight
+ *   lane). Its movers are things of their kinds like any other, ids running
+ *   on after the ones standing, each starting where its timing has it
+ *   (Traffic).
+ * - `signals` (optional): the junctions' `cycle` and `clear` seconds and
+ *   their `waves` [[x, z, offset], …] (see Signals).
  * - `goal` (a level on the Levels path): `type` eat, size or landmark,
  *   with `share`, `size` or `landmark`, its `seconds`, and the second and
  *   third stars' `two` and `three` (see Goal). `seconds`, the round's
@@ -39,7 +43,13 @@ use JsonException;
  */
 final readonly class LevelLoader
 {
-    public function __construct(private string $directory, private float $fitRatio) {}
+    /** How far off the map a route's movers come in and leave, metres at least: out of the hole's reach. */
+    public const float OffMap = 4.0;
+
+    /**
+     * @param  (Closure(string, Closure(): Traffic): Traffic)|null  $remember  keeps a level's timing once worked out, by a key that changes with its routes, signals and rules
+     */
+    public function __construct(private string $directory, private float $fitRatio, private TrafficRules $traffic, private ?Closure $remember = null) {}
 
     /** @throws InvalidArgumentException when the file is missing or malformed */
     public function load(string $id): Level
@@ -139,11 +149,14 @@ final readonly class LevelLoader
             }
         }
 
+        $map = $this->array($data, 'map');
+        $width = $this->float($map, 0);
+        $depth = $this->float($map, 1);
         $counts = array_count_values(array_map(fn (Placement $placement): string => $placement->kind->value, $placements));
-        [$routes, $movers] = $this->routes($data, $types, $counts);
+        $signals = isset($data['signals']) ? $this->signals($this->array($data, 'signals')) : new Signals;
+        [$routes, $movers, $traffic] = $this->routes($data, $types, $counts, $width, $depth, $signals);
         $placements = [...$placements, ...$movers];
 
-        $map = $this->array($data, 'map');
         $start = $this->array($hole, 'start');
         $camera = $this->array($data, 'camera');
         $stars = $this->array($data, 'stars');
@@ -153,8 +166,8 @@ final readonly class LevelLoader
             id: $this->string($data, 'id'),
             name: $this->string($data, 'name'),
             seconds: isset($data['seconds']) || ! $goal instanceof Goal ? $this->int($data, 'seconds') : $goal->seconds,
-            width: $this->float($map, 0),
-            depth: $this->float($map, 1),
+            width: $width,
+            depth: $depth,
             holeStart: [$this->float($start, 0), $this->float($start, 1)],
             ladder: $ladder,
             cameraAngle: $this->float($camera, 'angle'),
@@ -168,22 +181,24 @@ final readonly class LevelLoader
             goal: $goal,
             tip: is_string($data['tip'] ?? null) && $data['tip'] !== '' ? $data['tip'] : null,
             routes: $routes,
+            signals: $signals,
+            traffic: $traffic,
         );
     }
 
     /**
-     * A level's routes and the things that go round them, each kind's ids
-     * running on from `$counts`, the ones standing.
+     * A level's routes, the things that go through on them and their timing,
+     * each kind's ids running on from `$counts`, the ones standing.
      *
      * @param  array<mixed>  $data
      * @param  array<string, PropType>  $types
      * @param  array<string, int>  $counts  by kind value
-     * @return array{0: array<string, Route>, 1: list<Placement>}
+     * @return array{0: array<string, Route>, 1: list<Placement>, 2: Traffic|null}
      */
-    private function routes(array $data, array $types, array $counts): array
+    private function routes(array $data, array $types, array $counts, float $width, float $depth, Signals $signals): array
     {
         $routes = [];
-        $movers = [];
+        $ids = [];
         foreach ($this->listOf($data, 'routes') as $index => $spec) {
             $spec = $this->asArray($spec, "routes[{$index}]");
             $id = $this->string($spec, 'id');
@@ -204,50 +219,54 @@ final readonly class LevelLoader
             if ($kinds === []) {
                 throw new InvalidArgumentException("routes.{$id} needs movers.");
             }
-            $route = new Route($id, $kinds, $this->corners($spec, "routes.{$id}"), $this->float($spec, 'speed'));
-            foreach ($kinds as $number => $kind) {
-                $start = $route->start($number);
+            if (! isset($spec['path'])) {
+                throw new InvalidArgumentException("routes.{$id} needs its path: where its movers come in, through to where they leave.");
+            }
+            $points = array_map(function (mixed $point) use ($id): array {
+                [$x, $z] = $this->numbers($point, "routes.{$id}.path[]", 2);
+
+                return [$x, $z];
+            }, $this->listOf($spec, 'path'));
+            $route = new Route($id, $kinds, $points, $this->float($spec, 'speed'));
+            foreach ([$points[0], $points[count($points) - 1]] as [$x, $z]) {
+                if (abs($x) < $width / 2 + self::OffMap && abs($z) < $depth / 2 + self::OffMap) {
+                    throw new InvalidArgumentException("routes.{$id} must come in and leave at least ".self::OffMap.' m off the map.');
+                }
+            }
+            foreach ($kinds as $kind) {
                 $counts[$kind->value] = ($counts[$kind->value] ?? 0) + 1;
-                $movers[] = new Placement($kind->value.'-'.($counts[$kind->value] - 1), $kind, $start['x'], $start['z'], $start['yaw'], route: $id);
+                $ids[$id][] = $kind->value.'-'.($counts[$kind->value] - 1);
             }
             $routes[$id] = $route;
         }
+        if ($routes === []) {
+            return [[], [], null];
+        }
+        $plan = fn (): Traffic => Traffic::plan($routes, $ids, $signals, $this->traffic);
+        $traffic = $this->remember instanceof Closure ? ($this->remember)('gulp-traffic-'.md5(serialize([$routes, $ids, $signals, $this->traffic])), $plan) : $plan();
+        $movers = [];
+        foreach ($routes as $route) {
+            foreach ($ids[$route->id] as $number => $id) {
+                $start = $traffic->timeline($id)->at(0.0);
+                $movers[] = new Placement($id, $route->movers[$number], round($start['x'], 3), round($start['z'], 3), round(fmod($start['yaw'] + 360.0, 360.0), 2), route: $route->id);
+            }
+        }
 
-        return [$routes, $movers];
+        return [$routes, $movers, $traffic];
     }
 
-    /**
-     * A route's corners: its `loop`, its `ring` or its `shuttle`.
-     *
-     * @param  array<mixed>  $spec
-     * @return list<array{0: float, 1: float}>
-     */
-    private function corners(array $spec, string $where): array
+    /** @param  array<mixed>  $data */
+    private function signals(array $data): Signals
     {
-        if (isset($spec['loop'])) {
-            return array_map(function (mixed $point) use ($where): array {
-                [$x, $z] = $this->numbers($point, "{$where}.loop[]", 2);
+        return new Signals(
+            cycle: $this->float($data, 'cycle'),
+            clear: $this->float($data, 'clear'),
+            waves: array_map(function (mixed $wave): array {
+                [$x, $z, $offset] = $this->numbers($wave, 'signals.waves[]', 3);
 
-                return [$x, $z];
-            }, $this->listOf($spec, 'loop'));
-        }
-        if (isset($spec['ring'])) {
-            $ring = $this->array($spec, 'ring');
-
-            return array_map(fn (array $point): array => [$point[0], $point[1]], Layout::ring(
-                $this->pair($ring, 'center'),
-                $this->float($ring, 'radius'),
-                $this->int($ring, 'sides'),
-                $this->optionalFloat($ring, 'start'),
-            ));
-        }
-        if (isset($spec['shuttle'])) {
-            $shuttle = $this->array($spec, 'shuttle');
-
-            return Layout::shuttle($this->pair($shuttle, 'from'), $this->pair($shuttle, 'to'), $this->float($shuttle, 'apart'), $this->int($shuttle, 'bends'));
-        }
-
-        throw new InvalidArgumentException("{$where} needs its corners: a loop, a ring or a shuttle.");
+                return [$x, $z, $offset];
+            }, $this->listOf($data, 'waves')),
+        );
     }
 
     /**
@@ -329,6 +348,7 @@ final readonly class LevelLoader
             }, $this->listOf($data, 'plazas')),
             lawns: $this->rects($data, 'lawns'),
             lines: isset($data['lines']) ? $this->points($this->array($data, 'lines'), 'ground.lines') : [],
+            zebras: $this->rects($data, 'zebras'),
         );
     }
 

@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Game\Motion;
+use App\Game\Timeline;
+use App\Game\Traffic;
+use App\Game\Turn;
 use Illuminate\Support\Str;
 
 return [
@@ -135,6 +139,12 @@ return [
     |
     */
 
-    'serializable_classes' => false,
+    // Only the city's worked-out traffic timing is kept as objects (App\Providers\GameServiceProvider).
+    'serializable_classes' => [
+        Traffic::class,
+        Timeline::class,
+        Motion::class,
+        Turn::class,
+    ],
 
 ];

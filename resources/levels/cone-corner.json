@@ -1,16 +1,17 @@
 {
     "id": "cone-corner",
     "name": "Cone Corner",
-    "about": "Roadworks where two streets cross: a trail of cones runs up the road from the hole to a ring of cones round the junction, bollards line the kerbs, three people chat on one corner and three stroll round the other.",
+    "about": "Roadworks where two streets cross: a trail of cones runs up the road from the hole to a ring of cones round the junction, bollards line the kerbs, three people chat on one corner, and people walk through on the zebras: two along the kerb, one down the side street.",
     "base": "sunset-square",
     "map": [24, 24],
     "hole": {"start": [0, 9]},
     "goal": {"type": "size", "size": 2, "seconds": 60, "two": 20, "three": 35},
     "tip": "Drag anywhere to steer the hole. Anything small enough falls in, and every swallow grows it.",
     "ground": {
-        "roads": [[0, 0, 6, 24], [0, -5, 24, 6]],
+        "roads": [[0, 0, 6, 84], [0, -5, 84, 6]],
         "paths": [[-7.5, 5, 9, 14], [7.5, 5, 9, 14]],
         "lawns": [[-7.5, -10, 9, 4], [7.5, -10, 9, 4]],
+        "zebras": [[0, -0.6, 6, 2.4], [-5, -5, 2.4, 6]],
         "lines": {
             "line": [
                 {"from": [0, 3], "to": [0, 11], "count": 3},
@@ -39,6 +40,7 @@
         }
     },
     "routes": [
-        {"id": "corner-walk", "movers": {"person": 3}, "speed": 1.0, "loop": [[-10, 3], [-5.5, 3], [-5.5, 9], [-10, 9]]}
+        {"id": "kerb-walk", "movers": {"person": 2}, "speed": 1.0, "path": [[-17, -0.6], [17, -0.6]]},
+        {"id": "side-street", "movers": {"person": 1}, "speed": 1.15, "path": [[-5, 17], [-5, -17]]}
     ]
 }

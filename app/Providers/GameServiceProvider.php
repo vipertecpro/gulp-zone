@@ -10,15 +10,20 @@ use App\Game\Level;
 use App\Game\LevelLoader;
 use App\Game\Modes;
 use App\Game\Progression;
+use App\Game\PropKind;
 use App\Game\Settings;
+use App\Game\Traffic;
+use App\Game\TrafficRules;
 use App\Scenes\CityScene;
 use App\Scenes\HoleRig;
 use App\Scenes\HomeScene;
+use App\Scenes\PropModels;
 use App\Scenes\Worlds;
 use App\Services\DeviceFeedback;
 use App\Services\Feedback;
 use App\Services\FeedbackOutput;
 use App\Services\ProfileRepository;
+use Closure;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,9 +32,34 @@ final class GameServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(LevelLoader::class, fn (): LevelLoader => new LevelLoader(
+        $this->app->singleton(TrafficRules::class, fn (): TrafficRules => new TrafficRules(
+            footprints: $this->footprints(),
+            repeat: config()->float('gulp.life.repeat'),
+            tick: config()->float('gulp.life.tick'),
+            margin: config()->float('gulp.life.margin'),
+            gap: config()->float('gulp.life.gap'),
+            ease: config()->float('gulp.life.ease'),
+            wait: config()->float('gulp.life.wait'),
+            spacing: config()->float('gulp.life.spacing'),
+            leeway: config()->float('gulp.life.leeway'),
+            turn: ['walk' => config()->float('gulp.life.turn.walk'), 'drive' => config()->float('gulp.life.turn.drive')],
+        ));
+        $this->app->singleton(LevelLoader::class, fn (Application $app): LevelLoader => new LevelLoader(
             config()->string('gulp.levels_path'),
             config()->float('gulp.fit_ratio'),
+            $app->make(TrafficRules::class),
+            // Working out a city's timing takes a while on a phone: kept once worked out, until its routes,
+            // signals or rules change (the key is theirs).
+            function (string $key, Closure $plan): Traffic {
+                $kept = cache()->get($key);
+                if ($kept instanceof Traffic) {
+                    return $kept;
+                }
+                $traffic = $plan();
+                cache()->forever($key, $traffic);
+
+                return $traffic;
+            },
         ));
         $this->app->singleton(Worlds::class, fn (Application $app): Worlds => new Worlds(
             $app->make(LevelLoader::class),
@@ -94,9 +124,27 @@ final class GameServiceProvider extends ServiceProvider
     }
 
     /**
+     * Every moving kind's footprint, [width, length] metres, from the size its model is fitted to.
+     *
+     * @return array<string, array{0: float, 1: float}>
+     */
+    private function footprints(): array
+    {
+        $footprints = [];
+        foreach (PropKind::cases() as $kind) {
+            if ($kind->moves()) {
+                $fit = PropModels::of($kind)->fit;
+                $footprints[$kind->value] = [$fit[0], $fit[2]];
+            }
+        }
+
+        return $footprints;
+    }
+
+    /**
      * The living city's tuning (CityLife).
      *
-     * @return array{walkers: array{most: int, low: int}, walk_pace: float, stride_offset: float, turn: array{walk: float, drive: float}, corner: float, carrier_depth: float, fountain: array<string, mixed>}
+     * @return array{walkers: array{most: int, low: int}, walk_pace: float, stride_offset: float, carrier_depth: float, hidden_depth: float, tick: float, fountain: array<string, mixed>}
      */
     private function life(): array
     {
@@ -109,9 +157,9 @@ final class GameServiceProvider extends ServiceProvider
             'walkers' => ['most' => config()->integer('gulp.life.walkers.most'), 'low' => config()->integer('gulp.life.walkers.low')],
             'walk_pace' => config()->float('gulp.life.walk_pace'),
             'stride_offset' => config()->float('gulp.life.stride_offset'),
-            'turn' => ['walk' => config()->float('gulp.life.turn.walk'), 'drive' => config()->float('gulp.life.turn.drive')],
-            'corner' => config()->float('gulp.life.corner'),
             'carrier_depth' => config()->float('gulp.life.carrier_depth'),
+            'hidden_depth' => config()->float('gulp.life.hidden_depth'),
+            'tick' => config()->float('gulp.life.tick'),
             'fountain' => $fountain,
         ];
     }

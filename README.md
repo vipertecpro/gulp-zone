@@ -59,9 +59,11 @@ a paid product: **[get it at vipertecpro.com/products/game3d-engine](https://vip
   rim, slide down the funnel and drop out of sight; things too big wobble
   beside it. Long things, like a lamp knocked flat, go in end first. The
   hole grows through five sizes, from people up to buildings.
-- **A living city:** people walk the pavements, cars and vans drive their
-  lanes, the fountains run, and the hole can take a walker or a car
-  mid-move. The models are CC0 kit pieces recoloured to the game's palette,
+- **A living city:** people walk through on the pavements and cross on the
+  zebras, cars, vans and the bus drive through both ways and wait at the
+  signals, the fountains run, and the hole can take a walker or a car
+  mid-move. Nobody goes round in circles: everyone comes in from off the
+  map and leaves off it. The models are CC0 kit pieces recoloured to the game's palette,
   plus our own made in Blender.
 - **Modes:** Levels (five districts, each with a size to reach before the
   clock runs out, up to three stars, each opening once the one before is

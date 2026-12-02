@@ -1,7 +1,7 @@
 {
     "id": "park-ring",
     "name": "Park Ring",
-    "about": "A round park: a path from the hole leads to a paved court where people stroll round the running fountain, benches face it, and a ring of trees with planters between them and a ring of lamps beyond.",
+    "about": "A round park: a path from the hole leads to a paved court where people walk through past the running fountain, on paths of their own between the trees, benches face it, and a ring of trees with planters between them and a ring of lamps beyond.",
     "base": "sunset-square",
     "map": [28, 28],
     "hole": {"start": [0, 12]},
@@ -37,6 +37,7 @@
         }
     },
     "routes": [
-        {"id": "fountain-stroll", "movers": {"person": 12}, "speed": 0.9, "ring": {"center": [0, 0], "radius": 3.7, "sides": 12, "start": 15}}
+        {"id": "west-walk", "movers": {"person": 6}, "speed": 0.9, "path": [[-18, 12.2], [-6.68, 5.0], [-4.5, 2.6], [-3.8, 1.0], [-3.8, -1.0], [-4.5, -2.6], [-6.68, -5.0], [-18, -12.2]]},
+        {"id": "east-walk", "movers": {"person": 6}, "speed": 1.0, "path": [[18, -12.2], [6.68, -5.0], [4.5, -2.6], [3.8, -1.0], [3.8, 1.0], [4.5, 2.6], [6.68, 5.0], [18, 12.2]]}
     ]
 }

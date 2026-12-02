@@ -88,50 +88,6 @@ final class Layout
         return $points;
     }
 
-    /**
-     * A route's corners there and back along a road: out from `$from` to
-     * `$to` in the lane on the left (traffic keeps left), round the far end
-     * in a half circle of `$bends` straight pieces, back in the other lane and
-     * round the near end the same way. The lanes' middles are `$apart` metres
-     * apart, either side of the line. Left is +x for something facing +z, as
-     * game3d turns (a yaw toward +x turns left).
-     *
-     * @param  array{0: float, 1: float}  $from
-     * @param  array{0: float, 1: float}  $to
-     * @return list<array{0: float, 1: float}>
-     */
-    public static function shuttle(array $from, array $to, float $apart, int $bends): array
-    {
-        self::atLeastOne($bends, 'shuttle\'s bend');
-        $length = hypot($to[0] - $from[0], $to[1] - $from[1]);
-        if ($length <= 0.0 || $apart <= 0.0) {
-            throw new InvalidArgumentException('A shuttle needs two different ends and lanes apart.');
-        }
-        $ahead = [($to[0] - $from[0]) / $length, ($to[1] - $from[1]) / $length];
-        $left = [$ahead[1], -$ahead[0]];
-        $half = $apart / 2;
-        $corners = [];
-        foreach ([[$from, $to, 1.0], [$to, $from, -1.0]] as [$start, $end, $way]) {
-            // Along one lane, then round the end it reaches: from its lane's side, past the end, to the other side.
-            $corners[] = self::corner($start[0] + $left[0] * $half * $way, $start[1] + $left[1] * $half * $way);
-            for ($bend = 0; $bend < $bends; $bend++) {
-                $angle = M_PI * $bend / $bends;
-                $corners[] = self::corner(
-                    $end[0] + $half * $way * (cos($angle) * $left[0] + sin($angle) * $ahead[0]),
-                    $end[1] + $half * $way * (cos($angle) * $left[1] + sin($angle) * $ahead[1]),
-                );
-            }
-        }
-
-        return $corners;
-    }
-
-    /** @return array{0: float, 1: float} */
-    private static function corner(float $x, float $z): array
-    {
-        return [round($x, 2) + 0.0, round($z, 2) + 0.0];
-    }
-
     /** @return array{0: float, 1: float, 2: float} */
     private static function point(float $x, float $z, float $yaw): array
     {

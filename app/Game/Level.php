@@ -8,8 +8,9 @@ use InvalidArgumentException;
 
 /**
  * A city to eat: its size, its round, the hole's ladder, everything standing
- * in it and the ground under it, the routes its people and traffic go round,
- * and (a level on Levels mode's path) its goal.
+ * in it and the ground under it, the routes its people and traffic go
+ * through, their signals and timing, and (a level on Levels mode's path)
+ * its goal.
  */
 final readonly class Level
 {
@@ -21,6 +22,7 @@ final readonly class Level
      * @param  array<string, PropType>  $types  by kind value
      * @param  list<Placement>  $placements
      * @param  array<string, Route>  $routes  by id
+     * @param  Traffic|null  $traffic  every mover's timing (none for a city without routes)
      */
     public function __construct(
         public string $id,
@@ -41,6 +43,8 @@ final readonly class Level
         public ?Goal $goal = null,
         public ?string $tip = null,
         public array $routes = [],
+        public Signals $signals = new Signals,
+        public ?Traffic $traffic = null,
     ) {
         $byId = [];
         foreach ($placements as $placement) {
@@ -79,8 +83,14 @@ final readonly class Level
         return $this->routes[$id] ?? throw new InvalidArgumentException("No route {$id} in {$this->id}.");
     }
 
+    /** A mover's timing through the city. */
+    public function timeline(string $mover): Timeline
+    {
+        return ($this->traffic ?? throw new InvalidArgumentException("No traffic in {$this->id}."))->timeline($mover);
+    }
+
     /**
-     * Everything that goes round a route: the people walking and the traffic.
+     * Everything that goes through on a route: the people walking and the traffic.
      *
      * @return list<Placement>
      */

@@ -58,10 +58,19 @@ final class PropModels
         };
     }
 
+    /** How far from the camera a kind is drawn, metres (`gulp.models.far`); null: always. */
+    public static function far(PropKind $kind): ?float
+    {
+        $far = config()->array('gulp.models.far')[$kind->value] ?? null;
+
+        return is_int($far) || is_float($far) ? (float) $far : null;
+    }
+
     /**
      * Declare every model the level's things need: each variant with as
      * many instances as things show it, drawn as one when unpainted, with
-     * its lighter version from `gulp.models.lod_distance`. The kinds only
+     * its lighter version from `gulp.models.lod_distance` and its draw
+     * distance from `gulp.models.far`. The kinds only
      * the last size swallows (a shop, the bus, the clock tower) are masked
      * by `$window`, the hole's window, so they never hide it.
      */
@@ -87,6 +96,7 @@ final class PropModels
                     $model->file($variant),
                     instances: $instances,
                     rig: $model->wheels === null ? null : ['wheels' => $model->wheels],
+                    far: self::far($kind),
                     shared: $model->paints === [],
                     lods: $lighter === null ? null : [['file' => $lighter, 'distance' => config()->float('gulp.models.lod_distance')]],
                     maskedBy: $biggest ? $window : null,

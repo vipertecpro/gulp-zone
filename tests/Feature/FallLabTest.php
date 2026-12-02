@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Game\Level;
 use App\Game\LevelLoader;
 use App\Game\PropKind;
+use App\Game\TrafficRules;
 use App\Scenes\HoleRig;
 use App\Scenes\PropModels;
 use App\Scenes\Worlds;
@@ -46,7 +47,7 @@ it('reads a thing tipped over from an `at` point\'s fourth number, and refuses o
     if (! is_array($base) || ! is_array($base['props'] ?? null) || ! is_array($base['props']['lamp'] ?? null)) {
         throw new RuntimeException('Sunset Square has no lamps.');
     }
-    $loader = new LevelLoader(resource_path('levels'), 0.9);
+    $loader = new LevelLoader(resource_path('levels'), 0.9, resolve(TrafficRules::class));
     $base['props']['lamp']['at'] = [[1.0, 2.0, 30.0, 90.0], [3.0, 4.0]];
 
     expect($loader->fromArray($base)->placement('lamp-0')?->tilt)->toBe(90.0)

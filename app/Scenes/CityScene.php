@@ -37,10 +37,18 @@ final readonly class CityScene
         'lawn' => ['#9db58a', 0.027, 1.0],
     ];
 
+    /** How far the sand runs on past the map, metres: people and traffic come in and leave over it. */
+    private const float Beyond = 30.0;
+
     /** Plazas lie over all of those; the road dashes over the roads. */
     private const float PlazaHeight = 0.03;
 
     private const float LineHeight = 0.02;
+
+    /** A zebra crossing's stripes: how thick and how far apart, metres. */
+    private const float Stripe = 0.5;
+
+    private const float StripeEvery = 1.0;
 
     public function __construct(private Level $level, private HoleRig $rig, private HoleMarks $marks, private CityLife $life) {}
 
@@ -162,7 +170,7 @@ final readonly class CityScene
     {
         $cut = HoleRig::Cut;
         $ground = $this->level->ground;
-        $scene->primitive('ground', 'box', size: [$halfWidth * 2 + 20, 1.0, $halfDepth * 2 + 20], color: '#e8cfa4', roughness: 0.95, maskedBy: $cut)
+        $scene->primitive('ground', 'box', size: [$halfWidth * 2 + 2 * self::Beyond, 1.0, $halfDepth * 2 + 2 * self::Beyond], color: '#e8cfa4', roughness: 0.95, maskedBy: $cut)
             ->entity('ground', model: 'ground', position: [0, -0.5, 0])
             ->body('ground', motion: 'static', options: ['layer' => Layers::Ground, 'friction' => 0.8]);
         foreach (self::Flats as $kind => [$color, $height, $roughness]) {
@@ -170,22 +178,51 @@ final readonly class CityScene
             if ($pieces === []) {
                 continue;
             }
-            $scene->primitive($kind, 'box', size: [1.0, $height, 1.0], color: $color, instances: count($pieces), roughness: $roughness, maskedBy: $cut);
+            $scene->primitive($kind, 'box', size: [1.0, $height, 1.0], color: $color, instances: count($pieces), roughness: $roughness, shared: true, maskedBy: $cut);
             foreach ($pieces as $index => [$x, $z, $width, $depth]) {
                 $scene->entity("{$kind}-{$index}", model: $kind, position: [$x, $height / 2, $z], scale: [$width, 1.0, $depth]);
             }
         }
         if ($ground->plazas !== []) {
-            $scene->primitive('plaza', 'cylinder', radius: 1.0, height: self::PlazaHeight, color: '#efc4ad', instances: count($ground->plazas), roughness: 0.9, segments: 64, maskedBy: $cut);
+            $scene->primitive('plaza', 'cylinder', radius: 1.0, height: self::PlazaHeight, color: '#efc4ad', instances: count($ground->plazas), roughness: 0.9, segments: 64, shared: true, maskedBy: $cut);
             foreach ($ground->plazas as $index => [$x, $z, $radius]) {
                 $scene->entity('plaza-'.$index, model: 'plaza', position: [$x, self::PlazaHeight / 2, $z], scale: [$radius, 1.0, $radius]);
             }
         }
+        $this->zebras($scene);
         if ($ground->lines !== []) {
-            $scene->primitive('line', 'box', size: [0.18, self::LineHeight, 2.4], color: '#f3ecdf', lit: true, instances: count($ground->lines), maskedBy: $cut);
+            $scene->primitive('line', 'box', size: [0.18, self::LineHeight, 2.4], color: '#f3ecdf', lit: true, instances: count($ground->lines), shared: true, maskedBy: $cut);
             foreach ($ground->lines as $index => [$x, $z, $yaw]) {
                 $scene->entity('line-'.$index, model: 'line', position: [$x, self::LineHeight / 2, $z], yaw: $yaw);
             }
+        }
+    }
+
+    /**
+     * The zebra crossings: white stripes, as thick as `Stripe` and
+     * `StripeEvery` apart, each across the crossing's shorter side, all one
+     * model.
+     */
+    private function zebras(Scene $scene): void
+    {
+        $stripes = [];
+        foreach ($this->level->ground->zebras as [$x, $z, $width, $depth]) {
+            $along = max($width, $depth);
+            $count = max(1, (int) floor(($along - self::Stripe) / self::StripeEvery) + 1);
+            $first = -($count - 1) * self::StripeEvery / 2;
+            for ($index = 0; $index < $count; $index++) {
+                $shift = $first + $index * self::StripeEvery;
+                $stripes[] = $width < $depth
+                    ? [$x, $z + $shift, $width, self::Stripe]
+                    : [$x + $shift, $z, self::Stripe, $depth];
+            }
+        }
+        if ($stripes === []) {
+            return;
+        }
+        $scene->primitive('zebra', 'box', size: [1.0, self::LineHeight, 1.0], color: '#f3ecdf', instances: count($stripes), roughness: 0.9, shared: true, maskedBy: HoleRig::Cut);
+        foreach ($stripes as $index => [$x, $z, $width, $depth]) {
+            $scene->entity('zebra-'.$index, model: 'zebra', position: [round($x, 3), self::LineHeight / 2, round($z, 3)], scale: [round($width, 3), 1.0, round($depth, 3)]);
         }
     }
 }
