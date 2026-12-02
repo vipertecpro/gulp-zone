@@ -191,9 +191,9 @@ docs/                  the online sync guide, the build plan, the asset licences
   and Results' count-ups and XP fill are bound to the engine's live values
   (`Live`, tween progress), and `pause` holds the world and the clock.
 
-These need game3d 2.6.1 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md)
+These need game3d 2.7.0 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md)
 lists every plugin change this game has needed and the release that brought
-it: building it drove seven releases, 2.2.0 to 2.6.1.
+it: building it drove eight releases, 2.2.0 to 2.7.0.
 
 ## 3D models and maps
 

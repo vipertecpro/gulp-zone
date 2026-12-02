@@ -35,9 +35,11 @@ follow [Semantic Versioning](https://semver.org).
 
 ### Changed
 
-- The game takes the whole screen: the status and navigation bars are
-  hidden (a swipe from an edge shows them for a moment), and stay hidden
-  while a popup is open.
+- The game takes the whole screen from its first launch: the status and
+  navigation bars are hidden (a swipe from an edge shows them for a moment)
+  and stay hidden while a popup is open, set by `game3d.screen` in
+  config/game3d.php, and the menus' top bars keep clear of the camera's
+  punch hole (game3d 2.7.0).
 - Every popup (Settings, Pause, a level's card, a new skin) is one design,
   drawn in the screen itself: a dimmed backdrop that takes any stray tap,
   the card centred, the ribbon title and a close button; the phone's back
@@ -57,7 +59,7 @@ follow [Semantic Versioning](https://semver.org).
   mapping file and line numbers for crash reports, checked on the OnePlus
   (play, pause, settings saved across a restart); launcher and splash
   images as WebP; the Android theme in the game's violet.
-- The game requires game3d `^2.6.1`.
+- The game requires game3d `^2.7.0`.
 - Swallowed walkers let go of their carriers as vehicles do; the hole's
   physics is unchanged.
 - The small things and the people have draw distances (`far`), the ground's

@@ -12,6 +12,10 @@ return [
     // second unless the player lifts that, which is the rate it runs at anyway.
     'app_category' => 'game',
 
+    // How the app starts, from the very first launch, before PHP boots: upright, with
+    // the status and navigation bars hidden (a swipe from an edge shows them a moment).
+    'screen' => ['orientation' => 'portrait', 'immersive' => true],
+
     // The layer behind the launcher icon: public/icon.png's edge colour (art/brand.swift),
     // not NativePHP's white.
     'icon_background' => '#10143a',

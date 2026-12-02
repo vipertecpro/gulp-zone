@@ -18,9 +18,8 @@ it('sends the same world as Home, covered in night from its first frame', functi
         ->and(collect($commands)->firstWhere('cmd', 'fade'))->toMatchArray(['to' => 1.0, 'color' => '#0b0e26', 'over' => 0.0]);
 });
 
-it('gives the game the whole screen, upright, as it starts', function (): void {
-    Native::test(Splash::class)
-        ->assertNativeCalled('Game3d.Screen', fn (array $params): bool => $params['mode'] === 'portrait' && $params['on'] === true);
+it('asks game3d to start the app upright with the whole screen, from its first launch', function (): void {
+    expect(config('game3d.screen'))->toBe(['orientation' => 'portrait', 'immersive' => true]);
 });
 
 it('drops the wordmark in as soon as the screen is laid out, once', function (): void {

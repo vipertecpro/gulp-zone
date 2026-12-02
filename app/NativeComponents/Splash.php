@@ -12,7 +12,6 @@ use Native\Mobile\Edge\NativeComponent;
 use Native\Mobile\Edge\Transition;
 use Vipertecpro\Game3d\Events\SafeArea;
 use Vipertecpro\Game3d\Facades\Game3d;
-use Vipertecpro\Game3d\Orientation;
 use Vipertecpro\Game3d\Scene;
 
 /**
@@ -22,8 +21,8 @@ use Vipertecpro\Game3d\Scene;
  * engine loads Home's world behind the night (App\Ui\Logo). Once the world
  * is up and the wordmark has shown `gulp.splash.min_seconds`, Home takes
  * over the same running world with a fade and lifts the night off the city.
- * It also gives the game the whole screen, upright, with the status and
- * navigation bars hidden (a swipe from an edge shows them for a moment).
+ * The game has the whole screen, upright, from game3d's start-up
+ * (`game3d.screen` in config/game3d.php), before this screen renders.
  */
 final class Splash extends NativeComponent
 {
@@ -35,12 +34,6 @@ final class Splash extends NativeComponent
     public float $shownAt = 0.0;
 
     public bool $leaving = false;
-
-    /** The whole screen, upright: remembered, so the next launch hides the bars before PHP starts. */
-    public function mount(): void
-    {
-        Game3d::screen(Orientation::Portrait, immersive: true);
-    }
 
     public function world(): Scene
     {

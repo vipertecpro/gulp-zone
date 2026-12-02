@@ -5,7 +5,7 @@ fixed it. The game only ever uses a released plugin version.
 
 ## Summary
 
-Building Gulp Zone drove seven game3d releases in two days, 2.2.0 to 2.6.1
+Building Gulp Zone drove eight game3d releases in two days, 2.2.0 to 2.7.0
 (1 and 2 Dec 2026). Each was released, installed from the binary package
 buyers get, and checked in the game on the Android emulator:
 
@@ -17,13 +17,15 @@ buyers get, and checked in the game on the Android emulator:
 | 2.5.0 | Labels drawn over every model (`onTop`) | G-21 |
 | 2.5.1 | Wheels that roll however a model moves, and animations kept in files with an all-zero accessor | G-23, G-25 |
 | 2.6.0, 2.6.1 | The layer behind the launcher icon in the icon's own colour (`game3d.icon_background`), and 2.6.1's corrected notes on when it shows | G-27 | The layer behind the launcher icon in the icon's own colour. NativePHP draws `public/icon.png` at 69% of the adaptive icon's canvas over a fixed white layer, which shows wherever the picture is see-through. The `copy_assets` hook paints the layer `game3d.icon_background`. (A pale ring first seen round the icon was the Pixel launcher's ring for a suggested app in the dock, not this layer; 2.6.1 corrects the plugin's notes.) | feature | minor | no | none needed: public/icon.png is drawn to its edge; config/game3d.php sets `'#10143a'`, its edge colour, so nothing white sits behind it | released | 2.6.0 (notes 2.6.1) | emulator (Android 17), 2 Dec 2026: the build logs the layer as #10143a, and the app drawer shows the icon to its mask's edge |
+| G-28 | Menus clear of the camera cutout in a full-screen game: NativePHP's `safe-area` class takes its top and bottom from the system bars alone, so with the bars hidden Home's and Levels' top bars (in `:safe="false"` elements) sat inside the 141 px punch-hole band on the OnePlus. Inside a game3d element the class now reads the cutout and the bars, each side, shown or hidden | bug | minor | no | none now | released | 2.7.0 | phone (OnePlus CPH2767), 2 Dec 2026: Home's top bar starts at about 178 px and Levels' at 165 px, below the 141 px band (before: about 35 px, inside it) |
+| G-29 | The app starting whole-screen and upright from its first launch with no PHP call: `game3d.screen` in config is written into the manifest and read before PHP boots; a screen's own call is remembered and wins | feature | minor | no | none now: config/game3d.php sets portrait and immersive; Splash no longer calls `Game3d::screen()` | released | 2.7.0 | phone, 2 Dec 2026: with game3d's screen prefs deleted, the splash is whole-screen from its first frame |
 
-The game requires `^2.6.1`. Of the rest, G-07 can't be done in the engine
+The game requires `^2.7.0`. Of the rest, G-07 can't be done in the engine
 (a mask does the job), and the others are open with a workaround in the
 game, none of them blocking: they are batched for later minors.
 
 - **Plugin:** vipertecpro/game3d. When this file was started, 2.1.4 was the
-  current version; the game now requires `^2.6.1`.
+  current version; the game now requires `^2.7.0`.
 - **Rule:** block the game only on changes it can't work around. Batch the
   rest into the next minor and keep building on the workaround meanwhile.
 - **Bump:** a patch fixes behaviour; a minor adds a command or an option and
@@ -93,8 +95,9 @@ Star Vortex (`effect` `ring` spawn with `swirl`), steering with one finger
 - **2.6.0 (the icon's background), released 2 Dec 2026:** G-27
   (`game3d.icon_background`), for the game's own icon (game3d#72).
 - **2.6.1 (notes), released 2 Dec 2026:** corrects 2.6.0's notes on when
-  the layer shows (only where the icon is see-through). The game requires
-  `^2.6.1`.
+  the layer shows (only where the icon is see-through).
+- **2.7.0 (cutouts and screen), released 2 Dec 2026:** G-28 and G-29
+  (game3d#74). The game requires `^2.7.0`.
 - **Later:** G-06, G-08, G-09, G-11 to G-18, G-22 and G-24 (minors), G-10
   and G-26 (patches), and D-03 to D-06 (docs), batched once the game has shipped
   without them.
@@ -114,3 +117,4 @@ they are noted here for NativePHP and worked around in the game.
 | M-06 | Theme colours with an alpha (`#RRGGBBAA`, or `red-500/50`) come out wrong in an installed app. `Theme::load()` converts them to wire format (`#AARRGGBB`) and writes the result back into the config; `config:cache` (run as the app installs) then caches the converted value, and the next boot converts it again: `#070920D1` (night at 82%) reaches the phone as `#20D10709` (a faint red). Six-digit and fully clear colours survive. Convert only authored values, or don't write the converted set back into the cached config | no eight-digit theme colours: a popup's scrim is a class (`bg-theme-night-deep/60`), converted once, as it renders |
 | M-07 | The ProGuard options (`obfuscate`, `keep_line_numbers`, `keep_source_file`, `custom_proguard_rules`) are written into `nativephp/android/app/proguard-rules.pro` once: the build fills the template's placeholders, and later builds find none. Changing them after the first build silently does nothing (minify and shrink, set in Gradle, follow every build). Rewrite the rules file's configurable block on every build | a fresh clone's first build takes `config/nativephp.php` as committed; on an existing Android project, edit the rules file or reinstall it (README, Going to production) |
 | M-08 | A modal in a full-screen app: a modal is a Dialog, a window of its own, and Android shows the status and navigation bars again while it is open (and the screen behind re-lays out for them), so a game that hides the bars (`Game3d::immersive()`) gets them back over every popup. Hide the bars in the Dialog's window too when the activity's are hidden | popups are drawn in the screen itself (components/ui/popup): its last layer, the scrim taking stray taps, the screen's `onBackPressed` closing it |
+| M-09 | The `safe-area` class in a full-screen app: NativePHP's renderer takes its top and bottom insets from `systemBars` only (its sides include the cutout), so once the bars are hidden a top bar using it sits under a punch hole or notch. Include `displayCutout` in the top and bottom as in the sides | game3d 2.7.0 provides cutout-aware insets inside its element (G-28) |
