@@ -284,7 +284,10 @@ release for Google Play:
    the build number. Test that release build on a real phone first. Release
    builds run R8 (shrink, strip unused resources, obfuscate; `build` in
    `config/nativephp.php`), and the plugins' Android classes are kept by the
-   rules NativePHP writes on every build.
+   rules NativePHP writes on every build. The obfuscation and line-number
+   options reach `nativephp/android/app/proguard-rules.pro` only on the
+   Android project's first build, so after changing them write it afresh
+   with `php artisan native:install android`.
    - Judge start-up speed on a release-style build, not a debug one: a
      `DEBUG` version re-extracts the app and reruns its setup on every launch,
      about 3 seconds slower. `NATIVEPHP_APP_VERSION=0.1.0 php artisan

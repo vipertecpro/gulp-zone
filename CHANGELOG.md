@@ -27,7 +27,8 @@ follow [Semantic Versioning](https://semver.org).
 - Home: Levels on the left, Skins on the right.
 - The README screenshots are new captures from a OnePlus phone.
 - Release builds: R8 shrinking, resource stripping and obfuscation, with the
-  mapping file and line numbers for crash reports; launcher and splash
+  mapping file and line numbers for crash reports, checked on the OnePlus
+  (play, pause, settings saved across a restart); launcher and splash
   images as WebP; the Android theme in the game's violet.
 - The game requires game3d `^2.6.1`.
 
