@@ -36,9 +36,7 @@
         @endif
     </column>
 
-    <modal native:key="levels-card-modal" :visible="$card !== null" @dismiss="closeCard" transition="fade" a11y-label="Level goal">
-        @if ($card !== null && $level !== null && $goal !== null)
-            <x-ui.popup key="card" :title="'LEVEL '.$card->number" close="closeCard" :bottom="$bottomBar" body="native.partials.levels-card" :with="['card' => $card, 'level' => $level, 'goal' => $goal]" />
-        @endif
-    </modal>
+    @if ($card !== null && $level !== null && $goal !== null)
+        <x-ui.popup key="card" :title="'LEVEL '.$card->number" close="closeCard" :safe="true" body="native.partials.levels-card" :with="['card' => $card, 'level' => $level, 'goal' => $goal]" />
+    @endif
 </native:game3d>

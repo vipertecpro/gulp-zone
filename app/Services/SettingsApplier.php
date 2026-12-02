@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Game\Quality;
 use App\Game\Settings;
 use App\Scenes\CityLife;
+use App\Scenes\CityScene;
 use Vipertecpro\Game3d\Facades\Game3d;
 use Vipertecpro\Game3d\Scene;
 
@@ -47,6 +48,6 @@ final class SettingsApplier
     /** The quality for the running world; low also stops all but `gulp.life.walkers.low` of its people walking (CityLife::thin). */
     public function quality(Settings $settings, Scene $batch, CityLife $life): Scene
     {
-        return $life->thin($batch->quality($settings->quality->value), $settings->quality);
+        return $life->thin($batch->quality($settings->quality->value, CityScene::qualityOverrides()), $settings->quality);
     }
 }

@@ -246,6 +246,13 @@ return [
         'quality' => 'auto',
     ],
 
+    // What every quality preset leaves out (game3d's `quality` overrides, kept through
+    // auto's steps): no ambient occlusion, which drew a fine hatching across the flat
+    // sand and lawns on the phone, and which a flat-shaded city does not need.
+    'graphics' => [
+        'overrides' => ['contactShadows' => false],
+    ],
+
     // The hole skins, in the order the Skins screen shows them.
     'skins' => ['violet-rim', 'monster-mouth', 'alien-maw', 'star-vortex'],
 

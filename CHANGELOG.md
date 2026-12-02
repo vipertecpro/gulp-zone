@@ -35,9 +35,16 @@ follow [Semantic Versioning](https://semver.org).
 
 ### Changed
 
-- Every popup (Settings, Pause, a level's card, a new skin) is one design:
-  a dimmed backdrop, centred between the phone's bars, the ribbon title and
-  a close button. Pause uses Settings' rows for sound, music and haptics.
+- The game takes the whole screen: the status and navigation bars are
+  hidden (a swipe from an edge shows them for a moment), and stay hidden
+  while a popup is open.
+- Every popup (Settings, Pause, a level's card, a new skin) is one design,
+  drawn in the screen itself: a dimmed backdrop that takes any stray tap,
+  the card centred, the ribbon title and a close button; the phone's back
+  closes it. Pause uses Settings' rows for sound, music and haptics.
+- Marked a game in its manifest (`android:appCategory`), so Android's Game
+  Mode and the phone's own game tools treat it as one: on the OnePlus, its
+  Games app now attaches to it.
 - The splash drops the wordmark in as soon as the screen is laid out, while
   the city loads, and Home takes over once the city is up and the wordmark
   has shown a second. The city fades up in 0.5 s (was 0.9). On a OnePlus
@@ -61,11 +68,12 @@ follow [Semantic Versioning](https://semver.org).
 
 ### Fixed
 
-- Popups had no visible backdrop: mobile-ui converts a theme colour with an
-  alpha twice in an installed app (PLUGIN_ROADMAP M-06). Each popup now
-  draws its own scrim.
-- Popups sat about 50 dp below the middle of the screen, under the row
-  mobile-ui keeps for its hidden close button (M-01).
+- A fine striping across the flat sand and lawns on Medium and High: the
+  screen-space contact shadows are off on every quality level.
+- Popups had no visible backdrop (mobile-ui converts a theme colour with an
+  alpha twice in an installed app, PLUGIN_ROADMAP M-06), sat about 50 dp
+  below the middle of the screen (M-01), and brought the phone's bars back
+  (M-08); drawing them in the screen fixes all three.
 
 ## [0.1.0] - 2026-12-02
 

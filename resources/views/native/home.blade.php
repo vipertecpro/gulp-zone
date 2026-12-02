@@ -45,7 +45,7 @@
         </column>
     </column>
 
-    <modal native:key="home-settings-modal" :visible="$settingsOpen" @dismiss="closeSettings" transition="fade" a11y-label="Settings">
-        <x-ui.popup key="settings" title="SETTINGS" close="closeSettings" :bottom="$bottomBar" body="native.partials.settings" :with="['sound' => $sound, 'music' => $music, 'haptics' => $haptics, 'quality' => $quality, 'qualities' => $qualities, 'version' => $version]" />
-    </modal>
+    @if ($settingsOpen)
+        <x-ui.popup key="settings" title="SETTINGS" close="closeSettings" :safe="true" body="native.partials.settings" :with="['sound' => $sound, 'music' => $music, 'haptics' => $haptics, 'quality' => $quality, 'qualities' => $qualities, 'version' => $version]" />
+    @endif
 </native:game3d>

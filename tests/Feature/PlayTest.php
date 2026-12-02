@@ -345,7 +345,7 @@ it('plays an open level in Levels mode, in a world of its own loaded under night
         ->assertSee('Grow to size 2')
         ->assertSee('SIZE 1 / 2')
         ->assertDontSee('30 LEFT')
-        ->assertSee('LEVELS');
+        ->assertDontSee('PAUSED');
     $round = $screen->instance();
     assert($round instanceof Play);
     $world = collect($round->world()->toArray());
@@ -355,7 +355,10 @@ it('plays an open level in Levels mode, in a world of its own loaded under night
         ->and($world->where('cmd', 'fade')->last())->toMatchArray(['color' => '#0b0e26', 'over' => 0.0]);
 
     $screen->call('onReady', '{}')
-        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'camera.orbit', 'target' => HoleRig::Hole, 'transition' => 1.2]));
+        ->assertNativeCalled('Game3d.Commands', fn (array $params): bool => sent($params, ['cmd' => 'camera.orbit', 'target' => HoleRig::Hole, 'transition' => 1.2]))
+        ->call('pause')
+        ->assertSee('PAUSED')
+        ->assertSee('LEVELS');
 });
 
 it('plays a level still locked as a quick round on the city instead', function (): void {

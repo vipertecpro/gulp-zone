@@ -11,7 +11,7 @@ use App\Game\Quality;
 use App\Game\Settings;
 use App\Game\Skin;
 use App\Game\SkinStatus;
-use App\NativeComponents\Concerns\KnowsTheBars;
+use App\NativeComponents\Concerns\HasPopups;
 use App\Scenes\CityLife;
 use App\Scenes\CityScene;
 use App\Scenes\HomeScene;
@@ -39,7 +39,7 @@ use Vipertecpro\Game3d\Scene;
  */
 final class Home extends NativeComponent
 {
-    use KnowsTheBars;
+    use HasPopups;
 
     public string $mode = 'timed';
 
@@ -212,6 +212,17 @@ final class Home extends NativeComponent
         }
 
         return 'Levels';
+    }
+
+    /** The phone's back: close Settings, or leave the app as Android does. */
+    public function onBackPressed(): void
+    {
+        if ($this->settingsOpen) {
+            $this->closeSettings();
+
+            return;
+        }
+        parent::onBackPressed();
     }
 
     public function render(): View

@@ -190,7 +190,7 @@ it('stops whole walking ways on low quality until no more than its budget walk, 
     $stopped = array_keys($stands);
     $routes = array_unique(array_map(fn (string $id): ?string => $level->placement($id)?->route, $stopped));
 
-    expect($thinned->firstWhere('cmd', 'quality'))->toMatchArray(['preset' => 'low'])
+    expect($thinned->firstWhere('cmd', 'quality'))->toMatchArray(['preset' => 'low', 'contactShadows' => false])
         ->and(count($level->walkers()) - count($stopped))->toBeLessThanOrEqual($low)
         ->and($thinned->where('cmd', 'attach')->pluck('entity')->all())->toBe($stopped)
         ->and($thinned->where('cmd', 'attach')->pluck('enabled')->unique()->all())->toBe([false])

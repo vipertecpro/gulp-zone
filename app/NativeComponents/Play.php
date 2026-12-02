@@ -18,7 +18,7 @@ use App\Game\RoundSummary;
 use App\Game\Skin;
 use App\Game\Stars;
 use App\Game\Tier;
-use App\NativeComponents\Concerns\KnowsTheBars;
+use App\NativeComponents\Concerns\HasPopups;
 use App\Scenes\CityScene;
 use App\Scenes\HoleMarks;
 use App\Scenes\HoleRig;
@@ -62,7 +62,7 @@ use Vipertecpro\Game3d\Scene;
  */
 final class Play extends NativeComponent
 {
-    use KnowsTheBars;
+    use HasPopups;
 
     public const string Pilot = 'autopilot';
 

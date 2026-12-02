@@ -43,11 +43,10 @@ final class Theme
     public const string AlertLip = '#b83350';
 
     /**
-     * How strongly a popup's own scrim dims the screen behind it, % of
-     * night-deep (components/ui/popup). Not the modal's `background`
-     * token: mobile-ui writes its converted theme back into the config,
-     * the cached config then gets converted again, and any colour with an
-     * alpha comes out wrong in an installed app (PLUGIN_ROADMAP, M-06).
+     * How strongly a popup's scrim dims the screen behind it, % of
+     * night-deep (components/ui/popup). A class, not a theme token: an
+     * eight-digit theme colour comes out wrong in an installed app
+     * (PLUGIN_ROADMAP, M-06).
      */
     public const int ScrimOpacity = 60;
 
@@ -141,14 +140,6 @@ final class Theme
     public const int PopupWidth = 340;
 
     public const int Ribbon = 52;
-
-    /**
-     * The row a dismissible mobile-ui modal puts above its content (8 dp
-     * padding, a 48 dp close button, 8 dp; the status bar's height on top):
-     * a popup pads its foot by it, and by the bottom bar, to sit centred
-     * between the phone's bars.
-     */
-    public const int ModalTopRow = 64;
 
     /**
      * Font aliases (config/native-ui.php `fonts`): Lilita One for display

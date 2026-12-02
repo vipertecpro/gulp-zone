@@ -23,7 +23,7 @@ it('circles the plaza behind the menu, edges dimmed, and starts at the automatic
     expect($commands->firstWhere('cmd', 'camera.orbit'))->toMatchArray(['point' => [0.0, 0.0, 0.0], 'spin' => 4.0])
         ->and($commands->where('cmd', 'camera.orbit'))->toHaveCount(1)
         ->and(data_get($commands->firstWhere('cmd', 'look'), 'vignette.color'))->toBe('#0b0e26')
-        ->and($commands->firstWhere('cmd', 'quality'))->toMatchArray(['preset' => 'auto']);
+        ->and($commands->firstWhere('cmd', 'quality'))->toMatchArray(['preset' => 'auto', 'contactShadows' => false]);
 });
 
 it('stands every thing in the city with a body on the layer of the tier that fits it', function (): void {

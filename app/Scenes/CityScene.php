@@ -50,6 +50,19 @@ final readonly class CityScene
 
     private const float StripeEvery = 1.0;
 
+    /**
+     * What every quality preset leaves out (`gulp.graphics.overrides`).
+     *
+     * @return array<string, bool|int|float|string>
+     */
+    public static function qualityOverrides(): array
+    {
+        /** @var array<string, bool|int|float|string> $overrides */
+        $overrides = config()->array('gulp.graphics.overrides');
+
+        return $overrides;
+    }
+
     public function __construct(private Level $level, private HoleRig $rig, private HoleMarks $marks, private CityLife $life) {}
 
     /**
@@ -75,7 +88,7 @@ final readonly class CityScene
                 sun: ['direction' => [0.55, -0.42, 0.72], 'intensity' => 95000, 'shadows' => true, 'shadowFar' => 80],
             )
             ->look('agx', contrast: 1.06, vibrance: 1.1, whiteBalance: [0.12, 0.0], vignette: $vignette)
-            ->quality('auto')
+            ->quality('auto', self::qualityOverrides())
             ->passThrough(Layers::passThrough(count($this->level->ladder->tiers)));
 
         $this->ground($scene, $halfWidth, $halfDepth);

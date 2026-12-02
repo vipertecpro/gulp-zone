@@ -9,7 +9,7 @@ use App\Game\Level;
 use App\Game\NodeState;
 use App\Game\PathNode;
 use App\Game\Skin;
-use App\NativeComponents\Concerns\KnowsTheBars;
+use App\NativeComponents\Concerns\HasPopups;
 use App\Scenes\CityScene;
 use App\Scenes\Worlds;
 use App\Services\Feedback;
@@ -37,7 +37,7 @@ use Vipertecpro\Game3d\Scene;
  */
 final class LevelSelect extends NativeComponent
 {
-    use KnowsTheBars;
+    use HasPopups;
 
     /** The current level's marker pops as the path shows. */
     public const string Pop = 'levels-pop';
