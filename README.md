@@ -15,14 +15,14 @@
   <img src="docs/media/hero.gif" width="300" alt="A round of Gulp Zone: the hole swallows people and a lamp, grows to size 2, and its outline shows through a tree">
 </p>
 
-<p align="center"><sub>Every picture here is from the Android emulator, not a phone.</sub></p>
+<p align="center"><sub>The animation is from the Android emulator; the screenshots below are from a OnePlus phone, its status bar cropped off.</sub></p>
 
 **Demo video:** [65 seconds of the finished game](https://github.com/vipertecpro/gulp-zone/releases/download/v0.1.0/gulp-zone-demo-emulator-720p.mp4) at real speed, recorded on the Android emulator, from the [v0.1.0 release](https://github.com/vipertecpro/gulp-zone/releases/tag/v0.1.0).
 
 <table>
   <tr>
     <td align="center"><img src="docs/media/home.webp" width="180" alt="Home: the city circling behind the menu, the mode picker and Play"><br><sub>Home</sub></td>
-    <td align="center"><img src="docs/media/levels.webp" width="180" alt="Level select: five levels on a path, the stars won and the next one up"><br><sub>Level select</sub></td>
+    <td align="center"><img src="docs/media/levels.webp" width="180" alt="Level select: five levels on a path that ends in a trophy, and the next one up"><br><sub>Level select</sub></td>
     <td align="center"><img src="docs/media/round.webp" width="180" alt="A round: the clock, the score, the size bar and the hole in the street"><br><sub>A round</sub></td>
     <td align="center"><img src="docs/media/pause.webp" width="180" alt="Pause: sound, music and haptics, then Resume, Restart and Home"><br><sub>Pause</sub></td>
   </tr>

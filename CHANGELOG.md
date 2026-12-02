@@ -25,6 +25,7 @@ follow [Semantic Versioning](https://semver.org).
 - The Levels path ends in a trophy, gold once every level is cleared, so
   both rows are full, and it keeps clear of the screen's edges.
 - Home: Levels on the left, Skins on the right.
+- The README screenshots are new captures from a OnePlus phone.
 - Release builds: R8 shrinking, resource stripping and obfuscation, with the
   mapping file and line numbers for crash reports; launcher and splash
   images as WebP; the Android theme in the game's violet.
