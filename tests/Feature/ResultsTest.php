@@ -50,6 +50,13 @@ it('shows the round it was handed over the same world, dimmed', function (): voi
     expect(Scene::hash($results->world()->toArray()))->toBe(Scene::hash(resolve(HomeScene::class)->build()->toArray()));
 });
 
+it('counts the score up with a thousands comma, as the other screens write it', function (): void {
+    $scoreComma = fn (array $node): bool => data_get($node, 'props.text') === ',' && data_get($node, 'props.font_size') === 56.0;
+
+    Native::test(Results::class, data: round_over(score: 2000))->assertElement('text', $scoreComma);
+    Native::test(Results::class, data: round_over(score: 950))->assertMissingElement('text', $scoreComma);
+});
+
 it('says how a Solo clear went, with its bonus, and keeps the best when it was not beaten', function (): void {
     Native::test(Results::class, data: round_over(score: 2000, best: 9000, cleared: true, bonus: 4700, mode: Mode::Solo))
         ->assertSee('CLEARED!')

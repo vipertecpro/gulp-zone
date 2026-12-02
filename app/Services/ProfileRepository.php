@@ -151,7 +151,7 @@ final class ProfileRepository
         });
     }
 
-    /** Own a skin, once: from a level-up (award()); coins buy one through buySkin(). */
+    /** Own one skin, once, on its own. A round's level-up unlocks go through award() and coins buy one through buySkin(). */
     public function unlockSkin(string $skin): Profile
     {
         $profile = $this->load();

@@ -23,7 +23,7 @@ return [
         'sunset-square',
     ],
 
-    // The hole plays itself: the demo round (later the home screen's attract mode).
+    // The hole plays itself: the demo round, for videos and for watching the city on a phone.
     'autoplay' => (bool) env('GULP_AUTOPLAY', false),
     // Seconds between the autopilot's checks that it is still getting somewhere.
     'autopilot_check' => 2.0,

@@ -349,6 +349,16 @@ it('plays a level still locked as a quick round on the city instead', function (
         ->assertDontSee('Grow to size 3');
 });
 
+it('never plays a test block as a level, even with every level cleared', function (string $lab): void {
+    foreach (resolve(Campaign::class)->levels as $id) {
+        resolve(ProfileRepository::class)->recordStars($id, 3);
+    }
+
+    Native::test(Play::class, data: ['level' => $lab])
+        ->assertSet('mode', 'timed')
+        ->assertSet('level', 'sunset-square');
+})->with(['lab-falls', 'lab-life']);
+
 it('fails a level when the clock runs out short of its size: no stars, and nothing opens', function (): void {
     Native::test(Play::class, data: ['level' => 'cone-corner'])
         ->call('onCollision', fell('cone-0'))

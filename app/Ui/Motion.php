@@ -54,6 +54,25 @@ final class Motion
         return $bar->interpolate([0.0, $share], [0.0, 1.0]);
     }
 
+    /**
+     * The thousands separators of a count-up to `$total` drawn with Live
+     * digits: for each place a comma follows (3, 6, ...), an opacity that
+     * turns on as the count reaches that place. The engine floors the count,
+     * so the comma shows with the digit before it and never ahead of it.
+     *
+     * @return array<int, SharedValue> place => opacity
+     */
+    public static function thousands(SharedValue $bar, int $total): array
+    {
+        $commas = [];
+        for ($place = 3; 10 ** $place <= $total; $place += 3) {
+            $reached = 10 ** $place;
+            $commas[$place] = $bar->interpolate([($reached - 0.01) / $total, $reached / $total], [0.0, 1.0]);
+        }
+
+        return $commas;
+    }
+
     /** Opacity that goes from `$from` of the bar to its end: gone once it has finished. */
     public static function fadeOut(SharedValue $bar, float $from = 0.6): SharedValue
     {

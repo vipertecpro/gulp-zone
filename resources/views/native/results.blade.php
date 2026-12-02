@@ -35,7 +35,7 @@
 
         <column native:key="results-score-card" class="w-full items-center gap-[2]">
             <text native:key="results-score-label" font="{{ Theme::FontTextStrong }}" class="text-[12] text-theme-dim tracking-wide">SCORE</text>
-            <x-ui.digits key="results-score-digits" :digits="$score" :size="56" />
+            <x-ui.digits key="results-score-digits" :digits="$score" :commas="$scoreCommas" :size="56" />
             @if ($summary->bonus > 0)
                 <text native:key="results-bonus" font="{{ Theme::FontText }}" class="text-[13] text-theme-cream/85">including {{ number_format($summary->bonus) }} for the time left</text>
             @endif
@@ -52,7 +52,7 @@
             <row native:key="results-coins" class="h-[48] items-center">
                 <row native:key="results-coins-pill" class="ml-[18] h-[48] pl-[34] pr-[18] gap-[2] items-center rounded-full bg-theme-night-deep/85 border-2 border-theme-floor-hi" a11y-label="{{ number_format($summary->coins) }} coins earned">
                     <text native:key="results-coins-plus" font="{{ Theme::FontTitle }}" class="text-[28] text-theme-amber">+</text>
-                    <x-ui.digits key="results-coins-digits" :digits="$coins" :size="30" ink="text-theme-amber" />
+                    <x-ui.digits key="results-coins-digits" :digits="$coins" :commas="$coinsCommas" :size="30" ink="text-theme-amber" />
                 </row>
                 <column native:key="results-coin-at" class="absolute left-0 top-[2]">
                     <x-ui.coin key="results-coin" :size="44" />

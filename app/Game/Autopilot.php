@@ -6,8 +6,8 @@ namespace App\Game;
 
 /**
  * Picks where a hole that plays itself goes next: the nearest thing still
- * standing that it can swallow at its size. The demo round uses it now;
- * the home screen's attract mode and the Battle rivals will too.
+ * standing that it can swallow at its size. The demo round uses it (and
+ * Battle's rivals can, in version 2).
  */
 final readonly class Autopilot
 {

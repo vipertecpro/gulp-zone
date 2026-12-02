@@ -279,7 +279,9 @@ final class Results extends NativeComponent
             'skins' => $this->unlockedSkins(),
             'stars' => [1 => $bar(self::Star.'1'), 2 => $bar(self::Star.'2'), 3 => $bar(self::Star.'3')],
             'score' => $live->digits(Motion::progress(self::Score), strlen((string) $summary->score), (float) $summary->score),
+            'scoreCommas' => Motion::thousands($bar(self::Score), $summary->score),
             'coins' => $live->digits(Motion::progress(self::Coins), strlen((string) $summary->coins), (float) $summary->coins),
+            'coinsCommas' => Motion::thousands($bar(self::Coins), $summary->coins),
             'best' => $bar(self::Best),
             'xp' => [
                 'bar' => $bar(self::Xp),
