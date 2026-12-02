@@ -452,7 +452,7 @@ it('crosses every road on a zebra', function (string $id): void {
     }
 
     if ($crossings === 0) {
-        expect(array_filter($level->routes, fn ($route): bool => ! $route->walked()))->toBe([], "{$id}: no one crosses a road, so nothing drives");
+        expect(array_filter($level->routes, fn (Route $route): bool => ! $route->walked()))->toBe([], "{$id}: no one crosses a road, so nothing drives");
     }
 })->with(array_keys(design()));
 
