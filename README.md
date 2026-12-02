@@ -12,10 +12,10 @@
 **A 3D hole game for Android, written in PHP: swallow a city, from cones and people up to the clock tower.**
 
 <p align="center">
-  <img src="docs/media/hero.gif" width="300" alt="A round of Gulp Zone: the hole swallows people and a lamp, grows to size 2, and its outline shows through a tree">
+  <img src="docs/media/hero.gif" width="300" alt="A round of Gulp Zone on a phone: the hole swallows people and cones on a ×2 combo, its outline shows through a lamp post, and the lamp topples in">
 </p>
 
-<p align="center"><sub>The animation is from the Android emulator; the screenshots below are from a OnePlus phone, in full screen.</sub></p>
+<p align="center"><sub>The animation and the screenshots below are from a OnePlus phone, in full screen; in the animation the game's demo mode steers the hole.</sub></p>
 
 **Demo video:** [65 seconds of the finished game](https://github.com/vipertecpro/gulp-zone/releases/download/v0.1.0/gulp-zone-demo-emulator-720p.mp4) at real speed, recorded on the Android emulator, from the [v0.1.0 release](https://github.com/vipertecpro/gulp-zone/releases/tag/v0.1.0).
 
