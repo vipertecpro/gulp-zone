@@ -1,13 +1,15 @@
 # Contributing
 
 Thanks for helping. Issues and pull requests are welcome; every change is
-checked against the rules below.
+checked against the rules below. Everyone taking part follows the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 ## Before you start
 
 You need a game3d licence to install and run the game (see the README). The
 rules in `app/Game` are plain PHP, so you can work on them and their tests
-without the plugin.
+without the plugin: that is what GitHub Actions checks on every pull request
+(Pint, PHPStan with `phpstan.game.neon`, and Pest on `tests/Unit/Game`).
 
 ## Working on the game and the plugin together
 

@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in the game doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A security problem goes by email instead (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Levels
+        2. Play Park Ring
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or emulator
+      placeholder: Pixel 8, Android 15 (or the emulator)
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The game's commit or tag, and the game3d version (`composer show vipertecpro/game3d`).
+      placeholder: main at abc1234, game3d 2.5.1
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "`adb logcat -d -s game3d`, `php artisan game3d:doctor`, or a screenshot. Remove anything private first."
+      render: text

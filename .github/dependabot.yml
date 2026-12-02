@@ -1,0 +1,16 @@
+# Keeps the GitHub Actions in .github/workflows current.
+#
+# Composer is left out on purpose: composer.json names the paid game3d
+# plugin and its private registry, which Dependabot can't reach without the
+# licence key, and the repo keeps no composer.lock for it to update.
+# Dependencies are updated by hand, with `composer ci` passing.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    labels:
+      - dependencies

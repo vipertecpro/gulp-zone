@@ -1,0 +1,64 @@
+name: CI
+
+# GitHub can't install the paid game3d plugin: it comes from a private
+# Composer registry that needs a licence key. So this workflow takes the
+# plugin and its registry out of composer.json, installs the rest, and
+# checks what doesn't need it:
+#   - Pint (code style) over every PHP file;
+#   - PHPStan at level max with the strict and deprecation rules, and Pest,
+#     on the game rules in app/Game and their unit tests (phpstan.game.neon).
+# The full suite (every screen and scene, the architecture tests, Larastan
+# over the whole app, Rector and type coverage) runs where the plugin is
+# installed: `composer ci`, locally before every push.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: Game rules (without the plugin)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json
+        run: composer validate --strict --no-check-lock
+
+      - name: Take the paid plugin out of the requirements
+        run: |
+          composer remove vipertecpro/game3d --no-update --no-interaction
+          composer config --unset repositories.vipertecpro
+
+      - name: Install
+        run: composer update --no-interaction --no-progress --prefer-dist --no-scripts
+
+      - name: Audit
+        run: composer audit
+
+      - name: Pint
+        run: vendor/bin/pint --test
+
+      - name: PHPStan (app/Game)
+        run: vendor/bin/phpstan analyse -c phpstan.game.neon --memory-limit=1G --no-progress
+
+      - name: Pest (app/Game)
+        run: vendor/bin/pest tests/Unit/Game --compact

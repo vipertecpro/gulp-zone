@@ -1,0 +1,16 @@
+name: Idea
+description: Suggest a change to the game or to the way it's built.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you'd like, and what it would make better for players or for people building on the code.
+    validations:
+      required: true
+  - type: textarea
+    id: instead
+    attributes:
+      label: What you do today instead
+      description: Optional. A workaround, or another game that does it well.

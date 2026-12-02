@@ -364,6 +364,7 @@ return [
         '.phpunit.result.cache',
         '.phpunit.cache',
         'phpstan.neon',
+        'phpstan.game.neon',
         'rector.php',
         'pint.json',
         // The `./native` shortcut for native:* commands on the Mac.

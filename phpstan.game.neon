@@ -1,0 +1,14 @@
+# The checks GitHub Actions can run (.github/workflows/ci.yml): the game rules
+# in app/Game and their unit tests, which make no framework or plugin calls,
+# at level max with the strict and deprecation rules. phpstan.neon checks
+# everything, with Larastan, where the paid game3d plugin is installed.
+includes:
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+
+parameters:
+    level: max
+    paths:
+        - app/Game
+        - tests/Unit/Game
+    tmpDir: storage/framework/cache/phpstan-game

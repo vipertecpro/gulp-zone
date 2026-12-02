@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/vipertecpro/gulp-zone/blob/main/SECURITY.md
+    about: Please email it instead of opening a public issue.
+  - name: The game3d plugin (licence, install, questions)
+    url: https://vipertecpro.com/products/game3d-engine
+    about: The plugin is a separate product with its own support.
