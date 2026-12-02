@@ -21,9 +21,9 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/media/home.webp" width="180" alt="Home: the city circling behind the menu, the mode picker and Play"><br><sub>Home</sub></td>
+    <td align="center"><img src="docs/media/home.webp" width="180" alt="Home: the 96 m city with its ring of roads circling behind the menu, the mode picker and Play"><br><sub>Home</sub></td>
     <td align="center"><img src="docs/media/levels.webp" width="180" alt="Level select: five levels on a path that ends in a trophy, and the next one up"><br><sub>Level select</sub></td>
-    <td align="center"><img src="docs/media/round.webp" width="180" alt="A round: the clock, the score, the size bar and the hole in the street"><br><sub>A round</sub></td>
+    <td align="center"><img src="docs/media/round.webp" width="180" alt="A round: the clock, the score, the size bar and the hole on the pedestrian street, people walking through"><br><sub>A round</sub></td>
     <td align="center"><img src="docs/media/pause.webp" width="180" alt="Pause: sound, music and haptics, then Resume, Restart and Home"><br><sub>Pause</sub></td>
   </tr>
   <tr>
