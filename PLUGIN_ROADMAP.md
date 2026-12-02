@@ -5,7 +5,7 @@ fixed it. The game only ever uses a released plugin version.
 
 ## Summary
 
-Building Gulp Zone drove five game3d releases in two days, 2.2.0 to 2.5.1
+Building Gulp Zone drove seven game3d releases in two days, 2.2.0 to 2.6.1
 (1 and 2 Dec 2026). Each was released, installed from the binary package
 buyers get, and checked in the game on the Android emulator:
 
@@ -16,13 +16,14 @@ buyers get, and checked in the game on the Android emulator:
 | 2.4.0 | A pull field that tips long things in end first, labels that turn with their entity, and bodies switched between kinematic and dynamic mid-move | G-19, G-20 |
 | 2.5.0 | Labels drawn over every model (`onTop`) | G-21 |
 | 2.5.1 | Wheels that roll however a model moves, and animations kept in files with an all-zero accessor | G-23, G-25 |
+| 2.6.0, 2.6.1 | The layer behind the launcher icon in the icon's own colour (`game3d.icon_background`), and 2.6.1's corrected notes on when it shows | G-27 | The layer behind the launcher icon in the icon's own colour. NativePHP draws `public/icon.png` at 69% of the adaptive icon's canvas over a fixed white layer, which shows wherever the picture is see-through. The `copy_assets` hook paints the layer `game3d.icon_background`. (A pale ring first seen round the icon was the Pixel launcher's ring for a suggested app in the dock, not this layer; 2.6.1 corrects the plugin's notes.) | feature | minor | no | none needed: public/icon.png is drawn to its edge; config/game3d.php sets `'#10143a'`, its edge colour, so nothing white sits behind it | released | 2.6.0 (notes 2.6.1) | emulator (Android 17), 2 Dec 2026: the build logs the layer as #10143a, and the app drawer shows the icon to its mask's edge |
 
-The game requires `^2.5.1`. Of the rest, G-07 can't be done in the engine
+The game requires `^2.6.1`. Of the rest, G-07 can't be done in the engine
 (a mask does the job), and the others are open with a workaround in the
 game, none of them blocking: they are batched for later minors.
 
 - **Plugin:** vipertecpro/game3d. When this file was started, 2.1.4 was the
-  current version; the game now requires `^2.5.1`.
+  current version; the game now requires `^2.6.1`.
 - **Rule:** block the game only on changes it can't work around. Batch the
   rest into the next minor and keep building on the workaround meanwhile.
 - **Bump:** a patch fixes behaviour; a minor adds a command or an option and
@@ -57,6 +58,7 @@ game, none of them blocking: they are batched for later minors.
 | G-24 | Animate only the characters near the camera: `far` stops posing characters past it but also stops drawing them. A distance past which a character holds its pose and is still drawn would let a whole city of people walk at the cost of the few near the camera | feature | minor | no | a walker budget: 30 at most a city (`gulp.life.walkers.most`; Sunset Square has 24), and low quality keeps 12 walking | planned | | emulator, 2 Dec 2026 (workaround) |
 | G-25 | A glTF accessor with no bufferView (all zeros, valid glTF, as glTF Transform writes one) makes the engine's Filament drop every animation in the file: `animate` says the model "has no animations" and the log lists none, while `Game3d::facts()` lists the clips. Give such accessors zeros as the file loads, or have `game3d:doctor` and `facts` name the file | bug | patch | no | none now. Until 2.5.1 the four people files carried real zeros written in, and a test checked every model file; the files are back to glTF Transform's own output and the test is gone | released | 2.5.1 | emulator, 2 Dec 2026: the log says each people file "has 1 accessor with no bufferView (all zeros); given zeros as it loads" and lists fall, idle, sprint and walk; the people walk their loops and play their fall into the hole |
 | G-26 | A music list of one track does not loop seamlessly: when it ends, `Game3d::music()` starts it again with its fade-in (the player gets no `isLooping`, and the crossfade needs two tracks). Loop a lone track in place (`MediaPlayer.isLooping`), or take a `loop` option | bug | patch | no | the loop's fade-in is short (`gulp.music.fade`, 1.5 s), so it comes round as a soft restart | planned | | emulator, 2 Dec 2026: logcat shows `music: playing Asset(path=music/loop-town.ogg)` again as the 1:58 loop ends |
+| G-27 | The launcher icon's background layer in the icon's own colour. NativePHP draws `public/icon.png` at 69% of the adaptive icon's canvas over a fixed white layer, and Android 17's launcher shows more than the middle 72 dp, so a pale ring (`#cad2ff` there) showed round the icon. The `copy_assets` hook paints the layer `game3d.icon_background` | feature | minor | no | none now: config/game3d.php sets `'#10143a'`, the edge colour of public/icon.png | released | 2.6.0 | emulator (Android 17), 2 Dec 2026: the launcher shows the icon to its mask's edge with no ring |
 | D-01 | Docs: `layer` on a body is only a tag for contact rules today. It is not a collision filter, and every moving body touches every other | docs | - | no | - | released | 2.2.0 | docs |
 | D-02 | Docs: `emit` drops past 30 events of one name a second. A burst of swallows needs a reporting body's `collision` events instead | docs | - | no | swallows reported by a sensor body | released | 2.2.0 | docs |
 | D-03 | Docs: like `fade`, the `look` outlasts a scene: a scene whose `look` leaves out `vignette` keeps the last scene's vignette (Home's dimmed edges showed in the round). Say so beside `look`, as it is said for `fade` | docs | - | no | the round eases it out (`easeLook(vignette: false)`) as the camera flies down | planned | | |
@@ -88,6 +90,11 @@ Star Vortex (`effect` `ring` spawn with `swirl`), steering with one finger
   however a model moves) and G-25 (an all-zero accessor no longer costs a
   file its clips). No API change. The game requires `^2.5.1`; the held
   vehicles' spin velocity and the people files' written-in zeros are gone.
+- **2.6.0 (the icon's background), released 2 Dec 2026:** G-27
+  (`game3d.icon_background`), for the game's own icon (game3d#72).
+- **2.6.1 (notes), released 2 Dec 2026:** corrects 2.6.0's notes on when
+  the layer shows (only where the icon is see-through). The game requires
+  `^2.6.1`.
 - **Later:** G-06, G-08, G-09, G-11 to G-18, G-22 and G-24 (minors), G-10
   and G-26 (patches), and D-03 to D-06 (docs), batched once the game has shipped
   without them.
@@ -103,3 +110,4 @@ they are noted here for NativePHP and worked around in the game.
 | M-02 | An outline or border drawn under a node's children, or a way to lift a child over its parent's border: a coin standing proud of its capsule is cut by the capsule's outline | the coin is an absolute layer beside the capsule, not inside it (ui.coins) |
 | M-03 | A soft glow or orb behind a box: `blur-[N]` on a filled, rounded box draws it with hard edges on the emulator (it softens text, as the wordmark's glow shows), and there is no radial gradient | glows are kept faint; the menus' backdrop has no orb |
 | M-04 | The system's reduce-motion setting, readable from PHP, so a screen can drop its idle loops (pulse, bob, breathe) for players who ask for less motion | none yet: the loops are short and slow |
+| M-05 | The app icon's adaptive background colour and a monochrome (themed) layer: the build draws `public/icon.png` at 69% of the canvas over a fixed white background, which shows wherever the picture is see-through, with no `monochrome` layer, so Android 13+ themed icons fall back to the full-colour icon | game3d 2.6.0 paints the background (G-27, config/game3d.php) the icon's edge colour; no themed icon yet |

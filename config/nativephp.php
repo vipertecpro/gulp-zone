@@ -359,6 +359,8 @@ return [
         'CLAUDE.md',
         'art',
         'docs',
+        // The icon's 1024 px source: the build makes the launcher sizes from it.
+        'public/icon.png',
         // Package-manager, test-runner and code-check leftovers.
         '.npmrc',
         '.phpunit.result.cache',

@@ -6,6 +6,17 @@ follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Added
+
+- Gulp Zone's own app icon in place of NativePHP's default, and a logo at
+  the top of the README, both drawn from code (art/brand.swift).
+  - The icon is drawn to its edge in one edge colour, and config/game3d.php
+    has game3d paint the layer behind it the same, not NativePHP's white.
+
+### Changed
+
+- The game requires game3d `^2.6.1`.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

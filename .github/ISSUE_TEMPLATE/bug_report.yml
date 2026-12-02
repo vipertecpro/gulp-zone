@@ -35,7 +35,7 @@ body:
     attributes:
       label: Versions
       description: The game's commit or tag, and the game3d version (`composer show vipertecpro/game3d`).
-      placeholder: main at abc1234, game3d 2.5.1
+      placeholder: main at abc1234, game3d 2.6.1
     validations:
       required: true
   - type: textarea

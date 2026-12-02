@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/media/logo.png" width="440" alt="Gulp Zone logo: a traffic cone sinking into a glowing violet hole, beside the words GULP ZONE">
+</p>
+
 # Gulp Zone
 
 [![CI](https://github.com/vipertecpro/gulp-zone/actions/workflows/ci.yml/badge.svg)](https://github.com/vipertecpro/gulp-zone/actions/workflows/ci.yml)
@@ -185,9 +189,9 @@ docs/                  the online sync guide, the build plan, the asset licences
   and Results' count-ups and XP fill are bound to the engine's live values
   (`Live`, tween progress), and `pause` holds the world and the clock.
 
-These need game3d 2.5.1 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md)
+These need game3d 2.6.1 or newer. [PLUGIN_ROADMAP.md](PLUGIN_ROADMAP.md)
 lists every plugin change this game has needed and the release that brought
-it: building it drove five releases, 2.2.0 to 2.5.1.
+it: building it drove seven releases, 2.2.0 to 2.6.1.
 
 ## 3D models and maps
 
